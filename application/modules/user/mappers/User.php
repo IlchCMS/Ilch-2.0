@@ -574,6 +574,30 @@ class User extends \Ilch\Mapper
     }
 
     /**
+     * Returns users whose name, email address, first name or last name
+     * contains the given term (case-insensitive substring match, so no
+     * search index is required).
+     *
+     * @param string $search
+     * @param array $where Additional conditions combined with AND.
+     * @param null $pagination
+     * @return UserModel[]
+     * @throws \Ilch\Database\Exception
+     * @since 2.2.23
+     */
+    public function searchUsers(string $search, array $where = [], $pagination = null): array
+    {
+        $or = $this->db()->select()->orX([
+            'name LIKE' => '%' . $search . '%',
+            'email LIKE' => '%' . $search . '%',
+            'first_name LIKE' => '%' . $search . '%',
+            'last_name LIKE' => '%' . $search . '%',
+        ]);
+
+        return $this->getBy(array_merge($where, [$or]), $pagination);
+    }
+
+    /**
      * Returns whether a user exists.
      *
      * @param int $userId
