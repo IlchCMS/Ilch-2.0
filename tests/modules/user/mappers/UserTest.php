@@ -726,6 +726,113 @@ class UserTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that searchUsers() matches names as a case-insensitive substring.
+     */
+    public function testSearchUsersByName()
+    {
+        $users = $this->out->searchUsers('testuser');
+
+        self::assertCount(2, $users);
+        self::assertEqualsCanonicalizing(
+            [1, 2],
+            array_map(fn (UserModel $user) => $user->getId(), $users)
+        );
+
+        $users = $this->out->searchUsers('TESTUSER');
+        self::assertCount(2, $users);
+    }
+
+    /**
+     * Tests that searchUsers() matches email addresses.
+     */
+    public function testSearchUsersByEmail()
+    {
+        // Testuser1 and Testuser2 share the same email address.
+        $users = $this->out->searchUsers('testuser1@host.de');
+
+        self::assertCount(2, $users);
+        self::assertEqualsCanonicalizing(
+            [1, 2],
+            array_map(fn (UserModel $user) => $user->getId(), $users)
+        );
+
+        $users = $this->out->searchUsers('admin@admin');
+        self::assertCount(1, $users);
+        self::assertEquals(3, $users[0]->getId());
+    }
+
+    /**
+     * Tests that searchUsers() matches first and last names.
+     */
+    public function testSearchUsersByFirstNameAndLastName()
+    {
+        $user = new UserModel();
+        $user->setName('FnameSearch')
+            ->setPassword('hash')
+            ->setEmail('fname@host.de')
+            ->setDateCreated(new IlchDate('2020-01-01 10:00:00'))
+            ->setFirstName('Searchy')
+            ->setLastName('Testerson');
+
+        $userId = $this->out->save($user);
+
+        $users = $this->out->searchUsers('searchy');
+        self::assertCount(1, $users);
+        self::assertEquals($userId, $users[0]->getId());
+
+        $users = $this->out->searchUsers('testerson');
+        self::assertCount(1, $users);
+        self::assertEquals($userId, $users[0]->getId());
+
+        $users = $this->out->searchUsers('fname');
+        self::assertCount(1, $users);
+        self::assertEquals($userId, $users[0]->getId());
+    }
+
+    /**
+     * Tests that searchUsers() returns an empty array when nothing matches.
+     */
+    public function testSearchUsersNoMatch()
+    {
+        self::assertSame([], $this->out->searchUsers('nomatchxyz'));
+    }
+
+    /**
+     * Tests that searchUsers() combines the search term with additional where conditions.
+     */
+    public function testSearchUsersWithWhereCondition()
+    {
+        // Testuser1 and Testuser2 are confirmed, so the term only matches
+        // with that condition - and never with its negation.
+        self::assertCount(2, $this->out->searchUsers('testuser', ['confirmed' => 1]));
+        self::assertSame([], $this->out->searchUsers('testuser', ['confirmed' => 0]));
+
+        // A where condition that excludes the matching users returns no results.
+        self::assertSame([], $this->out->searchUsers('testuser', ['locked' => 1]));
+    }
+
+    /**
+     * Tests that searchUsers() paginates the matches and sets the found rows.
+     */
+    public function testSearchUsersPagination()
+    {
+        $pagination = new \Ilch\Pagination();
+        $pagination->setRowsPerPage(1);
+        $pagination->setPage(1);
+
+        $users = $this->out->searchUsers('testuser', [], $pagination);
+
+        self::assertCount(1, $users);
+        self::assertEquals(2, $pagination->getRows());
+
+        $pagination->setPage(2);
+        $users = $this->out->searchUsers('testuser', [], $pagination);
+
+        self::assertCount(1, $users);
+        self::assertEquals(2, $pagination->getRows());
+    }
+
+    /**
      * Tests that userWithIdExists() returns whether a user exists.
      */
     public function testUserWithIdExists()

@@ -1,16 +1,20 @@
 <link href="<?=$this->getModuleUrl('static/css/user.css') ?>" rel="stylesheet">
 
+<?php $search = $this->get('search'); ?>
 <div class="d-flex align-items-start heading-filter-wrapper">
     <h1><?=$this->getTrans('manage') ?></h1>
-    <div class="input-group input-group-sm filter d-flex justify-content-end">
-        <span class="input-group-text">
-            <i class="fa-solid fa-filter"></i>
-        </span>
-        <input type="text" id="filterInput" class="form-control" placeholder="<?=$this->getTrans('filter') ?>">
-        <span class="input-group-text">
-            <span id="filterClear" class="fa-solid fa-xmark"></span>
-        </span>
-    </div>
+    <form method="POST" action="<?=$this->getUrl(['controller' => 'index', 'action' => 'index']) ?>" class="filter d-flex justify-content-end">
+        <div class="input-group input-group-sm">
+            <?=$this->getTokenField() ?>
+            <input type="text" id="filterInput" class="form-control" name="search" value="<?=$this->escape($search) ?>" placeholder="<?=$this->getTrans('search') ?>">
+            <button type="submit" class="btn btn-outline-secondary" title="<?=$this->getTrans('search') ?>">
+                <span class="fa-solid fa-magnifying-glass"></span>
+            </button>
+            <button type="button" id="filterClear" class="btn btn-outline-secondary" title="<?=$this->getTrans('filter') ?>">
+                <span class="fa-solid fa-xmark"></span>
+            </button>
+        </div>
+    </form>
 </div>
 
 <form method="POST">
@@ -142,7 +146,7 @@
                 <?php endforeach; ?>
             <?php else : ?>
                 <tr>
-                    <td colspan="7"><?=$this->getTrans('noUsersExist') ?></td>
+                    <td colspan="7"><?= $search !== '' ? $this->getTrans('noUsersFound') : $this->getTrans('noUsersExist') ?></td>
                 </tr>
             <?php endif; ?>
             </tbody>
@@ -151,14 +155,20 @@
     <?=$this->getListBar(['delete' => 'delete']) ?>
 </form>
 <?=$this->getDialog('infoModal', $this->getTrans('info'), $this->getTrans('selectsdeletetimeInfoText')) ?>
+<?php
+$paginationParams = ['action' => 'index'];
+if ($search !== '') {
+    $paginationParams['search'] = urlencode($search);
+}
+?>
 <?php if ($this->getRequest()->getParam('showselectsdelete')) : ?>
-    <?=$this->get('pagination')->getHtml($this, ['action' => 'index', 'showselectsdelete' => 1]) ?>
+    <?=$this->get('pagination')->getHtml($this, array_merge($paginationParams, ['showselectsdelete' => 1])) ?>
 <?php elseif ($this->getRequest()->getParam('showsetfree')) : ?>
-    <?=$this->get('pagination')->getHtml($this, ['action' => 'index', 'showsetfree' => 1]) ?>
+    <?=$this->get('pagination')->getHtml($this, array_merge($paginationParams, ['showsetfree' => 1])) ?>
 <?php elseif ($this->getRequest()->getParam('showlocked')) : ?>
-    <?=$this->get('pagination')->getHtml($this, ['action' => 'index', 'showlocked' => 1]) ?>
+    <?=$this->get('pagination')->getHtml($this, array_merge($paginationParams, ['showlocked' => 1])) ?>
 <?php else : ?>
-    <?=$this->get('pagination')->getHtml($this, ['action' => 'index']) ?>
+    <?=$this->get('pagination')->getHtml($this, $paginationParams) ?>
 <?php endif; ?>
 
 <script>

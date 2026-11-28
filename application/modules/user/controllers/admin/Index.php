@@ -112,21 +112,51 @@ class Index extends \Ilch\Controller\Admin
         $pagination->setRowsPerPage($this->getConfig()->get('defaultPaginationObjects'));
         $pagination->setPage($this->getRequest()->getParam('page'));
 
+        // The search box POSTs the term; it is redirected to the canonical
+        // path-style URL (…/index/index/search/<term>). The redirect is
+        // based on the POST value only - a path param means the URL is
+        // already canonical, so it never triggers the redirect. Terms
+        // containing "/" cannot round-trip through path params, so they
+        // keep their current URL (the term is still read below).
+        $source = $this->getRequest()->getPost('search');
+        $canonical = mb_substr(trim((string)$source, " \f\n\r\t\v\x00"), 0, 100);
+        if ($canonical !== '' && strpos($canonical, '/') === false) {
+            $this->redirect($this->getLayout()->getUrl([
+                'controller' => 'index',
+                'action' => 'index',
+                'search' => urlencode($canonical),
+            ]));
+        }
+
+        $search = mb_substr(trim((string)($this->getRequest()->getParam('search')
+            ?? $source
+            ?? ''), " \f\n\r\t\v\x00"), 0, 100);
+
         if ($this->getRequest()->getParam('showselectsdelete')) {
-            $entries = $userMapper->getUserList(['selectsdelete >' => '1000-01-01 00:00:00'], $pagination);
+            $where = ['selectsdelete >' => '1000-01-01 00:00:00'];
         } elseif ($this->getRequest()->getParam('showsetfree')) {
-            $entries = $userMapper->getUserList(['confirmed' => 0], $pagination);
-            if (empty($entries)) {
-                $notificationsMapper = new NotificationsMapper();
-                $notificationsMapper->deleteNotificationsByType('userAwaitingApproval');
-            }
+            $where = ['confirmed' => 0];
         } elseif ($this->getRequest()->getParam('showlocked')) {
-            $entries = $userMapper->getUserList(['locked' => 1], $pagination);
+            $where = ['locked' => 1];
         } else {
-            $entries = $userMapper->getUserList(['confirmed' => 1], $pagination);
+            $where = ['confirmed' => 1];
+        }
+
+        if ($search !== '') {
+            $entries = $userMapper->searchUsers($search, $where, $pagination);
+        } else {
+            $entries = $userMapper->getUserList($where, $pagination);
+        }
+
+        // An empty filtered list is not the same as an empty tab, so only
+        // clear the awaiting-approval notifications for an unfiltered tab.
+        if ($this->getRequest()->getParam('showsetfree') && $search === '' && empty($entries)) {
+            $notificationsMapper = new NotificationsMapper();
+            $notificationsMapper->deleteNotificationsByType('userAwaitingApproval');
         }
 
         $this->getView()->set('userList', $entries)
+            ->set('search', $search)
             ->set('showDelUserMsg', $this->getRequest()->getParam('showDelUserMsg'))
             ->set('errorMsg', $this->getRequest()->getParam('errorMsg'))
             ->set('badge', $userMapper->getUserCount(['confirmed' => 0]))
