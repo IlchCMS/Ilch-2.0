@@ -97,8 +97,10 @@ class Templates extends \Ilch\Controller\Admin
             $articleMapper = new ArticleMapper();
             $pageMapper = new PageMapper();
 
-            if ($permaLink !== ''
-                && ($articleMapper->permaExists($permaLink) || $pageMapper->permaExists($permaLink))) {
+            if (
+                $permaLink !== ''
+                && ($articleMapper->permaExists($permaLink) || $pageMapper->permaExists($permaLink))
+            ) {
                 $validation->getErrorBag()->addError(
                     'permaLink',
                     $this->getTranslator()->trans('permaLinkInUse', $permaLink)

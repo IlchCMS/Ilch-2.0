@@ -172,8 +172,10 @@ class Page extends \Ilch\Controller\Admin
                 $articleMapper = new ArticleMapper();
                 $ignorePageId = $model->getId() ? (int)$model->getId() : null;
 
-                if ($pageMapper->permaExists($permaLink, $ignorePageId)
-                    || $articleMapper->permaExists($permaLink)) {
+                if (
+                    $pageMapper->permaExists($permaLink, $ignorePageId)
+                    || $articleMapper->permaExists($permaLink)
+                ) {
                     $validation->getErrorBag()->addError(
                         'permaLink',
                         $this->getTranslator()->trans('permaLinkInUse', $permaLink)

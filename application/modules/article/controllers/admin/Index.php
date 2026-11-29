@@ -148,8 +148,10 @@ class Index extends \Ilch\Controller\Admin
                     $pageMapper,
                     $ignoreArticleId
                 );
-            } elseif ($articleMapper->permaExists($permaLink, $ignoreArticleId)
-                || $pageMapper->permaExists($permaLink)) {
+            } elseif (
+                $articleMapper->permaExists($permaLink, $ignoreArticleId)
+                || $pageMapper->permaExists($permaLink)
+            ) {
                 $validation->getErrorBag()->addError(
                     'permaLink',
                     $this->getTranslator()->trans('permaLinkInUse', $permaLink)
