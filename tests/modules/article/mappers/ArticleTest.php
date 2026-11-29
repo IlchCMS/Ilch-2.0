@@ -969,6 +969,56 @@ class ArticleTest extends DatabaseTestCase
     }
 
     /**
+     * Tests if permaExists() returns true for an existing perma.
+     */
+    public function testPermaExists()
+    {
+        self::assertTrue($this->articleMapper->permaExists('testtitle.html'));
+    }
+
+    /**
+     * Tests if permaExists() is case-insensitive.
+     */
+    public function testPermaExistsCaseInsensitive()
+    {
+        self::assertTrue($this->articleMapper->permaExists('TESTTITLE.HTML'));
+    }
+
+    /**
+     * Tests if permaExists() returns false for an unknown perma.
+     */
+    public function testPermaNotExists()
+    {
+        self::assertFalse($this->articleMapper->permaExists('unknown.html'));
+    }
+
+    /**
+     * Tests if permaExists() returns false for an empty perma.
+     */
+    public function testPermaExistsEmpty()
+    {
+        self::assertFalse($this->articleMapper->permaExists(''));
+    }
+
+    /**
+     * Tests if permaExists() ignores the rows of the given article,
+     * so an article keeps its own perma when it is edited.
+     */
+    public function testPermaExistsIgnoresArticleId()
+    {
+        self::assertFalse($this->articleMapper->permaExists('testtitle.html', 1));
+    }
+
+    /**
+     * Tests if permaExists() still finds the perma when the ignored article
+     * does not use it.
+     */
+    public function testPermaExistsIgnoresOtherArticleId()
+    {
+        self::assertTrue($this->articleMapper->permaExists('testtitle.html', 2));
+    }
+
+    /**
      * Tests if getTopArticle() returns null if no top article exists.
      */
     public function testGetTopArticleNoTopArticle()
