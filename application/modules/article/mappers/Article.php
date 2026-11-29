@@ -7,6 +7,7 @@
 
 namespace Modules\Article\Mappers;
 
+use Ilch\Database\Mysql\Expression\Comparison;
 use Modules\Article\Models\Article as ArticleModel;
 use Modules\Comment\Mappers\Comment as CommentMapper;
 use Modules\Article\Config\Config as ArticleConfig;
@@ -799,10 +800,41 @@ class Article extends \Ilch\Mapper
 
         $permaArray = [];
         foreach ($permas as $perma) {
+            // An empty perma must never be routed, e.g. to the start page.
+            if ($perma['perma'] === '') {
+                continue;
+            }
+
             $permaArray[$perma['perma']] = $perma;
         }
 
         return $permaArray;
+    }
+
+    /**
+     * Checks whether the given permalink is used by an article.
+     *
+     * @param string $perma The permalink to check
+     * @param int|null $ignoreArticleId Id of an article whose own rows should not count
+     * @return bool
+     */
+    public function permaExists(string $perma, ?int $ignoreArticleId = null): bool
+    {
+        if ($perma === '') {
+            return false;
+        }
+
+        $where = new Comparison('LOWER(`perma`)', '=', $this->db()->escape(strtolower($perma), true));
+
+        $select = $this->db()->select(['article_id'])
+            ->from('articles_content')
+            ->where([$where]);
+
+        if ($ignoreArticleId !== null) {
+            $select = $select->andWhere(['article_id !=' => $ignoreArticleId]);
+        }
+
+        return $select->execute()->getNumRows() > 0;
     }
 
     /**

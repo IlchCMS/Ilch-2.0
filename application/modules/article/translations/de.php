@@ -13,6 +13,7 @@ return [
     'content' => 'Inhalt',
     'language' => 'Sprache',
     'permaLink' => 'Permalink',
+    'permaLinkInUse' => 'Der Permalink `%s` wird bereits verwendet.',
     'adress' => 'Adresse',
     'noArticles' => 'Keine Artikel vorhanden',
     'readMore' => 'Ganzen Artikel lesen',

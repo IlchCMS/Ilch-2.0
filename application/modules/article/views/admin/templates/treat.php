@@ -150,7 +150,7 @@ $('#title').change(
     function () {
         $('#permaLink').val
         (
-            $(this).val()
+            'article-'+$(this).val()
             .toLowerCase()
             .replace(/ /g,'-')+'.html'
         );

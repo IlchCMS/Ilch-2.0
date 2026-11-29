@@ -10,6 +10,7 @@ namespace Modules\Admin\Controllers\Admin;
 use Modules\Admin\Mappers\Page as PageMapper;
 use Modules\Admin\Models\Page as PageModel;
 use Modules\Admin\Mappers\Menu as MenuMapper;
+use Modules\Article\Mappers\Article as ArticleMapper;
 use Ilch\Validation;
 use Ilch\Sorter;
 use Modules\User\Mappers\Group as GroupMapper;
@@ -164,6 +165,23 @@ class Page extends \Ilch\Controller\Admin
 
             // Restore original values
             $_POST['permaLink'] = $permaLink;
+
+            // A permaLink is resolved globally, so it must be unique across
+            // pages and articles - otherwise the page could be shadowed.
+            if ($permaLink !== '' && !$validation->hasError('permaLink')) {
+                $articleMapper = new ArticleMapper();
+                $ignorePageId = $model->getId() ? (int)$model->getId() : null;
+
+                if (
+                    $pageMapper->permaExists($permaLink, $ignorePageId)
+                    || $articleMapper->permaExists($permaLink)
+                ) {
+                    $validation->getErrorBag()->addError(
+                        'permaLink',
+                        $this->getTranslator()->trans('permaLinkInUse', $permaLink)
+                    );
+                }
+            }
 
             if ($validation->isValid()) {
                 if ($this->getRequest()->getParam('id')) {

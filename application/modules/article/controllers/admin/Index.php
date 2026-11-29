@@ -11,6 +11,7 @@ use Modules\Article\Mappers\Article as ArticleMapper;
 use Modules\Article\Models\Article as ArticleModel;
 use Modules\Article\Mappers\Category as CategoryMapper;
 use Modules\Article\Mappers\Template as TemplateMapper;
+use Modules\Admin\Mappers\Page as PageMapper;
 use Modules\Comment\Mappers\Comment as CommentMapper;
 use Modules\User\Mappers\Group as GroupMapper;
 use Ilch\Validation;
@@ -133,6 +134,30 @@ class Index extends \Ilch\Controller\Admin
 
             $validation = Validation::create($this->getRequest()->getPost(), $rules);
 
+            // A permaLink is resolved globally, so it must be unique across
+            // pages and articles - otherwise the article could be shadowed.
+            $permaLink = $this->getRequest()->getPost('permaLink');
+            $ignoreArticleId = $this->getRequest()->getParam('id') ? (int)$this->getRequest()->getParam('id') : null;
+            $pageMapper = new PageMapper();
+
+            // No permaLink entered: generate one from the title.
+            if ($permaLink === '') {
+                $permaLink = $this->generateUniquePerma(
+                    $this->getRequest()->getPost('title'),
+                    $articleMapper,
+                    $pageMapper,
+                    $ignoreArticleId
+                );
+            } elseif (
+                $articleMapper->permaExists($permaLink, $ignoreArticleId)
+                || $pageMapper->permaExists($permaLink)
+            ) {
+                $validation->getErrorBag()->addError(
+                    'permaLink',
+                    $this->getTranslator()->trans('permaLinkInUse', $permaLink)
+                );
+            }
+
             if ($validation->isValid()) {
                 $catIds = implode(',', $this->getRequest()->getPost('cats'));
                 $model = new ArticleModel();
@@ -158,7 +183,7 @@ class Index extends \Ilch\Controller\Admin
                     ->setDateCreated(new \Ilch\Date($this->getRequest()->getPost('date_created')))
                     ->setTeaser($this->getRequest()->getPost('teaser'))
                     ->setContent($this->getRequest()->getPost('content'))
-                    ->setPerma($this->getRequest()->getPost('permaLink'))
+                    ->setPerma($permaLink)
                     ->setTopArticle($this->getRequest()->getPost('topArticle'))
                     ->setCommentsDisabled($this->getRequest()->getPost('commentsDisabled'))
                     ->setReadAccess($groups)
@@ -235,5 +260,48 @@ class Index extends \Ilch\Controller\Admin
                 ->withMessage('deleteSuccess')
                 ->to(['action' => 'index']);
         }
+    }
+
+    /**
+     * Generates a unique permaLink for an article from its title.
+     *
+     * A suffix (-2, -3, ...) is appended until the result is no longer
+     * used by another article or page.
+     *
+     * @param string $title
+     * @param ArticleMapper $articleMapper
+     * @param PageMapper $pageMapper
+     * @param int|null $ignoreArticleId
+     * @return string
+     */
+    private function generateUniquePerma(string $title, ArticleMapper $articleMapper, PageMapper $pageMapper, ?int $ignoreArticleId): string
+    {
+        // Strip the characters that are not allowed in a permaLink.
+        $entityMap = [
+            '&' => '',
+            '<' => '',
+            '>' => '',
+            '"' => '',
+            "'" => '',
+            '/' => '',
+            '(' => '',
+            ')' => '',
+            ';' => '',
+        ];
+
+        $slug = preg_replace('/\s+/', '-', strtolower(strtr($title, $entityMap)));
+        if ($slug === '') {
+            $slug = 'article';
+        }
+
+        $permaLink = 'article-' . $slug . '.html';
+
+        $counter = 2;
+        while ($articleMapper->permaExists($permaLink, $ignoreArticleId) || $pageMapper->permaExists($permaLink)) {
+            $permaLink = 'article-' . $slug . '-' . $counter . '.html';
+            $counter++;
+        }
+
+        return $permaLink;
     }
 }

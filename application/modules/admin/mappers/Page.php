@@ -8,6 +8,7 @@
 namespace Modules\Admin\Mappers;
 
 use Ilch\Date;
+use Ilch\Database\Mysql\Expression\Comparison;
 use Ilch\Pagination;
 use Modules\Admin\Models\Page as EntriesModel;
 
@@ -119,10 +120,41 @@ class Page extends \Ilch\Mapper
         }
 
         foreach ($permas as $perma) {
+            // An empty perma must never be routed, e.g. to the start page.
+            if ($perma['perma'] === '') {
+                continue;
+            }
+
             $permaArray[$perma['perma']] = $perma;
         }
 
         return $permaArray;
+    }
+
+    /**
+     * Checks whether the given permalink is used by a page.
+     *
+     * @param string $perma The permalink to check
+     * @param int|null $ignorePageId Id of a page whose own rows should not count
+     * @return bool
+     */
+    public function permaExists(string $perma, ?int $ignorePageId = null): bool
+    {
+        if ($perma === '') {
+            return false;
+        }
+
+        $where = new Comparison('LOWER(`perma`)', '=', $this->db()->escape(strtolower($perma), true));
+
+        $select = $this->db()->select(['page_id'])
+            ->from($this->tablenameContent)
+            ->where([$where]);
+
+        if ($ignorePageId !== null) {
+            $select = $select->andWhere(['page_id !=' => $ignorePageId]);
+        }
+
+        return $select->execute()->getNumRows() > 0;
     }
 
     /**

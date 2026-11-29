@@ -211,6 +211,56 @@ class PageTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that permaExists() returns true for an existing perma.
+     */
+    public function testPermaExists()
+    {
+        self::assertTrue($this->out->permaExists('page1'));
+    }
+
+    /**
+     * Tests that permaExists() is case-insensitive.
+     */
+    public function testPermaExistsCaseInsensitive()
+    {
+        self::assertTrue($this->out->permaExists('PAGE1'));
+    }
+
+    /**
+     * Tests that permaExists() returns false for an unknown perma.
+     */
+    public function testPermaNotExists()
+    {
+        self::assertFalse($this->out->permaExists('unknown'));
+    }
+
+    /**
+     * Tests that permaExists() returns false for an empty perma.
+     */
+    public function testPermaExistsEmpty()
+    {
+        self::assertFalse($this->out->permaExists(''));
+    }
+
+    /**
+     * Tests that permaExists() ignores all locale rows of the given page,
+     * so a page keeps its own perma when it is edited.
+     */
+    public function testPermaExistsIgnoresPageId()
+    {
+        self::assertFalse($this->out->permaExists('page1', 1));
+    }
+
+    /**
+     * Tests that permaExists() still finds the perma when the ignored page
+     * does not use it.
+     */
+    public function testPermaExistsIgnoresOtherPageId()
+    {
+        self::assertTrue($this->out->permaExists('page1', 2));
+    }
+
+    /**
      * Tests inserting a new page via save().
      */
     public function testSaveInsert()
