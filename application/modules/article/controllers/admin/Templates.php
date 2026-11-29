@@ -8,7 +8,9 @@
 namespace Modules\Article\Controllers\Admin;
 
 use Modules\Article\Models\Article as ArticleModel;
+use Modules\Article\Mappers\Article as ArticleMapper;
 use Modules\Article\Mappers\Template as TemplateMapper;
+use Modules\Admin\Mappers\Page as PageMapper;
 use Ilch\Validation;
 
 class Templates extends \Ilch\Controller\Admin
@@ -88,6 +90,20 @@ class Templates extends \Ilch\Controller\Admin
                 'title' => 'required',
                 'content' => 'required',
             ]);
+
+            // A template permaLink pre-fills new articles, so it must not
+            // clash with a live page or article.
+            $permaLink = $this->getRequest()->getPost('permaLink');
+            $articleMapper = new ArticleMapper();
+            $pageMapper = new PageMapper();
+
+            if ($permaLink !== ''
+                && ($articleMapper->permaExists($permaLink) || $pageMapper->permaExists($permaLink))) {
+                $validation->getErrorBag()->addError(
+                    'permaLink',
+                    $this->getTranslator()->trans('permaLinkInUse', $permaLink)
+                );
+            }
 
             if ($validation->isValid()) {
                 $model = new ArticleModel();

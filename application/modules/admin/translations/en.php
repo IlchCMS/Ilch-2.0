@@ -267,6 +267,7 @@ return [
     'menuSites' => 'Sites',
     'pageLanguage' => 'Page language',
     'permaLink' => 'Permalink',
+    'permaLinkInUse' => 'Permalink `%s` is already in use.',
     'pageAdress' => 'Page address',
     'noPages' => 'No pages available',
     'choose' => 'Choose',

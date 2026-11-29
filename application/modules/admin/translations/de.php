@@ -267,6 +267,7 @@ return [
     'menuSites' => 'Seiten',
     'pageLanguage' => 'Seitensprache',
     'permaLink' => 'Permalink',
+    'permaLinkInUse' => 'Der Permalink `%s` wird bereits verwendet.',
     'pageAdress' => 'Seitenadresse',
     'noPages' => 'Keine Seiten vorhanden',
     'choose' => 'Auswählen',

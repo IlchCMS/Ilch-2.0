@@ -13,6 +13,7 @@ return [
     'content' => 'Content',
     'language' => 'Language',
     'permaLink' => 'Permalink',
+    'permaLinkInUse' => 'Permalink `%s` is already in use.',
     'adress' => 'Address',
     'noArticles' => 'No articles',
     'readMore' => 'Read whole article',
