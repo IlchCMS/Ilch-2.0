@@ -141,6 +141,56 @@ class Topic extends Mapper
     }
 
     /**
+     * Search topics by title within the given forums.
+     *
+     * Used by the movepost target picker, which must not load all topics
+     * of all readable forums at once. Only the fields needed for the
+     * option labels are selected, at most 50 results.
+     *
+     * @param string $search
+     * @param int[] $forumIds
+     * @return array|TopicModel[]
+     * @throws Exception
+     */
+    public function searchTopics(string $search, array $forumIds): array
+    {
+        if (empty($forumIds)) {
+            return [];
+        }
+
+        $rows = $this->db()->select([
+            'topics.id', 'topics.forum_id', 'topics.topic_prefix', 'topics.topic_title',
+        ])
+            ->from(['topics' => 'forum_topics'])
+            ->join(['prefix' => 'forum_prefixes'], 'topics.topic_prefix = prefix.id', 'LEFT', ['prefix.prefix'])
+            ->where([
+                'topics.forum_id' => $forumIds,
+                'topics.topic_title LIKE' => '%' . $search . '%',
+            ])
+            ->order(['topics.topic_title' => 'ASC'])
+            ->limit(50)
+            ->execute()
+            ->fetchRows('id');
+
+        $topics = [];
+        foreach ($rows as $row) {
+            $topicModel = new TopicModel();
+            $topicModel->setId($row['id']);
+            $topicModel->setForumId($row['forum_id']);
+            $topicModel->setTopicTitle($row['topic_title']);
+
+            $prefixModel = new PrefixModel();
+            $prefixModel->setId($row['topic_prefix']);
+            $prefixModel->setPrefix($row['prefix'] ?? '');
+            $topicModel->setTopicPrefix($prefixModel);
+
+            $topics[$row['id']] = $topicModel;
+        }
+
+        return $topics;
+    }
+
+    /**
      * Get the topics.
      *
      * @param Pagination|null $pagination
@@ -216,7 +266,7 @@ class Topic extends Mapper
      */
     public function getTopicById(int $id): ?TopicModel
     {
-        $topic = $this->db()->select(['topics.id', 'topics.topic_prefix', 'topics.topic_title', 'topics.creator_id', 'topics.visits', 'topics.date_created', 'topics.type', 'topics.status'])
+        $topic = $this->db()->select(['topics.id', 'topics.forum_id', 'topics.topic_prefix', 'topics.topic_title', 'topics.creator_id', 'topics.visits', 'topics.date_created', 'topics.type', 'topics.status'])
             ->from(['topics' => 'forum_topics'])
             ->join(['prefix' => 'forum_prefixes'], 'topics.topic_prefix = prefix.id', 'LEFT', ['prefix.prefix'])
             ->where(['topics.id' => $id])
@@ -230,6 +280,7 @@ class Topic extends Mapper
         $topicModel = new TopicModel();
         $userMapper = new UserMapper();
         $topicModel->setId($topic['id']);
+        $topicModel->setForumId($topic['forum_id']);
         $prefixModel = new PrefixModel();
         $prefixModel->setId($topic['topic_prefix']);
         $prefixModel->setPrefix($topic['prefix'] ?? '');

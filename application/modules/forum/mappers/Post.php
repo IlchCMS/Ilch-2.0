@@ -397,4 +397,115 @@ class Post extends Mapper
             }
         }
     }
+
+    /**
+     * Re-derives forum_topics.last_post_date/-id from the posts that are
+     * left in the topic.
+     *
+     * When the topic is left empty, its meta is explicitly reset to NULL.
+     * The query builder rejects an UPDATE whose values are all NULL, so
+     * the reset has to be done as a raw statement.
+     *
+     * @param int $topicId
+     */
+    public function refreshTopicLastPostMeta(int $topicId): void
+    {
+        $last = $this->db()->select(['id', 'date_created'])
+            ->from('forum_posts')
+            ->where(['topic_id' => $topicId])
+            ->order(['date_created' => 'DESC', 'id' => 'DESC'])
+            ->limit(1)
+            ->execute()
+            ->fetchAssoc(); // empty => topic is now empty
+
+        if (empty($last)) {
+            // The topic is now empty: its meta must point at nothing. The
+            // query builder rejects an UPDATE whose values are all NULL,
+            // so the reset has to be done as a raw statement.
+            $this->db()->query('UPDATE `[prefix]_forum_topics` SET `last_post_date` = NULL, `last_post_id` = NULL WHERE `id` = ' . (int) $topicId);
+        } else {
+            $this->db()->update('forum_topics')
+                ->values([
+                    'last_post_date' => $last['date_created'],
+                    'last_post_id'   => $last['id'],
+                ])
+                ->where(['id' => $topicId])
+                ->execute();
+        }
+    }
+
+    /**
+     * Move one or more posts into the target topic.
+     *
+     * Original post dates are kept. After the move, the denormalized
+     * last-post meta of every affected topic, forum and category is
+     * re-derived; an emptied source topic is reset to NULL. The search
+     * index is refreshed per affected topic.
+     *
+     * @param array $postIds
+     * @param int $targetTopicId
+     * @param int $targetForumId
+     * @return int
+     */
+    public function moveByIds(array $postIds, int $targetTopicId, int $targetForumId): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        // Read the (topic, forum) each post is in BEFORE the update, so we
+        // know which topics and forums to re-derive afterwards.
+        $rows = $this->db()->select(['id', 'topic_id', 'forum_id'])
+            ->from('forum_posts')
+            ->where(['id' => $postIds])
+            ->execute()
+            ->fetchRows('id');
+
+        $sourceTopics = [];
+        $sourceForums = [];
+        $updateIds = [];
+
+        foreach ($rows as $row) {
+            // A post that is already in the target topic would be a no-op.
+            if ((int) $row['topic_id'] === $targetTopicId) {
+                continue;
+            }
+            $updateIds[] = (int) $row['id'];
+            $sourceTopics[(int) $row['topic_id']] = true;
+            $sourceForums[(int) $row['forum_id']] = true;
+        }
+
+        if (empty($updateIds)) {
+            return 0;
+        }
+
+        $this->db()->update('forum_posts')
+            ->values([
+                'topic_id' => $targetTopicId,
+                'forum_id' => $targetForumId,
+            ])
+            ->where(['id' => $updateIds])
+            ->execute();
+
+        // Re-derive the last-post meta of every affected topic (sources plus target).
+        $affectedTopics = array_keys($sourceTopics);
+        $affectedTopics[] = $targetTopicId;
+        foreach (array_unique($affectedTopics) as $topicId) {
+            $this->refreshTopicLastPostMeta((int) $topicId);
+        }
+
+        // Then the forums and their parent categories.
+        $affectedForums = array_keys($sourceForums);
+        $affectedForums[] = $targetForumId;
+        foreach (array_unique($affectedForums) as $forumId) {
+            $this->refreshLastPostMetaForForum((int) $forumId);
+        }
+
+        // Search index: re-index each affected topic scope.
+        foreach (array_unique($affectedTopics) as $topicId) {
+            \Ilch\Search\Queue::enqueue('forum', \Ilch\Search\Queue::OP_REINDEX_SCOPE, '', null, '', 'topic_id', (int) $topicId);
+        }
+
+        return count($updateIds);
+    }
 }
