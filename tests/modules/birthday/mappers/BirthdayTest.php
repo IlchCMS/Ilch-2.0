@@ -27,8 +27,16 @@ class BirthdayTest extends DatabaseTestCase
         parent::setUp();
         $this->phpunitDataset = new PhpunitDataset($this->db);
         $this->phpunitDataset->loadFromFiles(static::$fixtureFiles);
-        $this->db->query("UPDATE users SET birthday = CONCAT('1990-', DATE_FORMAT(CURDATE(), '%m-%d')) WHERE id = 1");
         $this->out = new BirthdayMapper();
+    }
+
+    /**
+     * Sets user 1's birthday to today's month/day so "today" tests are
+     * deterministic. Only the tests that need it call this.
+     */
+    protected function setUser1BirthdayToToday(): void
+    {
+        $this->db->query("UPDATE users SET birthday = CONCAT('1990-', DATE_FORMAT(CURDATE(), '%m-%d')) WHERE id = 1");
     }
 
     /**
@@ -66,11 +74,12 @@ class BirthdayTest extends DatabaseTestCase
     /**
      * Tests that getBirthdayUserList() returns users whose birthday is today.
      *
-     * setUp() dynamically sets user 1's birthday to today's month/day.
+     * Dynamically sets user 1's birthday to today's month/day.
      * Users 2, 3, 4 have different month/day → must be excluded.
      */
     public function testGetBirthdayUserList()
     {
+        $this->setUser1BirthdayToToday();
         $users = $this->out->getBirthdayUserList();
 
         self::assertIsArray($users);
@@ -83,6 +92,7 @@ class BirthdayTest extends DatabaseTestCase
      */
     public function testGetBirthdayUserListWithLimit()
     {
+        $this->setUser1BirthdayToToday();
         $users = $this->out->getBirthdayUserList(1);
 
         self::assertIsArray($users);
