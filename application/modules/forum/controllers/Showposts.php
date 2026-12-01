@@ -130,6 +130,10 @@ class Showposts extends Frontend
             $reportedPostsIds[] = $reportedPost->getPostId();
         }
 
+        if ($this->getRequest()->isPost() && $this->getRequest()->getPost('postSelect') === 'postSelect') {
+            $this->getView()->set('postSelect', true);
+        }
+
         $this->getView()->set('post', $topic);
         $this->getView()->set('cat', $cat);
         $this->getView()->set('posts', $posts);

@@ -443,6 +443,225 @@ class PostTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that moveByIds() moves a single post to another topic of the same
+     * forum, keeps the original post date and re-derives the last-post meta.
+     */
+    public function testMoveByIdsSinglePostSameForum()
+    {
+        self::assertEquals(1, $this->out->moveByIds([1], 2, 2));
+
+        $post = $this->out->getPostById(1);
+        self::assertNotNull($post);
+        self::assertEquals('2024-01-15 10:00:00', $post->getDateCreated());
+
+        $location = $this->getPostTopicAndForum(1);
+        self::assertEquals(2, (int) $location['topic_id']);
+        self::assertEquals(2, (int) $location['forum_id']);
+
+        // Topic 1 is now empty and must not keep pointing to the moved post.
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertNull($topic1['last_post_date']);
+        self::assertNull($topic1['last_post_id']);
+
+        // Topic 2 keeps pointing to its newest post (post 2, 2024-01-16).
+        $topic2 = $this->getTopicLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $topic2['last_post_date']);
+        self::assertEquals(2, $topic2['last_post_id']);
+
+        // Forum and category follow the newest topic.
+        $forum = $this->getItemLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $forum['last_post_date']);
+        self::assertEquals(2, $forum['last_post_id']);
+
+        $category = $this->getItemLastPostMeta(1);
+        self::assertEquals('2024-01-16 11:00:00', $category['last_post_date']);
+        self::assertEquals(2, $category['last_post_id']);
+    }
+
+    /**
+     * Tests that moveByIds() moves several posts at once and re-derives the
+     * last-post meta from the newest post of the target topic.
+     */
+    public function testMoveByIdsMultiplePostsSameForum()
+    {
+        $newPostId = $this->insertPost(1, 2, 'Extra post');
+
+        self::assertEquals(2, $this->out->moveByIds([1, $newPostId], 2, 2));
+
+        self::assertCount(0, $this->out->getPostsByTopicId(1));
+
+        // Ordered ascending by date_created: post 1 (01-15), post 2 (01-16), extra (01-17).
+        $postsTopic2 = $this->out->getPostsByTopicId(2);
+        self::assertCount(3, $postsTopic2);
+        self::assertEquals(1, $postsTopic2[0]->getId());
+        self::assertEquals(2, $postsTopic2[1]->getId());
+        self::assertEquals($newPostId, $postsTopic2[2]->getId());
+
+        // Topic 1 is empty now.
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertNull($topic1['last_post_date']);
+        self::assertNull($topic1['last_post_id']);
+
+        // Topic 2, forum and category point to the newest post.
+        $topic2 = $this->getTopicLastPostMeta(2);
+        self::assertEquals('2024-01-17 12:00:00', $topic2['last_post_date']);
+        self::assertEquals($newPostId, $topic2['last_post_id']);
+
+        $forum = $this->getItemLastPostMeta(2);
+        self::assertEquals('2024-01-17 12:00:00', $forum['last_post_date']);
+        self::assertEquals($newPostId, $forum['last_post_id']);
+
+        $category = $this->getItemLastPostMeta(1);
+        self::assertEquals('2024-01-17 12:00:00', $category['last_post_date']);
+        self::assertEquals($newPostId, $category['last_post_id']);
+    }
+
+    /**
+     * Tests that moveByIds() moves posts into a topic of a different forum,
+     * updating both topic_id and forum_id of the posts and re-deriving the
+     * meta of all affected topics, forums and the shared category.
+     */
+    public function testMoveByIdsCrossForum()
+    {
+        $targetForumId = $this->createForumItem('Second forum');
+        $targetTopicId = $this->createTopic($targetForumId, 'Cross forum target topic');
+
+        self::assertEquals(2, $this->out->moveByIds([1, 2], $targetTopicId, $targetForumId));
+
+        $post1 = $this->out->getPostById(1);
+        self::assertNotNull($post1);
+        self::assertEquals('2024-01-15 10:00:00', $post1->getDateCreated());
+
+        $post2 = $this->out->getPostById(2);
+        self::assertNotNull($post2);
+        self::assertEquals('2024-01-16 11:00:00', $post2->getDateCreated());
+
+        $location1 = $this->getPostTopicAndForum(1);
+        self::assertEquals($targetTopicId, (int) $location1['topic_id']);
+        self::assertEquals($targetForumId, (int) $location1['forum_id']);
+
+        $location2 = $this->getPostTopicAndForum(2);
+        self::assertEquals($targetTopicId, (int) $location2['topic_id']);
+        self::assertEquals($targetForumId, (int) $location2['forum_id']);
+
+        // The source topics are empty now.
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertNull($topic1['last_post_date']);
+        self::assertNull($topic1['last_post_id']);
+
+        $topic2 = $this->getTopicLastPostMeta(2);
+        self::assertNull($topic2['last_post_date']);
+        self::assertNull($topic2['last_post_id']);
+
+        // The target topic points to the newest moved post.
+        $targetTopic = $this->getTopicLastPostMeta($targetTopicId);
+        self::assertEquals('2024-01-16 11:00:00', $targetTopic['last_post_date']);
+        self::assertEquals(2, $targetTopic['last_post_id']);
+
+        // The source forum lost all posts, the target forum gained them.
+        $sourceForum = $this->getItemLastPostMeta(2);
+        self::assertNull($sourceForum['last_post_date']);
+        self::assertNull($sourceForum['last_post_id']);
+
+        $targetForum = $this->getItemLastPostMeta($targetForumId);
+        self::assertEquals('2024-01-16 11:00:00', $targetForum['last_post_date']);
+        self::assertEquals(2, $targetForum['last_post_id']);
+
+        // The shared category follows the newest of its child forums.
+        $category = $this->getItemLastPostMeta(1);
+        self::assertEquals('2024-01-16 11:00:00', $category['last_post_date']);
+        self::assertEquals(2, $category['last_post_id']);
+    }
+
+    /**
+     * Tests that moveByIds() returns 0 and changes nothing when every selected
+     * post is already in the target topic.
+     */
+    public function testMoveByIdsNoChange()
+    {
+        self::assertEquals(0, $this->out->moveByIds([1], 1, 2));
+
+        $location = $this->getPostTopicAndForum(1);
+        self::assertEquals(1, (int) $location['topic_id']);
+        self::assertEquals(2, (int) $location['forum_id']);
+
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertEquals('2024-01-15 10:00:00', $topic1['last_post_date']);
+        self::assertEquals(1, $topic1['last_post_id']);
+
+        $topic2 = $this->getTopicLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $topic2['last_post_date']);
+        self::assertEquals(2, $topic2['last_post_id']);
+
+        $forum = $this->getItemLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $forum['last_post_date']);
+        self::assertEquals(2, $forum['last_post_id']);
+
+        $category = $this->getItemLastPostMeta(1);
+        self::assertNull($category['last_post_date']);
+        self::assertNull($category['last_post_id']);
+    }
+
+    /**
+     * Tests that moveByIds() skips posts that are already in the target topic
+     * and moves the rest.
+     */
+    public function testMoveByIdsPartialAlreadyInTarget()
+    {
+        $this->insertPost(2, 2, 'Backdated post', '2024-01-14 09:00:00');
+
+        self::assertEquals(1, $this->out->moveByIds([1, 2, 3], 2, 2));
+
+        $post1 = $this->out->getPostById(1);
+        self::assertNotNull($post1);
+        self::assertEquals('2024-01-15 10:00:00', $post1->getDateCreated());
+
+        $location = $this->getPostTopicAndForum(1);
+        self::assertEquals(2, (int) $location['topic_id']);
+        self::assertEquals(2, (int) $location['forum_id']);
+
+        // Ordered ascending by date_created: post 3 (01-14), post 1 (01-15), post 2 (01-16).
+        $postsTopic2 = $this->out->getPostsByTopicId(2);
+        self::assertCount(3, $postsTopic2);
+        self::assertEquals(3, $postsTopic2[0]->getId());
+        self::assertEquals(1, $postsTopic2[1]->getId());
+        self::assertEquals(2, $postsTopic2[2]->getId());
+
+        // Topic 1 is empty now; topic 2 keeps pointing to its newest post.
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertNull($topic1['last_post_date']);
+        self::assertNull($topic1['last_post_id']);
+
+        $topic2 = $this->getTopicLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $topic2['last_post_date']);
+        self::assertEquals(2, $topic2['last_post_id']);
+
+        $forum = $this->getItemLastPostMeta(2);
+        self::assertEquals('2024-01-16 11:00:00', $forum['last_post_date']);
+        self::assertEquals(2, $forum['last_post_id']);
+
+        $category = $this->getItemLastPostMeta(1);
+        self::assertEquals('2024-01-16 11:00:00', $category['last_post_date']);
+        self::assertEquals(2, $category['last_post_id']);
+    }
+
+    /**
+     * Tests that moveByIds() is a no-op for an empty post list.
+     */
+    public function testMoveByIdsEmptyList()
+    {
+        self::assertEquals(0, $this->out->moveByIds([], 2, 2));
+
+        $location = $this->getPostTopicAndForum(1);
+        self::assertEquals(1, (int) $location['topic_id']);
+        self::assertEquals(2, (int) $location['forum_id']);
+
+        $topic1 = $this->getTopicLastPostMeta(1);
+        self::assertEquals('2024-01-15 10:00:00', $topic1['last_post_date']);
+        self::assertEquals(1, $topic1['last_post_id']);
+    }
+
+    /**
      * Tests that isFirstPostOfTopic() only matches the first post of a topic.
      */
     public function testIsFirstPostOfTopic()
@@ -505,17 +724,36 @@ class PostTest extends DatabaseTestCase
     }
 
     /**
-     * Creates a new forum item (type 1) inside the category.
+     * Creates a new forum item (type 1) inside the category and returns its id.
      */
-    private function createForumItem(string $title): void
+    private function createForumItem(string $title): int
     {
-        $this->db->insert('forum_items')
+        return $this->db->insert('forum_items')
             ->values([
                 'sort' => 20,
                 'parent_id' => 1,
                 'type' => 1,
                 'title' => $title,
                 'description' => 'Test forum item',
+            ])
+            ->execute();
+    }
+
+    /**
+     * Creates a new topic in the given forum and returns its id.
+     */
+    private function createTopic(int $forumId, string $title, string $dateCreated = '2024-01-18 09:00:00'): int
+    {
+        return $this->db->insert('forum_topics')
+            ->values([
+                'forum_id' => $forumId,
+                'topic_prefix' => 0,
+                'topic_title' => $title,
+                'visits' => 0,
+                'creator_id' => 1,
+                'date_created' => $dateCreated,
+                'type' => 0,
+                'status' => 0,
             ])
             ->execute();
     }
@@ -540,6 +778,18 @@ class PostTest extends DatabaseTestCase
         return $this->db->select(['last_post_date', 'last_post_id'])
             ->from('forum_topics')
             ->where(['id' => $topicId])
+            ->execute()
+            ->fetchAssoc();
+    }
+
+    /**
+     * Returns the topic_id and forum_id a post currently has in the database.
+     */
+    private function getPostTopicAndForum(int $postId): array
+    {
+        return $this->db->select(['topic_id', 'forum_id'])
+            ->from('forum_posts')
+            ->where(['id' => $postId])
             ->execute()
             ->fetchAssoc();
     }

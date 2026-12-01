@@ -184,6 +184,78 @@ class TopicTest extends DatabaseTestCase
         self::assertSame([], $this->out->getTopicsListByForumId(999));
     }
 
+    // -----------------------------------------------------------------
+    // searchTopics()
+    // -----------------------------------------------------------------
+
+    /**
+     * Tests that searchTopics() finds topics by (partial) title.
+     */
+    public function testSearchTopicsByTitle()
+    {
+        $topics = $this->out->searchTopics('second', [2]);
+
+        self::assertCount(1, $topics);
+        self::assertEquals(2, $topics[2]->getId());
+        self::assertEquals('Second topic', $topics[2]->getTopicTitle());
+        self::assertEquals(2, $topics[2]->getForumId());
+    }
+
+    /**
+     * Tests that searchTopics() only returns topics of the given forums.
+     */
+    public function testSearchTopicsRestrictedToForums()
+    {
+        // Both fixture topics live in forum 2, so forum 1 must yield none.
+        self::assertSame([], $this->out->searchTopics('topic', [1]));
+    }
+
+    /**
+     * Tests that searchTopics() returns an empty array for an empty forum id list.
+     */
+    public function testSearchTopicsEmptyForumIds()
+    {
+        self::assertSame([], $this->out->searchTopics('topic', []));
+    }
+
+    /**
+     * Tests that searchTopics() resolves the prefix text via the prefix join.
+     */
+    public function testSearchTopicsWithPrefix()
+    {
+        $this->out->update(2, 'topic_prefix', 1);
+
+        $topics = $this->out->searchTopics('Second', [2]);
+
+        self::assertEquals(1, $topics[2]->getTopicPrefix()->getId());
+        self::assertEquals('Pinned', $topics[2]->getTopicPrefix()->getPrefix());
+    }
+
+    /**
+     * Tests that searchTopics() returns at most 50 topics.
+     */
+    public function testSearchTopicsLimit()
+    {
+        // Insert enough topics to exceed the 50-result limit.
+        $prefix = new PrefixModel();
+        $prefix->setId(0);
+        for ($i = 1; $i <= 51; $i++) {
+            $model = new TopicModel();
+            $model->setId(0)
+                ->setForumId(2)
+                ->setCreatorId(1)
+                ->setType(0)
+                ->setDateCreated('2024-01-17 12:00:00')
+                ->setTopicTitle('Limit topic ' . $i)
+                ->setTopicPrefix($prefix);
+            $this->out->save($model);
+        }
+
+        $topics = $this->out->searchTopics('Limit topic', [2]);
+
+        self::assertCount(50, $topics);
+    }
+
     /**
      * Tests that getTopics() returns all topics ordered by type DESC, id DESC.
      */

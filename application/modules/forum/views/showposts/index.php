@@ -24,6 +24,11 @@ $adminAccess = null;
 if ($this->getUser()) {
     $adminAccess = $this->getUser()->isAdmin();
 }
+$modAccess = false;
+if ($this->getUser()) {
+    $modAccess = $this->getUser()->isAdmin() || $this->getUser()->hasAccess('module_forum');
+}
+$postSelect = (bool) $this->get('postSelect');
 
 /** @var \Ilch\Pagination $pagination */
 $pagination = $this->get('pagination');
@@ -83,11 +88,36 @@ $pagination = $this->get('pagination');
                         </span><?=$this->getTrans('lockPost') ?>
                     </div>
                 <?php endif; ?>
+                <?php if ($modAccess && !$postSelect) : ?>
+                    <form method="POST" class="d-inline">
+                        <?=$this->getTokenField() ?>
+                        <button class="btn btn-sm btn-primary" name="postSelect" value="postSelect">
+                            <span class="badge">
+                                <i class="fa-regular fa-square-check"></i>
+                            </span><?=$this->getTrans('selectPosts') ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+                <?php if ($postSelect) : ?>
+                    <form name="editForm" method="POST" class="d-inline" action="<?=$this->getUrl(['controller' => 'movepost', 'action' => 'index', 'topicid' => $this->getRequest()->getParam('topicid')]) ?>">
+                        <?=$this->getTokenField() ?>
+                        <button type="submit" class="btn btn-sm btn-primary" id="movePostsBtn" name="movePostsSelect" value="movePostsSelect" disabled>
+                            <span class="badge">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                            </span><?=$this->getTrans('movePosts') ?>
+                        </button>
+                <?php endif; ?>
                 <?=$pagination->getHtml($this, ['action' => 'index', 'topicid' => $this->getRequest()->getParam('topicid')]) ?>
             </div>
             <div class="col-xl-12">
                 <div class="posts-head ilch-head">
                     <?=$this->escape($prefix . $topicpost->getTopicTitle()) ?>
+                    <?php if ($postSelect) : ?>
+                        <div class="mt-2">
+                            <input class="form-check-input check_all" type="checkbox" id="allPostsCheckbox" data-childs="postids">
+                            <label class="ms-1" for="allPostsCheckbox"><?=$this->getTrans('selectAllPosts') ?></label>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -103,6 +133,9 @@ $pagination = $this->get('pagination');
                         <div class="row">
                             <div class="col-xl-6">
                                 <p class="author">
+                                    <?php if ($postSelect) : ?>
+                                        <input class="form-check-input me-1" type="checkbox" name="postids[]" value="<?=$post->getId() ?>">
+                                    <?php endif; ?>
                                     <a href="#<?=$post->getId() ?>"><img src="<?=$this->getModuleUrl('static/img/icon_post_target.png') ?>" alt="Post" title="Post" height="9" width="11"></a>
                                     <?=$this->getTrans('by') ?>
                                     <strong>
@@ -229,6 +262,9 @@ $pagination = $this->get('pagination');
                 </div>
             <?php endif; ?>
         <?php endforeach; ?>
+        <?php if ($postSelect) : ?>
+            </form>
+        <?php endif; ?>
         <div class="topic-actions">
             <?php if ($topicpost->getStatus() == 0) : ?>
                 <?php if ($this->getUser()) : ?>
@@ -361,5 +397,26 @@ $(document).ready(function() {
     $("a[id='delete']").click(function(){
         return confirm('<?=$this->getTrans('confirmDeletePost') ?>');
     });
+
+    function updateMovePostsButton() {
+        let checked = false;
+        let allCheckbox = document.getElementById('allPostsCheckbox');
+        if (allCheckbox && allCheckbox.checked) {
+            checked = true;
+        }
+        let checkboxes = document.getElementsByName('postids[]');
+        for (let i = 0; i < checkboxes.length; i++) {
+            if (checkboxes[i].checked) {
+                checked = true;
+                break;
+            }
+        }
+        $('#movePostsBtn').prop('disabled', !checked);
+    }
+
+    $('input[name="postids[]"], #allPostsCheckbox').change(updateMovePostsButton);
+    // The "select all" checkbox is toggled by functions.js without firing a
+    // change event, so update the button state on its click as well.
+    $(document).on('click', 'input.check_all[data-childs="postids"]', updateMovePostsButton);
 });
 </script>
