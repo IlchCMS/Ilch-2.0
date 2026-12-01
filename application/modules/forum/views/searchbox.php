@@ -41,8 +41,10 @@ if ($forumId !== null && (int)$forumId > 0) {
 
 // Drop the preselection if the user cannot read that forum.
 $readableIds = [];
-foreach ($forums as $forum) {
-    $readableIds[] = $forum->getId();
+// Use a unique loop variable name: the view's own $forum must not leak out
+// of this include into the including view.
+foreach ($forums as $searchForum) {
+    $readableIds[] = $searchForum->getId();
 }
 if (!in_array($currentForumId, $readableIds, true)) {
     $currentForumId = 0;
@@ -56,9 +58,9 @@ if (!in_array($currentForumId, $readableIds, true)) {
             <input type="text" class="form-control" name="search" placeholder="<?=$this->getTrans('searchInForum') ?>" value="" aria-label="<?=$this->getTrans('searchInForum') ?>">
             <select class="form-select forum-searchbox-scope" name="scopeId" aria-label="<?=$this->getTrans('allForums') ?>">
                 <option value=""><?=$this->getTrans('allForums') ?></option>
-                <?php foreach ($forums as $forum): ?>
-                    <option value="<?=$forum->getId() ?>"<?= ($currentForumId === $forum->getId()) ? ' selected' : '' ?>>
-                        <?=$this->escape($forum->getTitle()) ?>
+                <?php foreach ($forums as $searchForum): ?>
+                    <option value="<?=$searchForum->getId() ?>"<?= ($currentForumId === $searchForum->getId()) ? ' selected' : '' ?>>
+                        <?=$this->escape($searchForum->getTitle()) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
