@@ -54,12 +54,96 @@ function checkOwnDependencies(array $versionsOfModules, $moduleOnUpdateServer): 
 
     return true;
 }
+
+function updateDisabled($moduleUpdateInformation, string $coreVersion, array $dependencies, array $versionsOfModules): bool
+{
+    // Required PHP extensions are missing.
+    if (!empty($moduleUpdateInformation->phpExtensions)) {
+        foreach ($moduleUpdateInformation->phpExtensions as $extension) {
+            if (!extension_loaded($extension)) {
+                return true;
+            }
+        }
+    }
+
+    // PHP version is too low.
+    if (version_compare(PHP_VERSION, $moduleUpdateInformation->phpVersion, '<')) {
+        return true;
+    }
+
+    // Core version is too low.
+    if (version_compare($coreVersion, $moduleUpdateInformation->ilchCore, '<')) {
+        return true;
+    }
+
+    // The module does not support core versions 2.2.0 or newer.
+    if (version_compare('2.2.0', $moduleUpdateInformation->ilchCore, '>')) {
+        return true;
+    }
+
+    // Other modules depend on this module with a constraint the new version does not fulfil.
+    if (!empty(checkOthersDependencies([$moduleUpdateInformation->key => $moduleUpdateInformation->version], $dependencies))) {
+        return true;
+    }
+
+    // The module's own dependencies are not fulfilled.
+    if (!checkOwnDependencies($versionsOfModules, $moduleUpdateInformation)) {
+        return true;
+    }
+
+    return false;
+}
+
+// Determine whether at least one enabled update exists to show the "Update all" button.
+$updateAllAvailable = false;
+
+foreach ($modules as $module) {
+    if ($module->getSystemModule() || !$this->getUser()->hasAccess('module_' . $module->getKey())) {
+        continue;
+    }
+
+    $key = $module->getKey();
+    $moduleUpdates = [];
+
+    if (!empty($configurations[$key]['version']) && version_compare($module->getVersion(), $configurations[$key]['version'], '<')) {
+        $moduleUpdates['local'] = json_decode(json_encode($configurations[$key]));
+    }
+
+    foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
+        if ($moduleOnUpdateServer->key === $key && version_compare($versionsOfModules[$moduleOnUpdateServer->key]['version'], $moduleOnUpdateServer->version, '<')) {
+            $moduleUpdates['updateserver'] = $moduleOnUpdateServer;
+            break;
+        }
+    }
+
+    foreach ($moduleUpdates as $moduleUpdateInformation) {
+        if (!updateDisabled($moduleUpdateInformation, $coreVersion, $dependencies, $versionsOfModules)) {
+            $updateAllAvailable = true;
+            break;
+        }
+    }
+
+    if ($updateAllAvailable) {
+        break;
+    }
+}
 ?>
 
 <link href="<?=$this->getModuleUrl('static/css/extsearch.css') ?>" rel="stylesheet">
 
 <h1><?=$this->getTrans('updatesAvailable') ?></h1>
-<p><a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'updates']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a> <span class="small"><?=(!empty($cacheFileDate)) ? $this->getTrans('lastUpdateOn') . ' ' . $this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) : $this->getTrans('lastUpdateOn') . ': ' . $this->getTrans('lastUpdateUnknown') ?></span></p>
+<p>
+    <a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'updates']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a>
+    <span class="small"><?=(!empty($cacheFileDate)) ? $this->getTrans('lastUpdateOn') . ' ' . $this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) : $this->getTrans('lastUpdateOn') . ': ' . $this->getTrans('lastUpdateUnknown') ?></span>
+</p>
+<?php if ($updateAllAvailable): ?>
+    <p>
+        <form method="POST" action="<?=$this->getUrl(['action' => 'updateAll', 'from' => 'updates']) ?>">
+            <?=$this->getTokenField() ?>
+            <button type="submit" class="btn btn-primary showOverlay" title="<?=$this->getTrans('updateAll') ?>"><?=$this->getTrans('updateAll') ?></button>
+        </form>
+    </p>
+<?php endif; ?>
 <div class="checkbox">
   <label><input class="me-2" type="checkbox" name="setgotokey" onclick="gotokeyAll();" <?=$this->get('gotokey') ? 'checked' : '' ?>/><?=$this->getTrans('gotokey') ?></label>
 </div>
