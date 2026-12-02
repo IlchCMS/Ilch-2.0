@@ -126,16 +126,25 @@ class Menu extends \Ilch\Controller\Admin
                         $newId = $menuMapper->saveItem($menuItem);
 
                         if (isset($tmpId)) {
+                            // Remap the temporary id to the new database id while
+                            // keeping the entry's position in the array. The array
+                            // order is the dragged DOM order and defines the sort
+                            // values assigned below, so moving the entry (e.g. by
+                            // unsetting and re-adding it) would push the new item
+                            // to the end of the list.
+                            $remapped = [];
+
                             foreach ($sortArray as $id => $parentId) {
                                 if ($id == $tmpId) {
-                                    unset($sortArray[$id]);
-                                    $sortArray[$newId] = $parentId;
+                                    $id = $newId;
+                                } elseif ($parentId == $tmpId) {
+                                    $parentId = $newId;
                                 }
 
-                                if ($parentId == $tmpId) {
-                                    $sortArray[$id] = $newId;
-                                }
+                                $remapped[$id] = $parentId;
                             }
+
+                            $sortArray = $remapped;
                         }
                     }
 
