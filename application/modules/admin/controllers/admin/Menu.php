@@ -220,6 +220,11 @@ class Menu extends \Ilch\Controller\Admin
         $this->getView()->set('self_boxes', (array)$boxMapper->getSelfBoxList($locale));
         $this->getView()->set('modules', $moduleMapper->getModules());
         $this->getView()->set('userGroupList', $userGroupList);
+
+        // Highest existing menu item id. The view seeds the temporary ids for
+        // new entries with maxItemId + 1, so they can never collide with a
+        // real id of an existing item.
+        $this->getView()->set('maxItemId', (int)$menuMapper->getLastMenuItemId());
     }
 
     public function addAction()
