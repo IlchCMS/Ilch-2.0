@@ -71,7 +71,9 @@ class Gallery extends Mapper
      */
     public function getGalleryItemsByParent(int $itemId): ?array
     {
-        return $this->getEntriesBy(['parent_id' => $itemId]);
+        // Order by sort, not by the default id, so the order set by the
+        // admin tree (drag & drop) is respected when the items are rendered.
+        return $this->getEntriesBy(['parent_id' => $itemId], ['sort' => 'ASC']);
     }
 
     /**
@@ -183,5 +185,26 @@ class Gallery extends Mapper
     public function getGalleryItems(): ?array
     {
         return $this->getEntriesBy([], ['sort' => 'ASC']);
+    }
+
+    /**
+     * Gets the last gallery item id.
+     *
+     * @return string|null
+     */
+    public function getLastItemId(): ?string
+    {
+        $itemId = $this->db()->select('MAX(id)')
+            ->from($this->tablename)
+            ->execute()
+            ->fetchCell();
+
+        // The db layer reports "no value" as false; normalize it to the
+        // documented "no gallery item exists" return value.
+        if ($itemId === false || $itemId === null) {
+            return null;
+        }
+
+        return $itemId;
     }
 }
