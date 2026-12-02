@@ -172,4 +172,25 @@ class Downloads extends Mapper
             ->where(['id' => $downloadsItem->getId()])
             ->execute();
     }
+
+    /**
+     * Gets the last download item id.
+     *
+     * @return string|null
+     */
+    public function getLastItemId(): ?string
+    {
+        $itemId = $this->db()->select('MAX(id)')
+            ->from('downloads_items')
+            ->execute()
+            ->fetchCell();
+
+        // The db layer reports "no value" as false; normalize it to the
+        // documented "no download item exists" return value.
+        if ($itemId === false || $itemId === null) {
+            return null;
+        }
+
+        return $itemId;
+    }
 }

@@ -164,7 +164,9 @@ function resetBox() {
 
 $(document).ready (
     function () {
-        let itemId = 999;
+        // Start after the highest existing id so temporary ids never collide
+        // with a real download item id.
+        let itemId = <?=$this->get('maxItemId') + 1 ?>;
         $('.sortable').nestedSortable ({
             forcePlaceholderSize: true,
             handle: 'div',
