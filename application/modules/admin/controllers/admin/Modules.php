@@ -343,56 +343,58 @@ class Modules extends \Ilch\Controller\Admin
             $content = $module->getContentForLocale($this->getTranslator()->getLocale());
             $name = (!empty($content['name'])) ? $content['name'] : $key;
 
-            $moduleTried = false;
-            $moduleFailed = false;
-
-            foreach (['local', 'updateserver'] as $source) {
-                // Determine whether this source offers an update for the current installed version.
-                $info = null;
-
-                if ($source === 'local') {
-                    if (!empty($configurations[$key]['version']) && version_compare($module->getVersion(), $configurations[$key]['version'], '<')) {
-                        $info = json_decode(json_encode($configurations[$key]));
-                    }
-                } else {
-                    foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
-                        if ($moduleOnUpdateServer->key === $key && version_compare($versionsOfModules[$key]['version'], $moduleOnUpdateServer->version, '<')) {
-                            $info = $moduleOnUpdateServer;
-                            break;
-                        }
-                    }
-                }
-
-                if ($info === null || $this->updateDisabled($info, $coreVersion, $dependencies, $versionsOfModules)) {
-                    continue;
-                }
-
-                $moduleTried = true;
-
-                // Attempt the update once and never retry it.
-                if ($source === 'local') {
-                    $newVersion = $this->performLocalUpdate($key);
-                } else {
-                    $result = $this->performServerUpdate($key, $info->version);
-                    $newVersion = ($result['status'] === 'ok') ? $result['version'] : null;
-                }
-
-                if ($newVersion === null) {
-                    // Stop any further updates for this module and continue with the next one.
-                    $moduleFailed = true;
-                    break;
-                }
-
-                // Use the new version for the remaining checks of this module.
-                $versionsOfModules[$key]['version'] = $newVersion;
+            // The module is updated directly to the newest available version in a single step.
+            $localInfo = null;
+            if (!empty($configurations[$key]['version']) && version_compare($module->getVersion(), $configurations[$key]['version'], '<')) {
+                $localInfo = json_decode(json_encode($configurations[$key]));
             }
 
-            if ($moduleTried) {
-                if ($moduleFailed) {
-                    $failedNames[] = $name;
-                } else {
-                    $updatedNames[] = $name;
+            $serverInfo = null;
+            foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
+                if ($moduleOnUpdateServer->key === $key && version_compare($module->getVersion(), $moduleOnUpdateServer->version, '<')) {
+                    $serverInfo = $moduleOnUpdateServer;
+                    break;
                 }
+            }
+
+            // Drop candidates that cannot be installed on this system.
+            if ($localInfo !== null && $this->updateDisabled($localInfo, $coreVersion, $dependencies, $versionsOfModules)) {
+                $localInfo = null;
+            }
+
+            if ($serverInfo !== null && $this->updateDisabled($serverInfo, $coreVersion, $dependencies, $versionsOfModules)) {
+                $serverInfo = null;
+            }
+
+            // Pick the newest version; the updateserver wins ties.
+            $source = null;
+            $info = null;
+
+            if ($serverInfo !== null && ($localInfo === null || version_compare($serverInfo->version, $localInfo->version, '>='))) {
+                $source = 'updateserver';
+                $info = $serverInfo;
+            } elseif ($localInfo !== null) {
+                $source = 'local';
+                $info = $localInfo;
+            }
+
+            if ($source === null) {
+                continue;
+            }
+
+            if ($source === 'local') {
+                $newVersion = $this->performLocalUpdate($key);
+            } else {
+                $result = $this->performServerUpdate($key, $info->version);
+                $newVersion = ($result['status'] === 'ok') ? $result['version'] : null;
+            }
+
+            if ($newVersion === null) {
+                $failedNames[] = $name;
+            } else {
+                // Use the new version for the remaining checks of the other modules.
+                $versionsOfModules[$key]['version'] = $newVersion;
+                $updatedNames[] = $name;
             }
         }
 
@@ -636,7 +638,7 @@ class Modules extends \Ilch\Controller\Admin
             return true;
         }
 
-        // Module only supports core versions older than 2.2.0.
+        // The module does not support core versions 2.2.0 or newer.
         if (version_compare('2.2.0', $info->ilchCore, '>')) {
             return true;
         }

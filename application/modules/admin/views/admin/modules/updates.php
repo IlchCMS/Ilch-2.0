@@ -76,7 +76,7 @@ function updateDisabled($moduleUpdateInformation, string $coreVersion, array $de
         return true;
     }
 
-    // Module only supports core versions older than 2.2.0.
+    // The module does not support core versions 2.2.0 or newer.
     if (version_compare('2.2.0', $moduleUpdateInformation->ilchCore, '>')) {
         return true;
     }
