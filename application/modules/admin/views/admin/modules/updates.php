@@ -132,7 +132,18 @@ foreach ($modules as $module) {
 <link href="<?=$this->getModuleUrl('static/css/extsearch.css') ?>" rel="stylesheet">
 
 <h1><?=$this->getTrans('updatesAvailable') ?></h1>
-<p><a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'updates']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a> <?php if ($updateAllAvailable): ?><form method="POST" action="<?=$this->getUrl(['action' => 'updateAll', 'from' => 'updates']) ?>" class="d-inline me-2"><button type="submit" class="btn btn-primary showOverlay" title="<?=$this->getTrans('updateAll') ?>"><?=$this->getTrans('updateAll') ?></button></form><?php endif; ?> <span class="small"><?=(!empty($cacheFileDate)) ? $this->getTrans('lastUpdateOn') . ' ' . $this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) : $this->getTrans('lastUpdateOn') . ': ' . $this->getTrans('lastUpdateUnknown') ?></span></p>
+<p>
+    <a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'updates']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a>
+    <span class="small"><?=(!empty($cacheFileDate)) ? $this->getTrans('lastUpdateOn') . ' ' . $this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) : $this->getTrans('lastUpdateOn') . ': ' . $this->getTrans('lastUpdateUnknown') ?></span>
+</p>
+<?php if ($updateAllAvailable): ?>
+    <p>
+        <form method="POST" action="<?=$this->getUrl(['action' => 'updateAll', 'from' => 'updates']) ?>">
+            <?=$this->getTokenField() ?>
+            <button type="submit" class="btn btn-primary showOverlay" title="<?=$this->getTrans('updateAll') ?>"><?=$this->getTrans('updateAll') ?></button>
+        </form>
+    </p>
+<?php endif; ?>
 <div class="checkbox">
   <label><input class="me-2" type="checkbox" name="setgotokey" onclick="gotokeyAll();" <?=$this->get('gotokey') ? 'checked' : '' ?>/><?=$this->getTrans('gotokey') ?></label>
 </div>
