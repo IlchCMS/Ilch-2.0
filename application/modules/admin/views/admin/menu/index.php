@@ -214,7 +214,9 @@ function buildMenu($parentId, $menuData, View $view)
             window.location = $(this).data('clickurl');
         });
 
-        let itemId = 999;
+        // Start after the highest existing id so temporary ids never collide
+        // with a real menu item id.
+        let itemId = <?=$this->get('maxItemId') + 1 ?>;
         let sortable = $('.sortable');
         let menuForm = $('#menuForm');
 
