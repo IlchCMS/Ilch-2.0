@@ -258,36 +258,18 @@ class Modules extends \Ilch\Controller\Admin
         if ($this->getRequest()->isSecure()) {
             try {
                 $key = $this->getRequest()->getParam('key');
-                $moduleFilename = $key . '-v' . $this->getRequest()->getParam('version');
+                $result = $this->performServerUpdate($key, $this->getRequest()->getParam('version'));
 
-                $transfer = new \Ilch\Transfer();
-                $transfer->setZipSavePath(ROOT_PATH . '/updates/');
-                $transfer->setDownloadUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip');
-                $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip-signature.sig');
-
-                if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
+                if ($result['status'] === 'cert') {
                     // Certificate is missing or expired.
                     $this->addMessage('certMissingOrExpired', 'danger');
-                    return;
-                }
-
-                if (!$transfer->save()) {
+                } elseif ($result['status'] === 'verification') {
                     $this->addMessage('moduleVerificationFailed', 'danger');
-                    return;
-                }
-
-                $moduleMapper = new ModuleMapper();
-                $moduleModel = $moduleMapper->getModuleByKey($key);
-
-                if (!$moduleModel || !$transfer->update($moduleModel->getVersion())) {
+                } elseif ($result['status'] === 'failed') {
                     $this->addMessage('moduleUpdateFailed', 'danger');
-                    return;
+                } else {
+                    $this->addMessage('updateSuccess');
                 }
-
-                $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-                $config = new $configClass($this->getTranslator());
-                $moduleMapper->updateVersion($key, $config->config['version']);
-                $this->addMessage('updateSuccess');
             } finally {
                 if ($this->getRequest()->getPost('gotokey')) {
                     $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
@@ -302,18 +284,13 @@ class Modules extends \Ilch\Controller\Admin
     {
         $key = '';
         try {
-            $moduleMapper = new ModuleMapper();
-
             $key = $this->getRequest()->getParam('key');
-            $moduleModel = $moduleMapper->getModuleByKey($key);
-            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-            $config = new $configClass($this->getTranslator());
-            // TODO: Check if update failed to display moduleUpdateFailed etc.
-            $config->getUpdate($moduleModel->getVersion());
-            $moduleMapper->updateVersion($key, $config->config['version']);
-            $this->addMessage('updateSuccess');
-        } catch (\Exception $e) {
-            $this->addMessage('moduleUpdateFailed', 'danger');
+
+            if ($this->performLocalUpdate($key) === null) {
+                $this->addMessage('moduleUpdateFailed', 'danger');
+            } else {
+                $this->addMessage('updateSuccess');
+            }
         } finally {
             if ($this->getRequest()->getPost('gotokey')) {
                 $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
@@ -321,6 +298,117 @@ class Modules extends \Ilch\Controller\Admin
                 $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
             }
         }
+    }
+
+    public function updateAllAction()
+    {
+        if (!$this->getRequest()->isSecure()) {
+            return;
+        }
+
+        $moduleMapper = new ModuleMapper();
+        $modules = $moduleMapper->getModules();
+        $versionsOfModules = $moduleMapper->getVersionsOfModules();
+
+        $dependencies = [];
+        $configurations = [];
+
+        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
+            $key = basename($modulesPath);
+
+            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
+            if (class_exists($configClass)) {
+                $config = new $configClass($this->getTranslator());
+                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
+                $configurations[$key] = $config->config;
+            }
+        }
+
+        $modulesOnUpdateServer = json_decode(url_get_contents($this->getConfig()->get('updateserver') . 'modules.json'));
+        if ($modulesOnUpdateServer === null) {
+            $modulesOnUpdateServer = [];
+        }
+
+        $coreVersion = $this->getConfig()->get('version');
+        $updatedNames = [];
+        $failedNames = [];
+
+        foreach ($modules as $module) {
+            $key = $module->getKey();
+
+            if ($module->getSystemModule() || !$this->getUser()->hasAccess('module_' . $key)) {
+                continue;
+            }
+
+            $content = $module->getContentForLocale($this->getTranslator()->getLocale());
+            $name = (!empty($content['name'])) ? $content['name'] : $key;
+
+            $moduleTried = false;
+            $moduleFailed = false;
+
+            foreach (['local', 'updateserver'] as $source) {
+                // Determine whether this source offers an update for the current installed version.
+                $info = null;
+
+                if ($source === 'local') {
+                    if (!empty($configurations[$key]['version']) && version_compare($module->getVersion(), $configurations[$key]['version'], '<')) {
+                        $info = json_decode(json_encode($configurations[$key]));
+                    }
+                } else {
+                    foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
+                        if ($moduleOnUpdateServer->key === $key && version_compare($versionsOfModules[$key]['version'], $moduleOnUpdateServer->version, '<')) {
+                            $info = $moduleOnUpdateServer;
+                            break;
+                        }
+                    }
+                }
+
+                if ($info === null || $this->updateDisabled($info, $coreVersion, $dependencies, $versionsOfModules)) {
+                    continue;
+                }
+
+                $moduleTried = true;
+
+                // Attempt the update once and never retry it.
+                if ($source === 'local') {
+                    $newVersion = $this->performLocalUpdate($key);
+                } else {
+                    $result = $this->performServerUpdate($key, $info->version);
+                    $newVersion = ($result['status'] === 'ok') ? $result['version'] : null;
+                }
+
+                if ($newVersion === null) {
+                    // Stop any further updates for this module and continue with the next one.
+                    $moduleFailed = true;
+                    break;
+                }
+
+                // Use the new version for the remaining checks of this module.
+                $versionsOfModules[$key]['version'] = $newVersion;
+            }
+
+            if ($moduleTried) {
+                if ($moduleFailed) {
+                    $failedNames[] = $name;
+                } else {
+                    $updatedNames[] = $name;
+                }
+            }
+        }
+
+        if (empty($updatedNames) && empty($failedNames)) {
+            $this->addMessage('noUpdatesAvailable', 'warning');
+        } else {
+            if (!empty($updatedNames)) {
+                $this->addMessage(empty($failedNames) ? 'updateAllSuccess' : 'updateAllSomeSuccess');
+            }
+
+            if (!empty($failedNames)) {
+                $this->addMessage($this->getTranslator()->trans('updateAllFailedModules', implode(', ', $failedNames)), 'danger');
+            }
+        }
+
+        $this->redirect(['action' => 'updates', 'anchor' => 'false']);
     }
 
     public function showAction()
@@ -446,5 +534,174 @@ class Modules extends \Ilch\Controller\Admin
         $this->redirect()
             ->withMessage('lastUpdateError', 'danger')
             ->to(['action' => $this->getRequest()->getParam('from')]);
+    }
+
+    /**
+     * Performs an update of the given module from the updateserver.
+     *
+     * @param string $key Module key
+     * @param string $version Version offered by the updateserver
+     *
+     * @return array{status: string, version: string|null} Status is one of "ok", "cert", "verification", "failed"
+     */
+    private function performServerUpdate(string $key, string $version): array
+    {
+        $moduleFilename = $key . '-v' . $version;
+
+        $transfer = new \Ilch\Transfer();
+        $transfer->setZipSavePath(ROOT_PATH . '/updates/');
+        $transfer->setDownloadUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip');
+        $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip-signature.sig');
+
+        if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
+            // Certificate is missing or expired.
+            return ['status' => 'cert', 'version' => null];
+        }
+
+        if (!$transfer->save()) {
+            return ['status' => 'verification', 'version' => null];
+        }
+
+        $moduleMapper = new ModuleMapper();
+        $moduleModel = $moduleMapper->getModuleByKey($key);
+
+        if (!$moduleModel || !$transfer->update($moduleModel->getVersion())) {
+            return ['status' => 'failed', 'version' => null];
+        }
+
+        $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
+        $config = new $configClass($this->getTranslator());
+        $moduleMapper->updateVersion($key, $config->config['version']);
+
+        return ['status' => 'ok', 'version' => $config->config['version']];
+    }
+
+    /**
+     * Performs a local update of the given module.
+     *
+     * @param string $key Module key
+     *
+     * @return string|null New installed version on success, null on failure
+     */
+    private function performLocalUpdate(string $key): ?string
+    {
+        try {
+            $moduleMapper = new ModuleMapper();
+            $moduleModel = $moduleMapper->getModuleByKey($key);
+            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
+            $config = new $configClass($this->getTranslator());
+
+            if (!$moduleModel || !method_exists($config, 'getUpdate')) {
+                return null;
+            }
+
+            $config->getUpdate($moduleModel->getVersion());
+            $moduleMapper->updateVersion($key, $config->config['version']);
+
+            return $config->config['version'];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Checks whether the update described by the given information is disabled,
+     * mirroring the checks of the module updates view.
+     *
+     * @param object $info Local configuration or updateserver entry of the module
+     * @param string $coreVersion Installed core version
+     * @param array $dependencies Module key mapped to its depends array
+     * @param array $versionsOfModules Module key mapped to its installed version info
+     *
+     * @return bool
+     */
+    private function updateDisabled($info, string $coreVersion, array $dependencies, array $versionsOfModules): bool
+    {
+        // Required PHP extensions are missing.
+        if (!empty($info->phpExtensions)) {
+            foreach ($info->phpExtensions as $extension) {
+                if (!extension_loaded($extension)) {
+                    return true;
+                }
+            }
+        }
+
+        // PHP version is too low.
+        if (version_compare(PHP_VERSION, $info->phpVersion, '<')) {
+            return true;
+        }
+
+        // Core version is too low.
+        if (version_compare($coreVersion, $info->ilchCore, '<')) {
+            return true;
+        }
+
+        // Module only supports core versions older than 2.2.0.
+        if (version_compare('2.2.0', $info->ilchCore, '>')) {
+            return true;
+        }
+
+        // Other modules depend on this module with a constraint the new version does not fulfil.
+        if (!empty($this->checkOthersDependencies([$info->key => $info->version], $dependencies))) {
+            return true;
+        }
+
+        // The module's own dependencies are not fulfilled.
+        if (!$this->checkOwnDependencies($versionsOfModules, $info)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks whether other modules depend on the given module version with a constraint
+     * that the given version does not fulfil.
+     *
+     * @param array $module Module key mapped to its new version
+     * @param array $dependencies Module key mapped to its depends array
+     *
+     * @return array
+     */
+    private function checkOthersDependencies(array $module, array $dependencies): array
+    {
+        $dependencyCheck = [];
+        foreach ($dependencies as $dependency) {
+            $key = key($module);
+            if (array_key_exists($key, $dependency)) {
+                $parsed = explode(',', $dependency[$key]);
+                if (!version_compare($module[$key], $parsed[1], $parsed[0])) {
+                    $dependencyCheck[array_search([$key => $dependency[$key]], $dependencies)] = [$key => str_replace(',', '', $dependency[$key])];
+                }
+            }
+        }
+
+        return $dependencyCheck;
+    }
+
+    /**
+     * Checks whether the dependencies of the given module are fulfilled.
+     *
+     * @param array $versionsOfModules Module key mapped to its installed version info
+     * @param object $moduleInfo Local configuration or updateserver entry of the module
+     *
+     * @return bool
+     */
+    private function checkOwnDependencies(array $versionsOfModules, $moduleInfo): bool
+    {
+        if (empty($moduleInfo->depends)) {
+            return true;
+        }
+
+        foreach ($moduleInfo->depends as $key => $value) {
+            if (array_key_exists($key, $versionsOfModules)) {
+                $parsed = explode(',', $value);
+                if (!version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
