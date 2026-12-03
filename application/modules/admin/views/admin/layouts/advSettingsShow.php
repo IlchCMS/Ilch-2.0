@@ -32,10 +32,13 @@ function getInput(string $name, array $value, array $settingsValues, \Ilch\View 
             $input = sprintf('<input type="color" id="%s" name="%s" value="%s">', $name, $name, $settingsValue);
             break;
         case 'flipswitch':
-            $input = '<div class="flipswitch"><input type="radio" class="flipswitch-input" id="%s-on" name="%s" value="1" ' . (empty($settingsValue) ? '' : 'checked="checked"') . '/>
+            // "0" is a valid off state and must not be treated as empty,
+            // otherwise neither radio button would be checked.
+            $isOn = ($settingsValue !== '' && $settingsValue !== '0');
+            $input = '<div class="flipswitch"><input type="radio" class="flipswitch-input" id="%s-on" name="%s" value="1" ' . ($isOn ? 'checked="checked"' : '') . '/>
                       <label for="%s-on" class="flipswitch-label flipswitch-label-on">%s</label>';
             $input = sprintf($input, $name, $name, $name, $obj->getTrans('on'));
-            $input .= '<input type="radio" class="flipswitch-input" id="%s-off" name="%s" value="0" ' . (!empty($settingsValue) ? '' : 'checked="checked"') . ' />
+            $input .= '<input type="radio" class="flipswitch-input" id="%s-off" name="%s" value="0" ' . ($isOn ? '' : 'checked="checked"') . ' />
                        <label for="%s-off" class="flipswitch-label flipswitch-label-off">%s</label><span class="flipswitch-selection"></span></div>';
             $input = sprintf($input, $name, $name, $name, $obj->getTrans('off'));
             break;
