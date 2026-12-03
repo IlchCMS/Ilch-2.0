@@ -2,60 +2,15 @@
 
 /** @var \Ilch\View $this */
 
-$modulesList = url_get_contents($this->get('updateserver'));
-$modulesOnUpdateServer = json_decode($modulesList);
-if ($modulesOnUpdateServer instanceof \stdClass) {
-    $modulesOnUpdateServer = array_values(get_object_vars($modulesOnUpdateServer));
-} elseif (!is_array($modulesOnUpdateServer)) {
-    $modulesOnUpdateServer = [];
-}
+$modulesOnUpdateServer = $this->get('modulesOnUpdateServer');
 $versionsOfModules = $this->get('versionsOfModules');
 $coreVersion = $this->get('coreVersion');
 $dependencies = $this->get('dependencies');
+$moduleUpdateCheck = $this->get('moduleUpdateCheck');
 $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver')) . '.cache';
 $cacheFileDate = null;
 if (file_exists($cacheFilename)) {
     $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));
-}
-
-// Define the custom sort function
-function custom_sort($a,$b): int
-{
-    return strcmp($a->name, $b->name);
-}
-
-function checkOthersDependencies($module, $dependencies): array
-{
-    $dependencyCheck = [];
-    foreach ($dependencies as $dependency) {
-        $key = key($module);
-        if (array_key_exists($key, $dependency)) {
-            $parsed = explode(',', $dependency[$key]);
-            if (!version_compare($module[$key], $parsed[1], $parsed[0])) {
-                $dependencyCheck[array_search([$key => $dependency[$key]], $dependencies)] = [$key => str_replace(',','', $dependency[$key])];
-            }
-        }
-    }
-
-    return $dependencyCheck;
-}
-
-function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
-{
-    if (empty($moduleOnUpdateServer->depends)) {
-        return true;
-    }
-
-    foreach ($moduleOnUpdateServer->depends as $key => $value) {
-        if (array_key_exists($key, $versionsOfModules)) {
-            $parsed = explode(',', $value);
-            if (!version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])) {
-                return false;
-            }
-        }
-    }
-
-    return true;
 }
 ?>
 
@@ -99,7 +54,9 @@ if (empty($modulesOnUpdateServer)) {
 }
 
 // Sort the modules by name
-usort($modulesOnUpdateServer, 'custom_sort');
+usort($modulesOnUpdateServer, function ($a, $b) {
+    return strcmp($a->name, $b->name);
+});
 ?>
 
 <div id="modules" class="table-responsive">
@@ -117,15 +74,7 @@ usort($modulesOnUpdateServer, 'custom_sort');
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($modulesOnUpdateServer as $moduleOnUpdateServer):  ?>
-                <?php
-                $extensionCheck = [];
-                if (!empty($moduleOnUpdateServer->phpExtensions)) {
-                    foreach ($moduleOnUpdateServer->phpExtensions as $extension) {
-                        $extensionCheck[] = extension_loaded($extension);
-                    }
-                }
-                ?>
+            <?php foreach ($modulesOnUpdateServer as $moduleOnUpdateServer): ?>
                 <tr id="Module_<?=$moduleOnUpdateServer->key ?>">
                     <td>
                         <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleOnUpdateServer->id]) ?>" title="<?=$this->getTrans('info') ?>"><?=$this->escape($moduleOnUpdateServer->name) ?></a>
@@ -133,7 +82,7 @@ usort($modulesOnUpdateServer, 'custom_sort');
                         <small>
                             <?=$this->getTrans('author') ?>:
                             <?php if ($moduleOnUpdateServer->link != ''): ?>
-                                <a href="<?=$moduleOnUpdateServer->link ?>" title="<?=$this->escape($moduleOnUpdateServer->author) ?>" target="_blank" rel="noopener"><i><?=$this->escape($moduleOnUpdateServer->author) ?></i></a>
+                                <a href="<?=$this->escape($moduleOnUpdateServer->link) ?>" title="<?=$this->escape($moduleOnUpdateServer->author) ?>" target="_blank" rel="noopener"><i><?=$this->escape($moduleOnUpdateServer->author) ?></i></a>
                             <?php else: ?>
                                 <i><?=$this->escape($moduleOnUpdateServer->author) ?></i>
                             <?php endif; ?>
@@ -144,22 +93,22 @@ usort($modulesOnUpdateServer, 'custom_sort');
                         $isDownloaded = in_array($moduleOnUpdateServer->key, $this->get('modules'));
                         $iconClass = ($isDownloaded) ? 'fa-solid fa-arrows-rotate' : 'fa-solid fa-download';
 
-                        if (!empty($moduleOnUpdateServer->phpExtensions) && in_array(false, $extensionCheck)): ?>
+                        if ($moduleUpdateCheck->isPhpExtensionMissing($moduleOnUpdateServer)): ?>
                             <button class="btn disabled"
                                     title="<?=$this->getTrans('phpExtensionError') ?>">
                                 <i class="<?=$iconClass ?>"></i>
                             </button>
-                        <?php elseif (version_compare(PHP_VERSION, $moduleOnUpdateServer->phpVersion, '<')): ?>
+                        <?php elseif ($moduleUpdateCheck->isPhpVersionTooLow($moduleOnUpdateServer)): ?>
                             <button class="btn disabled"
                                     title="<?=$this->getTrans('phpVersionError') ?>">
                                 <i class="<?=$iconClass ?>"></i>
                             </button>
-                        <?php elseif (version_compare($coreVersion, $moduleOnUpdateServer->ilchCore, '<')): ?>
+                        <?php elseif ($moduleUpdateCheck->isCoreVersionTooLow($moduleOnUpdateServer, $coreVersion)): ?>
                             <button class="btn disabled"
                                     title="<?=$this->getTrans('ilchCoreError') ?>">
                                 <i class="<?=$iconClass ?>"></i>
                             </button>
-                        <?php elseif ($isDownloaded && version_compare($versionsOfModules[$moduleOnUpdateServer->key]['version'], $moduleOnUpdateServer->version, '<') && version_compare('2.2.0', $moduleOnUpdateServer->ilchCore, '>')): ?>
+                        <?php elseif ($isDownloaded && version_compare($versionsOfModules[$moduleOnUpdateServer->key]['version'], $moduleOnUpdateServer->version, '<') && $moduleUpdateCheck->isModuleTooOld($moduleOnUpdateServer)): ?>
                             <button class="btn disabled"
                                     title="<?=$this->getTrans('moduleTooOld') ?>">
                                 <i class="<?=$iconClass ?>"></i>
@@ -174,14 +123,14 @@ usort($modulesOnUpdateServer, 'custom_sort');
                                     title="<?=$this->getTrans('alreadyExistsButOutdated') ?>">
                                 <i class="fa-solid fa-arrows-rotate"></i>
                             </button>
-                        <?php elseif ($isDownloaded && !empty(checkOthersDependencies([$moduleOnUpdateServer->key => $moduleOnUpdateServer->version], $dependencies))): ?>
+                        <?php elseif ($isDownloaded && !empty($moduleUpdateCheck->getUnfulfilledOthersDependencies([$moduleOnUpdateServer->key => $moduleOnUpdateServer->version], $dependencies))): ?>
                             <button class="btn disabled"
                                     data-bs-toggle="modal"
                                     data-bs-target="#infoModal<?=$moduleOnUpdateServer->key ?>"
                                     title="<?=$this->getTrans('dependencyError') ?>">
                                 <i class="<?=$iconClass ?>"></i>
                             </button>
-                        <?php elseif (!checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer)): ?>
+                        <?php elseif (!$moduleUpdateCheck->ownDependenciesMet($versionsOfModules, $moduleOnUpdateServer)): ?>
                             <button class="btn disabled"
                                     title="<?=$this->getTrans('dependencyError') ?>">
                                 <i class="<?=$iconClass ?>"></i>
@@ -214,16 +163,16 @@ usort($modulesOnUpdateServer, 'custom_sort');
                             </span>
                         </a>
                     </td>
-                    <td><?=$moduleOnUpdateServer->version?></td>
+                    <td><?=$this->escape($moduleOnUpdateServer->version)?></td>
                     <td>
-                        <?=$moduleOnUpdateServer->desc ?>
+                        <?=$this->escape($moduleOnUpdateServer->desc) ?>
                         <?=(!empty($moduleOnUpdateServer->official)) ? '<span class="ilch-official">ilch</span>' : '' ?>
                     </td>
                 </tr>
                 <?php
                     $dependencyInfo = '<p>' . $this->getTrans('dependencyInfo') . '</p>';
-                    foreach (checkOthersDependencies([$moduleOnUpdateServer->key => $moduleOnUpdateServer->version], $dependencies) as $key => $value) {
-                        $dependencyInfo .= '<b>' . $key . ':</b> '.key($value) . $value[key($value)] . '<br />';
+                    foreach ($moduleUpdateCheck->getUnfulfilledOthersDependencies([$moduleOnUpdateServer->key => $moduleOnUpdateServer->version], $dependencies) as $key => $value) {
+                        $dependencyInfo .= '<b>' . $this->escape($key) . ':</b> ' . $this->escape(key($value)) . $this->escape($value[key($value)]) . '<br />';
                     }
                 ?>
                 <?=$this->getDialog('infoModal' . $moduleOnUpdateServer->key, $this->getTrans('dependencies') . ' ' . $this->getTrans('info'), $dependencyInfo) ?>

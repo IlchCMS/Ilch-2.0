@@ -9,6 +9,7 @@ namespace Modules\Admin\Controllers\Admin;
 
 use Modules\Admin\Mappers\Module as ModuleMapper;
 use Modules\Admin\Models\Module as ModuleModel;
+use Modules\Admin\Models\ModuleUpdateCheck;
 use Modules\Admin\Mappers\Box as BoxMapper;
 use Modules\Admin\Models\Box as BoxModel;
 use Modules\Admin\Mappers\Notifications as NotificationsMapper;
@@ -64,47 +65,27 @@ class Modules extends \Ilch\Controller\Admin
 
     public function indexAction()
     {
-        $gotokey = true;
-        if ($this->getRequest()->getParam('anchor') === 'false') {
-            $gotokey = false;
-        }
-
         $moduleMapper = new ModuleMapper();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuModules'), ['action' => 'index'])
             ->add($this->getTranslator()->trans('menuInstalled'), ['action' => 'index']);
 
-        $dependencies = [];
-        $configurations = [];
-
-        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-            $key = basename($modulesPath);
-
-            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-            if (class_exists($configClass)) {
-                $config = new $configClass($this->getTranslator());
-                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
-                $configurations[$key] = $config->config;
-            }
-        }
+        $moduleData = $this->getModuleData();
 
         $this->getView()->set('updateserver', $this->getConfig()->get('updateserver') . 'modules.json')
             ->set('modules', $moduleMapper->getModules())
             ->set('versionsOfModules', $moduleMapper->getVersionsOfModules())
-            ->set('dependencies', $dependencies)
-            ->set('configurations', $configurations)
+            ->set('modulesOnUpdateServer', $this->getModulesOnUpdateServer())
+            ->set('dependencies', $moduleData['dependencies'])
+            ->set('configurations', $moduleData['configurations'])
             ->set('coreVersion', $this->getConfig()->get('version'))
-            ->set('gotokey', $gotokey);
+            ->set('moduleUpdateCheck', new ModuleUpdateCheck())
+            ->set('gotokey', $this->getGotokey());
     }
 
     public function notinstalledAction()
     {
-        $gotokey = true;
-        if ($this->getRequest()->getParam('anchor') === 'false') {
-            $gotokey = false;
-        }
-
         $moduleMapper = new ModuleMapper();
 
         $this->getLayout()->getAdminHmenu()
@@ -118,36 +99,19 @@ class Modules extends \Ilch\Controller\Admin
             return;
         }
 
-        $dependencies = [];
-
-        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-            $key = basename($modulesPath);
-            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-            if (class_exists($configClass)) {
-                $config = new $configClass($this->getTranslator());
-                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
-            }
-        }
-
         $this->getView()->set('updateserver', $this->getConfig()->get('updateserver') . 'modules.json')
             ->set('versionsOfModules', $moduleMapper->getVersionsOfModules())
             ->set('modulesNotInstalled', $modulesNotInstalled)
-            ->set('dependencies', $dependencies)
+            ->set('modulesOnUpdateServer', $this->getModulesOnUpdateServer())
+            ->set('dependencies', $this->getModuleData()['dependencies'])
             ->set('coreVersion', $this->getConfig()->get('version'))
-            ->set('gotokey', $gotokey);
+            ->set('moduleUpdateCheck', new ModuleUpdateCheck())
+            ->set('gotokey', $this->getGotokey());
     }
 
     public function searchAction()
     {
-        $gotokey = true;
-        if ($this->getRequest()->getParam('anchor') === 'false') {
-            $gotokey = false;
-        }
-
         $moduleMapper = new ModuleMapper();
-        $groupMapper = new GroupMapper();
-
-        $groups = $groupMapper->getGroupList();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuModules'), ['action' => 'index'])
@@ -155,14 +119,10 @@ class Modules extends \Ilch\Controller\Admin
 
         try {
             if ($this->getRequest()->isSecure()) {
-                $moduleFilename = $this->getRequest()->getParam('key') . '-v' . $this->getRequest()->getParam('version');
+                $key = $this->getRequest()->getParam('key');
 
-                $transfer = new \Ilch\Transfer();
-                $transfer->setZipSavePath(ROOT_PATH . '/updates/');
-                $transfer->setDownloadUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip');
-                $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip-signature.sig');
-
-                if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
+                $transfer = $this->createModuleTransfer($key, $this->getRequest()->getParam('version'));
+                if ($transfer === null) {
                     // Certificate is missing or expired.
                     $this->addMessage('certMissingOrExpired', 'danger');
                     return;
@@ -178,79 +138,48 @@ class Modules extends \Ilch\Controller\Admin
                     return;
                 }
 
-                foreach ($groups as $group) {
-                    if ($group->getId() !== 1) {
-                        $groupMapper->saveAccessData($group->getId(), $this->getRequest()->getParam('key'), 1, 'module');
-                    }
-                }
+                $this->grantModuleAccessToAllGroups($key);
 
                 $this->addMessage('downSuccess');
             }
         } finally {
             if ($this->getRequest()->isSecure()) {
-                if ($this->getRequest()->getPost('gotokey')) {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $this->getRequest()->getParam('key')]);
-                } else {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
-                }
+                $this->redirectAfterModuleAction($this->getRequest()->getParam('key'));
             }
-            $dependencies = [];
-            $modulesDir = [];
-            foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-                $key = basename($modulesPath);
-                $modulesDir[] = $key;
 
-                $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-                if (class_exists($configClass)) {
-                    $config = new $configClass($this->getTranslator());
-                    $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
-                }
-            }
+            $moduleData = $this->getModuleData();
 
             $this->getView()->set('updateserver', $this->getConfig()->get('updateserver') . 'modules.json')
                 ->set('versionsOfModules', $moduleMapper->getVersionsOfModules())
-                ->set('modules', $modulesDir)
+                ->set('modules', $moduleData['directories'])
                 ->set('installedModules', $moduleMapper->getKeysInstalledModules())
-                ->set('dependencies', $dependencies)
+                ->set('modulesOnUpdateServer', $this->getModulesOnUpdateServer())
+                ->set('dependencies', $moduleData['dependencies'])
                 ->set('coreVersion', $this->getConfig()->get('version'))
-                ->set('gotokey', $gotokey);
+                ->set('moduleUpdateCheck', new ModuleUpdateCheck())
+                ->set('gotokey', $this->getGotokey());
         }
     }
 
     public function updatesAction()
     {
-        $gotokey = true;
-        if ($this->getRequest()->getParam('anchor') === 'false') {
-            $gotokey = false;
-        }
-
         $moduleMapper = new ModuleMapper();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuModules'), ['action' => 'index'])
-            ->add($this->getTranslator()->trans('updatesAvailable'), ['action' => 'index']);
+            ->add($this->getTranslator()->trans('updatesAvailable'), ['action' => 'updates']);
 
-        $dependencies = [];
-        $configurations = [];
-
-        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-            $key = basename($modulesPath);
-
-            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-            if (class_exists($configClass)) {
-                $config = new $configClass($this->getTranslator());
-                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
-                $configurations[$key] = $config->config;
-            }
-        }
+        $moduleData = $this->getModuleData();
 
         $this->getView()->set('updateserver', $this->getConfig()->get('updateserver') . 'modules.json')
             ->set('modules', $moduleMapper->getModules())
             ->set('versionsOfModules', $moduleMapper->getVersionsOfModules())
-            ->set('dependencies', $dependencies)
-            ->set('configurations', $configurations)
+            ->set('modulesOnUpdateServer', $this->getModulesOnUpdateServer())
+            ->set('dependencies', $moduleData['dependencies'])
+            ->set('configurations', $moduleData['configurations'])
             ->set('coreVersion', $this->getConfig()->get('version'))
-            ->set('gotokey', $gotokey);
+            ->set('moduleUpdateCheck', new ModuleUpdateCheck())
+            ->set('gotokey', $this->getGotokey());
     }
 
     public function updateAction()
@@ -271,11 +200,7 @@ class Modules extends \Ilch\Controller\Admin
                     $this->addMessage('updateSuccess');
                 }
             } finally {
-                if ($this->getRequest()->getPost('gotokey')) {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
-                } else {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
-                }
+                $this->redirectAfterModuleAction($key);
             }
         }
     }
@@ -293,11 +218,7 @@ class Modules extends \Ilch\Controller\Admin
                     $this->addMessage('updateSuccess');
                 }
             } finally {
-                if ($this->getRequest()->getPost('gotokey')) {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
-                } else {
-                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
-                }
+                $this->redirectAfterModuleAction($key);
             }
         }
     }
@@ -312,24 +233,12 @@ class Modules extends \Ilch\Controller\Admin
         $modules = $moduleMapper->getModules();
         $versionsOfModules = $moduleMapper->getVersionsOfModules();
 
-        $dependencies = [];
-        $configurations = [];
+        $moduleData = $this->getModuleData();
+        $dependencies = $moduleData['dependencies'];
+        $configurations = $moduleData['configurations'];
 
-        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-            $key = basename($modulesPath);
-
-            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
-            if (class_exists($configClass)) {
-                $config = new $configClass($this->getTranslator());
-                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
-                $configurations[$key] = $config->config;
-            }
-        }
-
-        $modulesOnUpdateServer = json_decode(url_get_contents($this->getConfig()->get('updateserver') . 'modules.json'));
-        if ($modulesOnUpdateServer === null) {
-            $modulesOnUpdateServer = [];
-        }
+        $modulesOnUpdateServer = $this->getModulesOnUpdateServer();
+        $moduleUpdateCheck = new ModuleUpdateCheck();
 
         $coreVersion = $this->getConfig()->get('version');
         $updatedNames = [];
@@ -360,11 +269,11 @@ class Modules extends \Ilch\Controller\Admin
             }
 
             // Drop candidates that cannot be installed on this system.
-            if ($localInfo !== null && $this->updateDisabled($localInfo, $coreVersion, $dependencies, $versionsOfModules)) {
+            if ($localInfo !== null && $moduleUpdateCheck->isUpdateDisabled($localInfo, $coreVersion, $dependencies, $versionsOfModules)) {
                 $localInfo = null;
             }
 
-            if ($serverInfo !== null && $this->updateDisabled($serverInfo, $coreVersion, $dependencies, $versionsOfModules)) {
+            if ($serverInfo !== null && $moduleUpdateCheck->isUpdateDisabled($serverInfo, $coreVersion, $dependencies, $versionsOfModules)) {
                 $serverInfo = null;
             }
 
@@ -424,15 +333,11 @@ class Modules extends \Ilch\Controller\Admin
             ->add($this->getTranslator()->trans('menuSearch'), ['action' => 'search'])
             ->add($this->getTranslator()->trans('menuModules') . ' ' . $this->getTranslator()->trans('info'), ['action' => 'show', 'id' => $this->getRequest()->getParam('id')]);
 
-        $modulesDir = [];
-        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
-            $modulesDir[] = basename($modulesPath);
-        }
-
         $this->getView()->set('updateserver', $this->getConfig()->get('updateserver'))
             ->set('versionsOfModules', $moduleMapper->getVersionsOfModules())
-            ->set('moduleMapper', $moduleMapper)
-            ->set('modules', $modulesDir)
+            ->set('modules', array_map('basename', glob(ROOT_PATH . '/application/modules/*')))
+            ->set('modulesOnUpdateServer', $this->getModulesOnUpdateServer())
+            ->set('moduleUpdateCheck', new ModuleUpdateCheck())
             ->set('coreVersion', $this->getConfig()->get('version'));
     }
 
@@ -440,9 +345,7 @@ class Modules extends \Ilch\Controller\Admin
     {
         $moduleMapper = new ModuleMapper();
         $boxMapper = new BoxMapper();
-        $groupMapper = new GroupMapper();
 
-        $groups = $groupMapper->getGroupList();
         $key = $this->getRequest()->getParam('key');
 
         if ($this->getRequest()->isSecure()) {
@@ -459,28 +362,22 @@ class Modules extends \Ilch\Controller\Admin
                 if (isset($config->config['boxes'])) {
                     $boxModel = new BoxModel();
                     $boxModel->setModule($config->config['key']);
-                    foreach ($config->config['boxes'] as $key => $value) {
-                        $boxModel->addContent($key, $value);
+                    foreach ($config->config['boxes'] as $boxKey => $value) {
+                        $boxModel->addContent($boxKey, $value);
                     }
                     $boxMapper->install($boxModel);
                 }
 
-                foreach ($groups as $key => $group) {
-                    if ($group->getId() !== 1) {
-                        $groupMapper->saveAccessData($group->getId(), $key, 1, 'module');
-                    }
-                }
+                $this->grantModuleAccessToAllGroups($key);
             }
 
             $this->addMessage('installSuccess');
         }
 
-        if ($this->getRequest()->getPost('gotokey')) {
-            $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $this->getRequest()->getParam('key')]);
-        } elseif ($this->getRequest()->getParam('from') === 'notinstalled') {
+        if ($this->getRequest()->getParam('from') === 'notinstalled') {
             $this->redirect(['action' => $this->getRequest()->getParam('from')]);
         } else {
-            $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
+            $this->redirectAfterModuleAction($key);
         }
     }
 
@@ -550,14 +447,8 @@ class Modules extends \Ilch\Controller\Admin
      */
     private function performServerUpdate(string $key, string $version): array
     {
-        $moduleFilename = $key . '-v' . $version;
-
-        $transfer = new \Ilch\Transfer();
-        $transfer->setZipSavePath(ROOT_PATH . '/updates/');
-        $transfer->setDownloadUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip');
-        $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip-signature.sig');
-
-        if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
+        $transfer = $this->createModuleTransfer($key, $version);
+        if ($transfer === null) {
             // Certificate is missing or expired.
             return ['status' => 'cert', 'version' => null];
         }
@@ -609,103 +500,118 @@ class Modules extends \Ilch\Controller\Admin
     }
 
     /**
-     * Checks whether the update described by the given information is disabled,
-     * mirroring the checks of the module updates view.
+     * Returns the directory names, depends arrays and full configuration arrays
+     * of all modules available in the modules directory.
      *
-     * @param object $info Local configuration or updateserver entry of the module
-     * @param string $coreVersion Installed core version
-     * @param array $dependencies Module key mapped to its depends array
-     * @param array $versionsOfModules Module key mapped to its installed version info
-     *
-     * @return bool
+     * @return array{directories: array, dependencies: array, configurations: array}
      */
-    private function updateDisabled($info, string $coreVersion, array $dependencies, array $versionsOfModules): bool
+    private function getModuleData(): array
     {
-        // Required PHP extensions are missing.
-        if (!empty($info->phpExtensions)) {
-            foreach ($info->phpExtensions as $extension) {
-                if (!extension_loaded($extension)) {
-                    return true;
-                }
+        $directories = [];
+        $dependencies = [];
+        $configurations = [];
+
+        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
+            $key = basename($modulesPath);
+            $directories[] = $key;
+
+            $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
+            if (class_exists($configClass)) {
+                $config = new $configClass($this->getTranslator());
+                $dependencies[$key] = (!empty($config->config['depends']) ? $config->config['depends'] : []);
+                $configurations[$key] = $config->config;
             }
         }
 
-        // PHP version is too low.
-        if (version_compare(PHP_VERSION, $info->phpVersion, '<')) {
-            return true;
-        }
-
-        // Core version is too low.
-        if (version_compare($coreVersion, $info->ilchCore, '<')) {
-            return true;
-        }
-
-        // The module does not support core versions 2.2.0 or newer.
-        if (version_compare('2.2.0', $info->ilchCore, '>')) {
-            return true;
-        }
-
-        // Other modules depend on this module with a constraint the new version does not fulfil.
-        if (!empty($this->checkOthersDependencies([$info->key => $info->version], $dependencies))) {
-            return true;
-        }
-
-        // The module's own dependencies are not fulfilled.
-        if (!$this->checkOwnDependencies($versionsOfModules, $info)) {
-            return true;
-        }
-
-        return false;
+        return ['directories' => $directories, 'dependencies' => $dependencies, 'configurations' => $configurations];
     }
 
     /**
-     * Checks whether other modules depend on the given module version with a constraint
-     * that the given version does not fulfil.
-     *
-     * @param array $module Module key mapped to its new version
-     * @param array $dependencies Module key mapped to its depends array
+     * Returns the list of modules available on the updateserver as a list of objects.
      *
      * @return array
      */
-    private function checkOthersDependencies(array $module, array $dependencies): array
+    private function getModulesOnUpdateServer(): array
     {
-        $dependencyCheck = [];
-        foreach ($dependencies as $dependency) {
-            $key = key($module);
-            if (array_key_exists($key, $dependency)) {
-                $parsed = explode(',', $dependency[$key]);
-                if (!version_compare($module[$key], $parsed[1], $parsed[0])) {
-                    $dependencyCheck[array_search([$key => $dependency[$key]], $dependencies)] = [$key => str_replace(',', '', $dependency[$key])];
-                }
-            }
+        $modulesOnUpdateServer = json_decode(url_get_contents($this->getConfig()->get('updateserver') . 'modules.json'));
+
+        if ($modulesOnUpdateServer instanceof \stdClass) {
+            $modulesOnUpdateServer = array_values(get_object_vars($modulesOnUpdateServer));
+        } elseif (!is_array($modulesOnUpdateServer)) {
+            $modulesOnUpdateServer = [];
         }
 
-        return $dependencyCheck;
+        return $modulesOnUpdateServer;
     }
 
     /**
-     * Checks whether the dependencies of the given module are fulfilled.
-     *
-     * @param array $versionsOfModules Module key mapped to its installed version info
-     * @param object $moduleInfo Local configuration or updateserver entry of the module
+     * Returns whether the module list should be scrolled to the requested module anchor.
      *
      * @return bool
      */
-    private function checkOwnDependencies(array $versionsOfModules, $moduleInfo): bool
+    private function getGotokey(): bool
     {
-        if (empty($moduleInfo->depends)) {
-            return true;
+        return $this->getRequest()->getParam('anchor') !== 'false';
+    }
+
+    /**
+     * Redirects back to the given "from" action, either to the module anchor or
+     * without anchor, depending on the submitted gotokey flag.
+     *
+     * @param string $key Module key of the anchor
+     *
+     * @return void
+     */
+    private function redirectAfterModuleAction(string $key): void
+    {
+        if ($this->getRequest()->getPost('gotokey')) {
+            $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
+        } else {
+            $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
+        }
+    }
+
+    /**
+     * Creates a transfer for downloading the given module version from the updateserver.
+     *
+     * @param string $key Module key
+     * @param string $version Version to download
+     *
+     * @return \Ilch\Transfer|null Null if the certificate is missing or expired
+     */
+    private function createModuleTransfer(string $key, string $version): ?\Ilch\Transfer
+    {
+        $moduleFilename = $key . '-v' . $version;
+
+        $transfer = new \Ilch\Transfer();
+        $transfer->setZipSavePath(ROOT_PATH . '/updates/');
+        $transfer->setDownloadUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip');
+        $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'modules/' . $moduleFilename . '.zip-signature.sig');
+
+        if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
+            // Certificate is missing or expired.
+            return null;
         }
 
-        foreach ($moduleInfo->depends as $key => $value) {
-            if (array_key_exists($key, $versionsOfModules)) {
-                $parsed = explode(',', $value);
-                if (!version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])) {
-                    return false;
-                }
+        return $transfer;
+    }
+
+    /**
+     * Grants the given module access to all non-admin groups.
+     *
+     * @param string $key Module key
+     *
+     * @return void
+     */
+    private function grantModuleAccessToAllGroups(string $key): void
+    {
+        $groupMapper = new GroupMapper();
+
+        foreach ($groupMapper->getGroupList() as $group) {
+            if ($group->getId() !== 1) {
+                $groupMapper->saveAccessData($group->getId(), $key, 1, 'module');
             }
         }
-
-        return true;
     }
+
 }

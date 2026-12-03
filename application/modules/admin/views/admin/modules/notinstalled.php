@@ -11,24 +11,15 @@
     /** @var \Modules\Admin\Models\Module[] $modulesNotInstalled */
     $modulesNotInstalled = $this->get('modulesNotInstalled');
 
-    $modulesList = url_get_contents($this->get('updateserver'));
-    $modulesOnUpdateServer = json_decode($modulesList);
+    $modulesOnUpdateServer = $this->get('modulesOnUpdateServer');
+    $moduleUpdateCheck = $this->get('moduleUpdateCheck');
     $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver')) . '.cache';
-    $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));
-
-    function checkOwnDependencies(array $versionsOfModules, ?array $dependencies): bool
-    {
-        foreach ($dependencies ?? [] as $key => $value) {
-            $parsed = explode(',', $value);
-            if (!version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])) {
-                return false;
-            }
-        }
-
-        return true;
+    $cacheFileDate = null;
+    if (file_exists($cacheFilename)) {
+        $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));
     }
     ?>
-    <p><a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'notinstalled']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a> <span class="small"><?=$this->getTrans('lastUpdateOn') ?> <?=$this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) ?></span></p>
+    <p><a href="<?=$this->getUrl(['action' => 'refreshurl', 'from' => 'notinstalled']) ?>" class="btn btn-primary"><?=$this->getTrans('searchForUpdates') ?></a> <span class="small"><?=(!empty($cacheFileDate)) ? $this->getTrans('lastUpdateOn') . ' ' . $this->getTrans($cacheFileDate->format('l', true)) . $cacheFileDate->format(', d. ', true) . $this->getTrans($cacheFileDate->format('F', true)) . $cacheFileDate->format(' Y H:i', true) : $this->getTrans('lastUpdateOn') . ': ' . $this->getTrans('lastUpdateUnknown') ?></span></p>
     <div id="modules" class="table-responsive">
         <table class="table table-hover table-striped">
             <colgroup>
@@ -49,52 +40,40 @@
                     $content = $module->getContentForLocale($this->getTranslator()->getLocale());
 
                     $moduleOnUpdateServerFound = null;
-                    $moduleOnUpdateServer = null;
-                    foreach ($modulesOnUpdateServer ?? [] as $moduleOnUpdateServer) {
+                    foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
                         if ($moduleOnUpdateServer->key == $module->getKey()) {
                             $moduleOnUpdateServerFound = $moduleOnUpdateServer;
                             break;
                         }
                     }
 
-                    $extensionCheck = [];
                     $phpExtension = [];
                     if ($module->getPHPExtension()) {
-                        foreach ($module->getPHPExtension() as $extension => $state) {
-                            $extensionCheck[$extension] = extension_loaded($extension);
-                        }
-
-                        foreach ($extensionCheck as $key => $value) {
-                            if ($value == true) {
-                                $phpExtension[] = '<span class="text-success">' . $key . '</span>';
-                            } else {
-                                $phpExtension[] = '<span class="text-danger">' . $key . '</span>';
-                            }
+                        foreach (array_keys($module->getPHPExtension()) as $extension) {
+                            $phpExtension[] = extension_loaded($extension)
+                                ? '<span class="text-success">' . $this->escape($extension) . '</span>'
+                                : '<span class="text-danger">' . $this->escape($extension) . '</span>';
                         }
 
                         $phpExtension = implode(', ', $phpExtension);
                     }
 
-                    if (version_compare(PHP_VERSION, $module->getPHPVersion(), '>=')) {
-                        $phpVersion = '<span class="text-success">' . $module->getPHPVersion() . '</span>';
-                    } else {
-                        $phpVersion = '<span class="text-danger">' . $module->getPHPVersion() . '</span>';
-                    }
+                    $phpVersion = $moduleUpdateCheck->isPhpVersionTooLow($module)
+                        ? '<span class="text-danger">' . $this->escape($module->getPHPVersion()) . '</span>'
+                        : '<span class="text-success">' . $this->escape($module->getPHPVersion()) . '</span>';
 
-                    if (version_compare($this->get('coreVersion'), $module->getIlchCore(), '>=')) {
-                        $ilchCore = '<span class="text-success">' . $module->getIlchCore() . '</span>';
-                    } else {
-                        $ilchCore = '<span class="text-danger">' . $module->getIlchCore() . '</span>';
-                    }
+                    $ilchCore = $moduleUpdateCheck->isCoreVersionTooLow($module, $this->get('coreVersion'))
+                        ? '<span class="text-danger">' . $this->escape($module->getIlchCore()) . '</span>'
+                        : '<span class="text-success">' . $this->escape($module->getIlchCore()) . '</span>';
                     ?>
                     <tr id="Module_<?=$module->getKey() ?>">
                         <td>
-                            <?=$content['name'] ?>
+                            <?=$this->escape($content['name']) ?>
                             <br />
                             <small>
                                 <?=$this->getTrans('author') ?>:
                                 <?php if ($module->getLink() != ''): ?>
-                                    <a href="<?=$module->getLink() ?>" title="<?=$this->escape($module->getAuthor()) ?>" target="_blank" rel="noopener">
+                                    <a href="<?=$this->escape($module->getLink()) ?>" title="<?=$this->escape($module->getAuthor()) ?>" target="_blank" rel="noopener">
                                         <i><?=$this->escape($module->getAuthor()) ?></i>
                                     </a>
                                 <?php else: ?>
@@ -102,27 +81,27 @@
                                 <?php endif; ?>
                             </small>
                             <br /><br />
-                            <?php if ($module->getPHPExtension() && in_array(false, $extensionCheck)): ?>
+                            <?php if ($moduleUpdateCheck->isPhpExtensionMissing($module)): ?>
                                 <button class="btn disabled"
                                         title="<?=$this->getTrans('phpExtensionError') ?>">
                                     <i class="fa-regular fa-floppy-disk"></i>
                                 </button>
-                            <?php elseif (!version_compare(PHP_VERSION, $module->getPHPVersion(), '>=')): ?>
+                            <?php elseif ($moduleUpdateCheck->isPhpVersionTooLow($module)): ?>
                                 <button class="btn disabled"
                                         title="<?=$this->getTrans('phpVersionError') ?>">
                                     <i class="fa-regular fa-floppy-disk"></i>
                                 </button>
-                            <?php elseif (!version_compare($this->get('coreVersion'), $module->getIlchCore(), '>=')): ?>
+                            <?php elseif ($moduleUpdateCheck->isCoreVersionTooLow($module, $this->get('coreVersion'))): ?>
                                 <button class="btn disabled"
                                         title="<?=$this->getTrans('ilchCoreError') ?>">
                                     <i class="fa-regular fa-floppy-disk"></i>
                                 </button>
-                            <?php elseif (version_compare('2.2.0', $module->getIlchCore(), '>')): ?>
+                            <?php elseif ($moduleUpdateCheck->isModuleTooOld($module)): ?>
                                 <button class="btn disabled"
                                         title="<?=$this->getTrans('moduleTooOld') ?>">
                                     <i class="fa-regular fa-floppy-disk"></i>
                                 </button>
-                            <?php elseif (!checkOwnDependencies($this->get('versionsOfModules'), $this->get('dependencies')[$module->getKey()] ?? null)): ?>
+                            <?php elseif (!$moduleUpdateCheck->ownDependenciesMet($this->get('versionsOfModules'), $this->get('dependencies')[$module->getKey()] ?? null, true)): ?>
                                 <button class="btn disabled"
                                         title="<?=$this->getTrans('dependencyError') ?>">
                                     <i class="fa-regular fa-floppy-disk"></i>
@@ -137,8 +116,8 @@
                                     </button>
                                 </form>
                             <?php endif; ?>
-                            <?php if ($moduleOnUpdateServer && $module->getKey() == $moduleOnUpdateServer->key): ?>
-                                <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleOnUpdateServer->id]) ?>" title="<?=$this->getTrans('info') ?>">
+                            <?php if ($moduleOnUpdateServerFound): ?>
+                                <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleOnUpdateServerFound->id]) ?>" title="<?=$this->getTrans('info') ?>">
                                     <span class="btn btn-outline-secondary">
                                         <i class="fa-solid fa-info text-info"></i>
                                     </span></a>
@@ -154,18 +133,18 @@
                                 <i class="fa-regular fa-trash-can text-warning"></i>
                             </a>
                         </td>
-                        <td><?=$module->getVersion() ?></td>
+                        <td><?=$this->escape($module->getVersion()) ?></td>
                         <td>
                             <?php if (!empty($content['description'])): ?>
-                                <?=$content['description'] ?>
+                                <?=$this->escape($content['description']) ?>
                             <?php endif; ?>
-                            <?=($module->getOfficial()) ? '<span class="ilch-official">ilch</span>' : '' ?>
+                            <?=($moduleOnUpdateServerFound && $moduleOnUpdateServerFound->official) ? '<span class="ilch-official">ilch</span>' : '' ?>
                         </td>
                     </tr>
 
                     <?php
                     if ($module->getLink() != '') {
-                        $author = '<a href="' . $module->getLink() . '" title="' . $this->escape($module->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($module->getAuthor()) . '</a>';
+                        $author = '<a href="' . $this->escape($module->getLink()) . '" title="' . $this->escape($module->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($module->getAuthor()) . '</a>';
                     } else {
                         $author = $this->escape($module->getAuthor());
                     }
@@ -182,10 +161,10 @@
                         $moduleInfo .= '<b>' . $this->getTrans('dependencies') . ':</b><br />';
 
                         foreach ($module->getDepends() as $key => $value) {
-                            $moduleInfo .= $key . ' '. str_replace(',','', $value) . '<br />';
+                            $moduleInfo .= $this->escape($key) . ' '. $this->escape(str_replace(',', '', $value)) . '<br />';
                         }
                     }
-                    $moduleInfo .= '<br /><b>' . $this->getTrans('desc') . ':</b><br />' . $content['description'];
+                    $moduleInfo .= '<br /><b>' . $this->getTrans('desc') . ':</b><br />' . $this->escape($content['description']);
                     ?>
                     <?=$this->getDialog('infoModal' . $module->getKey(), $this->getTrans('menuModules') . ' ' . $this->getTrans('info'), $moduleInfo) ?>
                 <?php endforeach; ?>

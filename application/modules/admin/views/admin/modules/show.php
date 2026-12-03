@@ -2,10 +2,10 @@
 
 /** @var \Ilch\View $this */
 
-$modulesList = url_get_contents($this->get('updateserver') . 'modules.json');
-$modules = json_decode($modulesList);
+$modules = $this->get('modulesOnUpdateServer');
 $versionsOfModules = $this->get('versionsOfModules');
 $coreVersion = $this->get('coreVersion');
+$moduleUpdateCheck = $this->get('moduleUpdateCheck');
 ?>
 
 <link href="<?=$this->getModuleUrl('static/css/extsearch.css') ?>" rel="stylesheet">
@@ -22,19 +22,11 @@ foreach ($modules as $module): ?>
     <?php if ($module->id == $this->getRequest()->getParam('id')): ?>
         <?php
         $phpExtension = [];
-        $extensionCheck = [];
         if (!empty($module->phpExtensions)) {
             foreach ($module->phpExtensions as $extension) {
-                $extensionCheck[] = extension_loaded($extension);
-            }
-
-            $phpExtensions = array_combine($module->phpExtensions, $extensionCheck);
-            foreach ($phpExtensions as $key => $value) {
-                if ($value == true) {
-                    $phpExtension[] = '<span class="text-success">' . $key . '</span>';
-                } else {
-                    $phpExtension[] = '<span class="text-danger">' . $key . '</span>';
-                }
+                $phpExtension[] = extension_loaded($extension)
+                    ? '<span class="text-success">' . $this->escape($extension) . '</span>'
+                    : '<span class="text-danger">' . $this->escape($extension) . '</span>';
             }
 
             $phpExtension = implode(', ', $phpExtension);
@@ -45,31 +37,30 @@ foreach ($modules as $module): ?>
             $dependencyCheck = [];
             foreach ($module->depends as $key => $value) {
                 $parsed = explode(',', $value);
-                $dependencyCheck[$key] = ['condition' => str_replace(',','', $value), 'result' => version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])];
+                $result = array_key_exists($key, $versionsOfModules)
+                    ? version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])
+                    : false;
+                $dependencyCheck[$key] = ['condition' => str_replace(',', '', $value), 'result' => $result];
             }
 
             foreach ($dependencyCheck as $key => $value) {
                 if ($value['result'] == true) {
-                    $dependency[] = '<span class="text-success">' . $key . ' ' . $value['condition'] . '</span>';
+                    $dependency[] = '<span class="text-success">' . $this->escape($key) . ' ' . $this->escape($value['condition']) . '</span>';
                 } else {
-                    $dependency[] = '<span class="text-danger">' . $key . ' ' . $value['condition'] . '</span>';
+                    $dependency[] = '<span class="text-danger">' . $this->escape($key) . ' ' . $this->escape($value['condition']) . '</span>';
                 }
             }
 
             $dependency = implode(', ', $dependency);
         }
 
-        if (version_compare(PHP_VERSION, $module->phpVersion, '>=')) {
-            $phpVersion = '<span class="text-success">' . $module->phpVersion . '</span>';
-        } else {
-            $phpVersion = '<span class="text-danger">' . $module->phpVersion . '</span>';
-        }
+        $phpVersion = $moduleUpdateCheck->isPhpVersionTooLow($module)
+            ? '<span class="text-danger">' . $this->escape($module->phpVersion) . '</span>'
+            : '<span class="text-success">' . $this->escape($module->phpVersion) . '</span>';
 
-        if (version_compare($coreVersion, $module->ilchCore, '>=')) {
-            $ilchCore = '<span class="text-success">' . $module->ilchCore . '</span>';
-        } else {
-            $ilchCore = '<span class="text-danger">' . $module->ilchCore . '</span>';
-        }
+        $ilchCore = $moduleUpdateCheck->isCoreVersionTooLow($module, $coreVersion)
+            ? '<span class="text-danger">' . $this->escape($module->ilchCore) . '</span>'
+            : '<span class="text-success">' . $this->escape($module->ilchCore) . '</span>';
         ?>
         <div id="module" class="tab-content">
             <?php if (!empty($module->thumbs)): ?>
@@ -78,7 +69,7 @@ foreach ($modules as $module): ?>
                         <?php $itemI = 0; ?>
                         <?php foreach ($module->thumbs as $thumb): ?>
                             <div class="carousel-item <?=$itemI == 0 ? 'active' : '' ?>">
-                                <img src="<?=$this->get('updateserver') . 'modules/images/' . $module->id . '/' . $thumb->img ?>" alt="<?=$this->escape($module->name) ?>">
+                                <img src="<?=$this->get('updateserver') . 'modules/images/' . $this->escape($module->id) . '/' . $this->escape($thumb->img) ?>" alt="<?=$this->escape($module->name) ?>">
                                 <div class="carousel-caption">
                                     <?php if ($thumb->desc != ''): ?>
                                         <?=$this->escape($thumb->desc) ?>
@@ -123,14 +114,14 @@ foreach ($modules as $module): ?>
                             <b><?=$this->getTrans('version') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$module->version ?>
+                            <?=$this->escape($module->version) ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('author') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
                             <?php if ($module->link != ''): ?>
-                                <a href="<?=$module->link ?>" title="<?=$this->escape($module->author) ?>" target="_blank" rel="noopener">
+                                <a href="<?=$this->escape($module->link) ?>" title="<?=$this->escape($module->author) ?>" target="_blank" rel="noopener">
                                     <i><?=$this->escape($module->author) ?></i>
                                 </a>
                             <?php else: ?>
@@ -141,20 +132,20 @@ foreach ($modules as $module): ?>
                             <b><?=$this->getTrans('hits') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$module->hits ?? '' ?>
+                            <?=$this->escape($module->hits ?? '') ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('downloads') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$module->downs ?? '' ?>
+                            <?=$this->escape($module->downs ?? '') ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('rating') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <span title="<?=$module->rating ?? 0 ?> <?=(($module->rating ?? 0) == 1) ? $this->getTrans('star') : $this->getTrans('stars') ?>">
-                                <input id="rating" name="rating" type="number" class="rating" value="<?=$module->rating ?? 0 ?>">
+                            <span title="<?=$this->escape($module->rating ?? 0) ?> <?=(($module->rating ?? 0) == 1) ? $this->getTrans('star') : $this->getTrans('stars') ?>">
+                                <input id="rating" name="rating" type="number" class="rating" value="<?=$this->escape($module->rating ?? 0) ?>">
                             </span>
                         </div>
                     </div>
@@ -213,19 +204,19 @@ foreach ($modules as $module): ?>
         </div>
 
         <div class="content_savebox">
-            <?php if (!empty($module->phpextensions) && in_array(false, $extensionCheck)): ?>
+            <?php if ($moduleUpdateCheck->isPhpExtensionMissing($module)): ?>
                 <button class="btn btn-outline-secondary disabled" title="<?=$this->getTrans('phpExtensionError') ?>">
                     <i class="fa-solid fa-download"></i> <?=$this->getTrans('download') ?>
                 </button>
-            <?php elseif (!version_compare(PHP_VERSION, $module->phpVersion, '>=')): ?>
+            <?php elseif ($moduleUpdateCheck->isPhpVersionTooLow($module)): ?>
                 <button class="btn btn-outline-secondary disabled" title="<?=$this->getTrans('phpVersionError') ?>">
                     <i class="fa-solid fa-download"></i> <?=$this->getTrans('download') ?>
                 </button>
-            <?php elseif (!version_compare($coreVersion, $module->ilchCore, '>=')): ?>
+            <?php elseif ($moduleUpdateCheck->isCoreVersionTooLow($module, $coreVersion)): ?>
                 <button class="btn btn-outline-secondary disabled" title="<?=$this->getTrans('ilchCoreError') ?>">
                     <i class="fa-solid fa-download"></i> <?=$this->getTrans('download') ?>
                 </button>
-            <?php elseif (!empty($dependencyCheck)): ?>
+            <?php elseif (!$moduleUpdateCheck->ownDependenciesMet($versionsOfModules, $module, true)): ?>
                 <button class="btn btn-outline-secondary disabled" title="<?=$this->getTrans('dependencyError') ?>">
                     <i class="fa-solid fa-download"></i> <?=$this->getTrans('download') ?>
                 </button>

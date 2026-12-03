@@ -4,55 +4,16 @@
 
 /** @var \Modules\Admin\Models\Module[] $modules */
 $modules = $this->get('modules');
-
-$modulesList = url_get_contents($this->get('updateserver'));
-$modulesOnUpdateServer = json_decode($modulesList);
+$modulesOnUpdateServer = $this->get('modulesOnUpdateServer');
 $versionsOfModules = $this->get('versionsOfModules');
 $coreVersion = $this->get('coreVersion');
 $dependencies = $this->get('dependencies');
 $configurations = $this->get('configurations');
+$moduleUpdateCheck = $this->get('moduleUpdateCheck');
 $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver')) . '.cache';
 $cacheFileDate = null;
 if (file_exists($cacheFilename)) {
     $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));
-}
-
-if ($modulesOnUpdateServer === null) {
-    $modulesOnUpdateServer = [];
-}
-
-function checkOthersDependencies($module, $dependencies): array
-{
-    $dependencyCheck = [];
-    foreach ($dependencies as $dependency) {
-        $key = key($module);
-        if (array_key_exists($key, $dependency)) {
-            $parsed = explode(',', $dependency[$key]);
-            if (!version_compare($module[$key], $parsed[1], $parsed[0])) {
-                $dependencyCheck[array_search([$key => $dependency[$key]], $dependencies)] = [$key => str_replace(',','', $dependency[$key])];
-            }
-        }
-    }
-
-    return $dependencyCheck;
-}
-
-function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
-{
-    if (empty($moduleOnUpdateServer->depends)) {
-        return true;
-    }
-
-    foreach ($moduleOnUpdateServer->depends as $key => $value) {
-        if (array_key_exists($key, $versionsOfModules)) {
-            $parsed = explode(',', $value);
-            if (!version_compare($versionsOfModules[$key]['version'], $parsed[1], $parsed[0])) {
-                return false;
-            }
-        }
-    }
-
-    return true;
 }
 ?>
 
@@ -96,12 +57,12 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                 if ($this->getUser()->hasAccess('module_' . $module->getKey()) && !$module->getSystemModule()): ?>
                     <tr id="Module_<?=$module->getKey() ?>">
                         <td>
-                            <?=$content['name'] ?>
+                            <?=$this->escape($content['name']) ?>
                             <br />
                             <small>
                                 <?=$this->getTrans('author') ?>:
                                 <?php if ($module->getLink() != ''): ?>
-                                    <a href="<?=$module->getLink() ?>" title="<?=$this->escape($module->getAuthor()) ?>" target="_blank" rel="noopener">
+                                    <a href="<?=$this->escape($module->getLink()) ?>" title="<?=$this->escape($module->getAuthor()) ?>" target="_blank" rel="noopener">
                                         <i><?=$this->escape($module->getAuthor()) ?></i>
                                     </a>
                                 <?php else: ?>
@@ -112,8 +73,8 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                             <a href="<?=$this->getUrl(['module' => $module->getKey(), 'controller' => 'index', 'action' => 'index']) ?>" class="btn btn-outline-secondary" title="<?=$this->getTrans('administrate') ?>">
                                 <i class="fa-solid fa-pencil text-success"></i>
                             </a>
-                            <?php if (!empty($moduleOnUpdateServer) && $module->getKey() == $moduleOnUpdateServer->key): ?>
-                                <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleOnUpdateServer->id]) ?>" title="<?=$this->getTrans('info') ?>">
+                            <?php if (!empty($moduleUpdate['updateserver'])): ?>
+                                <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleUpdate['updateserver']->id]) ?>" title="<?=$this->getTrans('info') ?>">
                                     <span class="btn btn-outline-secondary">
                                         <i class="fa-solid fa-info text-info"></i>
                                     </span></a>
@@ -127,42 +88,35 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                             <?php endif; ?>
                             <?php
                             foreach($moduleUpdate as $source => $moduleUpdateInformation) {
-                                $extensionCheck = [];
-                                if (!empty($moduleUpdateInformation->phpExtensions)) {
-                                    foreach ($moduleUpdateInformation->phpExtensions as $extension) {
-                                        $extensionCheck[] = extension_loaded($extension);
-                                    }
-                                }
-
                                 $icon = ($source === 'local') ? 'fa-solid fa-download': 'fa-solid fa-cloud-arrow-down';
-                                if (!empty($moduleUpdateInformation->phpExtensions) && in_array(false, $extensionCheck)): ?>
+                                if ($moduleUpdateCheck->isPhpExtensionMissing($moduleUpdateInformation)): ?>
                                     <button class="btn disabled"
                                             title="<?=$this->getTrans('phpExtensionError') ?>">
                                         <i class="<?=$icon ?>"></i>
                                     </button>
-                                <?php elseif (version_compare(PHP_VERSION, $moduleUpdateInformation->phpVersion, '<')): ?>
+                                <?php elseif ($moduleUpdateCheck->isPhpVersionTooLow($moduleUpdateInformation)): ?>
                                     <button class="btn disabled"
                                             title="<?=$this->getTrans('phpVersionError') ?>">
                                         <i class="<?=$icon ?>"></i>
                                     </button>
-                                <?php elseif (version_compare($coreVersion, $moduleUpdateInformation->ilchCore, '<')): ?>
+                                <?php elseif ($moduleUpdateCheck->isCoreVersionTooLow($moduleUpdateInformation, $coreVersion)): ?>
                                     <button class="btn disabled"
                                             title="<?=$this->getTrans('ilchCoreError') ?>">
                                         <i class="<?=$icon ?>"></i>
                                     </button>
-                                <?php elseif (version_compare($versionsOfModules[$moduleUpdateInformation->key]['version'], $moduleUpdateInformation->version, '<') && version_compare('2.2.0', $moduleUpdateInformation->ilchCore, '>')): ?>
+                                <?php elseif (version_compare($versionsOfModules[$moduleUpdateInformation->key]['version'], $moduleUpdateInformation->version, '<') && $moduleUpdateCheck->isModuleTooOld($moduleUpdateInformation)): ?>
                                     <button class="btn disabled"
                                             title="<?=$this->getTrans('moduleTooOld') ?>">
                                         <i class="<?=$icon ?>"></i>
                                     </button>
-                                <?php elseif (!empty(checkOthersDependencies([$moduleUpdateInformation->key => $moduleUpdateInformation->version], $dependencies))): ?>
+                                <?php elseif (!empty($moduleUpdateCheck->getUnfulfilledOthersDependencies([$moduleUpdateInformation->key => $moduleUpdateInformation->version], $dependencies))): ?>
                                     <button class="btn disabled"
                                             data-bs-toggle="modal"
                                             data-bs-target="#dependencyInfoModal<?=$moduleUpdateInformation->key ?>"
                                             title="<?=$this->getTrans('dependencyError') ?>">
                                         <i class="<?=$icon ?>"></i>
                                     </button>
-                                <?php elseif (!checkOwnDependencies($versionsOfModules, $moduleUpdateInformation)): ?>
+                                <?php elseif (!$moduleUpdateCheck->ownDependenciesMet($versionsOfModules, $moduleUpdateInformation)): ?>
                                     <button class="btn disabled"
                                             title="<?=$this->getTrans('dependencyError') ?>">
                                         <i class="<?=$icon ?>"></i>
@@ -189,7 +143,7 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                                     </form>
                                 <?php endif; ?>
                             <?php } ?>
-                            <?php if (!empty(checkOthersDependencies([$module->getKey() => $module->getVersion()], $dependencies))): ?>
+                            <?php if (!empty($moduleUpdateCheck->getUnfulfilledOthersDependencies([$module->getKey() => $module->getVersion()], $dependencies))): ?>
                                 <button class="btn disabled"
                                         data-bs-toggle="modal"
                                         data-bs-target="#dependencyInfoModal<?=$module->getKey() ?>"
@@ -202,22 +156,22 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                                 </a>
                             <?php endif; ?>
                         </td>
-                        <td><?=$module->getVersion() ?></td>
+                        <td><?=$this->escape($module->getVersion()) ?></td>
                         <td>
-                            <?=$content['description'] ?>
-                            <?=(!empty($moduleUpdate['updateserver']->official)) ? '<span class="ilch-official">ilch</span>' : '' ?>
+                            <?=$this->escape($content['description']) ?>
+                            <?=(!empty($moduleUpdate['updateserver']) && $moduleUpdate['updateserver']->official) ? '<span class="ilch-official">ilch</span>' : '' ?>
                         </td>
                     </tr>
 
                     <?php
                     if ($module->getLink() != '') {
-                        $author = '<a href="' . $module->getLink() . '" title="' . $this->escape($module->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($module->getAuthor()) . '</a>';
+                        $author = '<a href="' . $this->escape($module->getLink()) . '" title="' . $this->escape($module->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($module->getAuthor()) . '</a>';
                     } else {
                         $author = $this->escape($module->getAuthor());
                     }
-                    $ilchCoreVersion = (!empty($configurations[$module->getKey()]['ilchCore']) ? $configurations[$module->getKey()]['ilchCore'] : '');
-                    $phpVersion = (!empty($configurations[$module->getKey()]['phpVersion']) ? $configurations[$module->getKey()]['phpVersion'] : '');
-                    $moduleInfo = '<b>' . $this->getTrans('name') . ':</b> ' . $content['name'] . '<br />
+                    $ilchCoreVersion = (!empty($configurations[$module->getKey()]['ilchCore']) ? $this->escape($configurations[$module->getKey()]['ilchCore']) : '');
+                    $phpVersion = (!empty($configurations[$module->getKey()]['phpVersion']) ? $this->escape($configurations[$module->getKey()]['phpVersion']) : '');
+                    $moduleInfo = '<b>' . $this->getTrans('name') . ':</b> ' . $this->escape($content['name']) . '<br />
                                    <b>' . $this->getTrans('version') . ':</b> ' . $this->escape($module->getVersion()) . '<br />
                                    <b>' . $this->getTrans('author') . ':</b> ' . $author . '<br />
                                    <b>' . $this->getTrans('ilchCoreVersion') . ':</b> ' . $ilchCoreVersion . '<br />
@@ -225,14 +179,14 @@ function checkOwnDependencies($versionsOfModules, $moduleOnUpdateServer): bool
                                    <b>' . $this->getTrans('dependencies') . ':</b><br />';
                     $dependenciesForInfo = (!empty($configurations[$module->getKey()]['depends']) ? $configurations[$module->getKey()]['depends'] : []);
                     foreach ($dependenciesForInfo as $key => $value) {
-                        $moduleInfo .= $key . ' '. str_replace(',','', $value) . '<br />';
+                        $moduleInfo .= $this->escape($key) . ' '. $this->escape(str_replace(',', '', $value)) . '<br />';
                     }
 
-                    $moduleInfo .= '<br /><b>' . $this->getTrans('desc') . ':</b><br />' . $content['description'];
+                    $moduleInfo .= '<br /><b>' . $this->getTrans('desc') . ':</b><br />' . $this->escape($content['description']);
 
                     $dependencyInfo = '<p>' . $this->getTrans('dependencyInfo') . '</p>';
-                    foreach (checkOthersDependencies([$module->getKey() => $module->getVersion()], $dependencies) as $key => $value) {
-                        $dependencyInfo .= '<b>' . $key . ':</b> '.key($value) . $value[key($value)] . '<br />';
+                    foreach ($moduleUpdateCheck->getUnfulfilledOthersDependencies([$module->getKey() => $module->getVersion()], $dependencies) as $key => $value) {
+                        $dependencyInfo .= '<b>' . $this->escape($key) . ':</b> ' . $this->escape(key($value)) . $this->escape($value[key($value)]) . '<br />';
                     }
 
                     echo $this->getDialog('dependencyInfoModal' . $module->getKey(), $this->getTrans('dependencies') . ' ' . $this->getTrans('info'), $dependencyInfo);
