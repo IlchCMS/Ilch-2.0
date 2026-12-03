@@ -105,7 +105,7 @@
                                 <div class="message-list-wrapper" style="overflow: hidden; width: auto; height: 100%;">
                                     <ul class="message-list">
                                         <?php if ($this->get('dialog') != '') : ?>
-                                            <div class="message_box"></div>
+                                            <?php include APPLICATION_PATH . '/modules/user/views/panel/dialogmessage.php'; ?>
                                         <?php else : ?>
                                             <div class="no-dialog"><?=$this->getTrans('selectDialog') ?></div>
                                         <?php endif; ?>
@@ -146,126 +146,224 @@
 
     if (urlPathArray[urlPathArray.length - 2] === 'id' && Number.isInteger(parseInt(urlPathArray[urlPathArray.length - 1]))) {
         const normalPollingRate = 3000, lowActivityPollingRate = 10000, lowActivityTreshold = 20;
-        let old_data = '';
+        const initialWindowSize = <?=\Modules\User\Controllers\Panel::DIALOG_INITIAL_WINDOW ?>;
+        const olderBatchSize = <?=\Modules\User\Controllers\Panel::DIALOG_BATCH_SIZE ?>;
+        const scrollUpThreshold = 50, nearBottomThreshold = 30;
+        let id = urlPathArray[urlPathArray.length - 1];
+        let hidden, visibilityChange;
+        let getMessageTimer = null;
+        let counterNothingNew = 0;
+        let oldestCrId = null, lastCrId = null, hasMore = false, loadingOlder = false;
 
-        $( window ).on( "load", function() {
-            $(document).ready(function() {
-                let token = document.body.querySelector('[name="ilch_token"]').value;
-                let id = urlPathArray[urlPathArray.length - 1];
-                let load_data = {'fetch':1, 'ilch_token':token};
-                let hidden, visibilityChange;
-                let getMessageTimer = null;
-                let counterNothingNew = 0;
+        $(document).ready(function() {
+            let token = document.body.querySelector('[name="ilch_token"]').value;
 
-                $(function() {
-                    $(".chat-list-wrapper, .message-list-wrapper").niceScroll();
-                });
+            $(function() {
+                $(".chat-list-wrapper, .message-list-wrapper").niceScroll();
 
-                $(".chat-list-wrapper, .message-list-wrapper").mouseover(function() {
-                    $(".chat-list-wrapper, .message-list-wrapper").getNiceScroll().resize();
-                });
-
-                $("ul.chat-list li").click(function() {
-                    location.href = $(this).find("a.dialog-link").attr("href");
-                });
-
-                $('ul.chat-list li .delete_button').click(function(event) {
-                    if (!confirm(<?=json_encode($this->getTrans('deleteDialogConfirm')) ?>)) {
-                        event.preventDefault();
-                    }
-                });
-
-                // Get the editor instance from the editable element.
-                let editorInstance = document.querySelector( '.ck-editor__editable' ).ckeditorInstance;
-
-                editorInstance.model.document.on('change:data',function() {
-                    if (editorInstance.getData().trim() === '') {
-                        $(".chat-textarea").find('#chatSendBtn').hide();
-                    } else {
-                        $(".chat-textarea").find('#chatSendBtn').show();
-                    }
-                });
-
-                function getNewMessages() {
-                    $.post('<?=$this->getUrl('user/panel/dialogmessage/id/') ?>' + id, load_data,
-                        function(data) {
-                            if (old_data !== data) {
-                                $('.message_box').html(data);
-                                counterNothingNew = 0;
-                            } else {
-                                counterNothingNew += 1;
-                            }
-                            old_data = data;
-                        });
-
-                    if (document[hidden]) {
-                        clearTimeout(getMessageTimer);
-                    } else if (counterNothingNew >= lowActivityTreshold) {
-                        // Switches to the lower polling rate if chat seems inactive for ~(normalPollingRate * lowActivityTreshold) ms.
-                        getMessageTimer = window.setTimeout(getNewMessages, lowActivityPollingRate);
-                    } else {
-                        getMessageTimer = window.setTimeout(getNewMessages, normalPollingRate);
-                    }
-                }
-
-                getMessageTimer = window.setTimeout(getNewMessages, normalPollingRate);
-
-                // Set the name of the hidden property and the change event for visibility
-                if (typeof document.hidden !== "undefined") { // Opera 12.10 and Firefox 18 and later support
-                    hidden = "hidden";
-                    visibilityChange = "visibilitychange";
-                } else if (typeof document.msHidden !== "undefined") {
-                    hidden = "msHidden";
-                    visibilityChange = "msvisibilitychange";
-                } else if (typeof document.webkitHidden !== "undefined") {
-                    hidden = "webkitHidden";
-                    visibilityChange = "webkitvisibilitychange";
-                }
-
-                function handleVisibilityChange() {
-                    if (document[hidden]) {
-                        clearTimeout(getMessageTimer);
-                    } else {
-                        getNewMessages();
-                    }
-                }
-
-                if (typeof document.addEventListener === "undefined" || hidden === undefined) {
-                    // Browser doesn't support addEventListener or the Page Visibility API
-                } else {
-                    // Handle page visibility change
-                    document.addEventListener(visibilityChange, handleVisibilityChange, false);
-                }
-
-                document.getElementById("chatSendBtn").onclick = function () {
-                    let token = document.body.querySelector('[name="ilch_token"]').value;
-                    let post_data = {'text':editorInstance.getData(), 'ilch_token':token};
-
-                    $.post('<?=$this->getUrl('user/panel/dialog/id/') ?>' + id, post_data,
-                        function() {
-                            editorInstance.setData("");
-
-                            let messageDiv = $('.message-list-wrapper');
-                            messageDiv.scrollTop(messageDiv[0].scrollHeight - messageDiv[0].clientHeight);
-                        }).fail(function(err) {
-
-                        alert(err.statusText);
-                    });
-                };
-
-                let varCounter = 0;
-                let varName = function() {
-                    if (varCounter <= 1) {
-                        varCounter++;
-                        let messageDiv = $('.message-list-wrapper');
-                        messageDiv.scrollTop(messageDiv[0].scrollHeight - messageDiv[0].clientHeight);
-                    } else {
-                        clearInterval(varName);
-                    }
-                };
-
-                setInterval(varName, 1000);
+                // Start at the newest message of the server-rendered initial window.
+                scrollToBottom();
             });
+
+            $(".chat-list-wrapper, .message-list-wrapper").mouseover(function() {
+                $(".chat-list-wrapper, .message-list-wrapper").getNiceScroll().resize();
+            });
+
+            $("ul.chat-list li").click(function() {
+                location.href = $(this).find("a.dialog-link").attr("href");
+            });
+
+            $("ul.chat-list li .delete_button").click(function(event) {
+                if (!confirm(<?=json_encode($this->getTrans('deleteDialogConfirm')) ?>)) {
+                    event.preventDefault();
+                }
+            });
+
+            // Delete a single message. Bound via delegation, so messages that are loaded later
+            // (scroll-up pagination / polling) are covered as well.
+            $(document).on("click", ".deletemessage", function() {
+                let crid = $(this).attr("data-crid");
+                let $message = $(this).closest(".message");
+
+                $.post('<?=$this->getUrl('user/panel/deletedialogmessage/id/') ?>' + crid, function() {
+                    $message.closest("li").remove();
+                    if (crid == oldestCrId) {
+                        // The oldest loaded message is gone: there may be more above it.
+                        hasMore = true;
+                    }
+                    refreshWindowState();
+                });
+            });
+
+            // Get the editor instance from the editable element.
+            let editorInstance = document.querySelector( '.ck-editor__editable' ).ckeditorInstance;
+
+            editorInstance.model.document.on('change:data',function() {
+                if (editorInstance.getData().trim() === '') {
+                    $(".chat-textarea").find('#chatSendBtn').hide();
+                } else {
+                    $(".chat-textarea").find('#chatSendBtn').show();
+                }
+            });
+
+            function messages() {
+                return $("ul.message-list li");
+            }
+
+            function refreshWindowState() {
+                let items = messages();
+
+                if (items.length) {
+                    oldestCrId = parseInt(items.first().find(".message").attr("data-crid"), 10);
+                    lastCrId = parseInt(items.last().find(".message").attr("data-crid"), 10);
+                } else {
+                    oldestCrId = null;
+                    lastCrId = null;
+                }
+            }
+
+            function isNearBottom() {
+                let scroller = document.querySelector(".message-list-wrapper");
+
+                // Read the position through jQuery, which is routed through niceScroll
+                // (in hardware scroll mode the native scrollTop property is not updated).
+                return $(scroller).scrollTop() + scroller.clientHeight >= scroller.scrollHeight - nearBottomThreshold;
+            }
+
+            function scrollToBottom() {
+                let messageDiv = $('.message-list-wrapper');
+                messageDiv.scrollTop(messageDiv[0].scrollHeight - messageDiv[0].clientHeight);
+            }
+
+            // Initial state from the server-rendered message window.
+            refreshWindowState();
+            hasMore = messages().length >= initialWindowSize;
+
+            function getNewMessages() {
+                clearTimeout(getMessageTimer);
+
+                let load_data = {'fetch':1, 'ilch_token':token};
+
+                if (lastCrId !== null) {
+                    load_data.lastCrId = lastCrId;
+                }
+
+                $.post('<?=$this->getUrl('user/panel/dialogmessage/id/') ?>' + id, load_data,
+                    function(data) {
+                        let $new = $(data);
+
+                        if ($new.length) {
+                            let atBottom = isNearBottom();
+
+                            messages().append($new);
+                            refreshWindowState();
+                            $(".message-list-wrapper").getNiceScroll().resize();
+
+                            // Only keep the view at the bottom if the user is already there,
+                            // so reading older messages is not disturbed.
+                            if (atBottom) {
+                                scrollToBottom();
+                            }
+                            counterNothingNew = 0;
+                        } else {
+                            counterNothingNew += 1;
+                        }
+                    });
+
+                if (document[hidden]) {
+                    clearTimeout(getMessageTimer);
+                } else if (counterNothingNew >= lowActivityTreshold) {
+                    // Switches to the lower polling rate if chat seems inactive for ~(normalPollingRate * lowActivityTreshold) ms.
+                    getMessageTimer = window.setTimeout(getNewMessages, lowActivityPollingRate);
+                } else {
+                    getMessageTimer = window.setTimeout(getNewMessages, normalPollingRate);
+                }
+            }
+
+            getMessageTimer = window.setTimeout(getNewMessages, normalPollingRate);
+
+            // Load the next batch of older messages when the user scrolls to the top.
+            // The scroll position is read/written through jQuery, which is routed through
+            // niceScroll (in hardware scroll mode the native scrollTop property is not updated).
+            $(".message-list-wrapper").on("scroll", function() {
+                if (loadingOlder || !hasMore || oldestCrId === null || $(this).scrollTop() >= scrollUpThreshold) {
+                    return;
+                }
+
+                let scroller = $(this);
+                loadingOlder = true;
+                let heightBefore = scroller[0].scrollHeight;
+                let scrollPosBefore = scroller.scrollTop();
+
+                $.post('<?=$this->getUrl('user/panel/dialogmessage/id/') ?>' + id,
+                    {'fetch':1, 'before':oldestCrId, 'ilch_token':token},
+                    function(data) {
+                        loadingOlder = false;
+
+                        let $older = $(data);
+
+                        if (!$older.length) {
+                            hasMore = false;
+                            return;
+                        }
+
+                        $("ul.message-list").prepend($older);
+
+                        // A batch shorter than the batch size means no older messages are left.
+                        // (Set before the scroll write below, which fires a scroll event.)
+                        hasMore = $older.length >= olderBatchSize;
+
+                        // Compensate the added height so the view stays on the same message.
+                        let addedHeight = scroller[0].scrollHeight - heightBefore;
+                        scroller.scrollTop(scrollPosBefore + addedHeight);
+
+                        refreshWindowState();
+                        scroller.getNiceScroll().resize();
+                    });
+            });
+
+            // Set the name of the hidden property and the change event for visibility
+            if (typeof document.hidden !== "undefined") { // Opera 12.10 and Firefox 18 and later support
+                hidden = "hidden";
+                visibilityChange = "visibilitychange";
+            } else if (typeof document.msHidden !== "undefined") {
+                hidden = "msHidden";
+                visibilityChange = "msvisibilitychange";
+            } else if (typeof document.webkitHidden !== "undefined") {
+                hidden = "webkitHidden";
+                visibilityChange = "webkitvisibilitychange";
+            }
+
+            function handleVisibilityChange() {
+                if (document[hidden]) {
+                    clearTimeout(getMessageTimer);
+                } else {
+                    getNewMessages();
+                }
+            }
+
+            if (typeof document.addEventListener === "undefined" || hidden === undefined) {
+                // Browser doesn't support addEventListener or the Page Visibility API
+            } else {
+                // Handle page visibility change
+                document.addEventListener(visibilityChange, handleVisibilityChange, false);
+            }
+
+            document.getElementById("chatSendBtn").onclick = function () {
+                let post_data = {'text':editorInstance.getData(), 'ilch_token':token};
+
+                $.post('<?=$this->getUrl('user/panel/dialog/id/') ?>' + id, post_data,
+                    function() {
+                        editorInstance.setData("");
+
+                        // Load the sent message right away instead of waiting for the next poll.
+                        getNewMessages();
+                        scrollToBottom();
+                    }).fail(function(err) {
+
+                    alert(err.statusText);
+                });
+            };
         })
     }
 </script>

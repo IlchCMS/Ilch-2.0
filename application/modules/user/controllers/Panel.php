@@ -38,6 +38,16 @@ use Thumb\Thumbnail;
 
 class Panel extends BaseController
 {
+    /**
+     * Number of messages loaded in the initial chat window.
+     */
+    public const DIALOG_INITIAL_WINDOW = 50;
+
+    /**
+     * Number of older messages loaded per "load older" request (scroll-up pagination).
+     */
+    public const DIALOG_BATCH_SIZE = 20;
+
     public function indexAction()
     {
         $notificationsMapper = new NotificationsMapper();
@@ -471,6 +481,8 @@ class Panel extends BaseController
                     $this->redirect(['action' => 'dialog','id' => $c_id]);
                 } else {
                     $dialogMapper->markAllAsRead($c_id, $this->getUser()->getId());
+                    // Render the initial window of messages server-side so the chat is not empty on first paint.
+                    $this->getView()->set('inbox', $dialogMapper->getDialogMessage($c_id, self::DIALOG_INITIAL_WINDOW));
                 }
             } else {
                 $this->redirect(['action' => 'dialog']);
@@ -526,11 +538,30 @@ class Panel extends BaseController
     {
         if ($this->getRequest()->isPost('fetch')) {
             $dialogMapper = new DialogMapper();
-            $c_id = $this->getRequest()->getParam('id');
+            $c_id = (int) $this->getRequest()->getParam('id');
+            $userId = $this->getUser()->getId();
 
-            $dialogMapper->markAllAsRead($c_id, $this->getUser()->getId());
+            // Only participants of the conversation may fetch its messages.
+            $dialog = $dialogMapper->getDialogCheckByCId($c_id);
+            if ($dialog === null || ($dialog->getUserOne() != $userId && $dialog->getUserTwo() != $userId)) {
+                return;
+            }
 
-            $this->getView()->set('inbox', $dialogMapper->getDialogMessage($c_id));
+            $dialogMapper->markAllAsRead($c_id, $userId);
+
+            $before = $this->getRequest()->getPost('before');
+            $lastCrId = $this->getRequest()->getPost('lastCrId');
+
+            if (is_numeric($before)) {
+                // Scroll-up pagination: load the next batch of older messages.
+                $this->getView()->set('inbox', $dialogMapper->getDialogMessageBefore($c_id, (int) $before, self::DIALOG_BATCH_SIZE));
+            } elseif (is_numeric($lastCrId)) {
+                // Polling: load only the messages newer than the last one the client has.
+                $this->getView()->set('inbox', $dialogMapper->getDialogMessageAfter($c_id, (int) $lastCrId));
+            } else {
+                // Fallback (e.g. a conversation without any loaded message yet).
+                $this->getView()->set('inbox', $dialogMapper->getDialogMessage($c_id));
+            }
         }
     }
 

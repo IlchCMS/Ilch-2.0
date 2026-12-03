@@ -26,11 +26,3 @@
         </li>
     <?php endforeach; ?>
 <?php endif; ?>
-
-<script>
-    $(".deletemessage").click(function() {
-        let crid = $("#"+this.id).attr("data-crid");
-
-        $.post('<?=$this->getUrl('user/panel/deletedialogmessage/id/') ?>'+crid);
-    });
-</script>
