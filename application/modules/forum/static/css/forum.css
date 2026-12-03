@@ -55,16 +55,24 @@ legend .forum.fa {
     display: flex;
     align-items: center;
 }
-#forum .forabg ul.forenlist.forums li dl.icon.topic-read, #forum .forabg ul.forenlist.forums li dl.icon.topic-unread, #forum .forabg ul.forenlist.forums li dl.icon.topic-read-locked, #forum .forabg ul.forenlist.forums li dl.icon.topic-unread-locked {
+#forum .forabg ul.forenlist.forums li dl.icon {
     min-height: 41px;
-    background-position: 5px 50%;
-    background-repeat: no-repeat;
+    position: relative;
 }
-#forum .forabg ul.forenlist.forums li dl.icon.topic-read {
-    background-image: url("../img/topic_read.png");
+/* Forum status icon (FontAwesome) - replaces the old PNG background icons. */
+#forum .forabg ul.forenlist.forums li dl.icon::before {
+    font-family: "Font Awesome 7 Free";
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1;
+    content: "\f15c"; /* fa-file (regular) */
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
 }
-#forum .forabg ul.forenlist.forums li dl.icon.topic-unread {
-    background-image: url("../img/topic_unread.png");
+#forum .forabg ul.forenlist.forums li dl.icon.topic-unread::before {
+    color: var(--bs-success);
 }
 #forum .forabg ul.forenlist.forums li dl dt {
     width: 100%;
@@ -208,22 +216,41 @@ legend .forum.fa {
     display: flex;
     align-items: center;
 }
-#forum .forabg ul.topiclist.topics li dl.icon.topic-read, #forum .forabg ul.topiclist.topics li dl.icon.topic-unread, #forum .forabg ul.topiclist.topics li dl.icon.topic-read-locked, #forum .forabg ul.topiclist.topics li dl.icon.topic-unread-locked {
+#forum .forabg ul.topiclist.topics li dl.icon {
     min-height: 41px;
-    background-position: 5px 50%;
-    background-repeat: no-repeat;
+    position: relative;
 }
-#forum .forabg ul.topiclist.topics li dl.icon.topic-read {
-    background-image: url("../img/topic_read.png");
+/* Topic status icon (FontAwesome) - replaces the old PNG background icons. */
+#forum .forabg ul.topiclist.topics li dl.icon::before {
+    font-family: "Font Awesome 7 Free";
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1;
+    content: "\f15c"; /* fa-file (regular) */
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
 }
-#forum .forabg ul.topiclist.topics li dl.icon.topic-unread {
-    background-image: url("../img/topic_unread.png");
+#forum .forabg ul.topiclist.topics li dl.icon.topic-unread::before {
+    color: var(--bs-success);
 }
-#forum .forabg ul.topiclist.topics li dl.icon.topic-read-locked {
-    background-image: url("../img/topic_read_locked.png");
+#forum .forabg ul.topiclist.topics li dl.icon.topic-read-locked::before,
+#forum .forabg ul.topiclist.topics li dl.icon.topic-unread-locked::before {
+    color: var(--bs-danger);
 }
-#forum .forabg ul.topiclist.topics li dl.icon.topic-unread-locked {
-    background-image: url("../img/topic_unread_locked.png");
+/* Small lock badge in the lower right corner of the file, as in the old PNG icons. */
+#forum .forabg ul.topiclist.topics li dl.icon.topic-read-locked::after,
+#forum .forabg ul.topiclist.topics li dl.icon.topic-unread-locked::after {
+    font-family: "Font Awesome 7 Free";
+    font-weight: 900;
+    font-size: 16px;
+    line-height: 1;
+    content: "\f023"; /* fa-lock (solid) */
+    color: #000000;
+    position: absolute;
+    left: 24px;
+    top: calc(50% - 1px);
 }
 #forum .forabg ul.topiclist.topics li dl dt {
     width: 93%;
@@ -407,11 +434,27 @@ legend .forum.fa {
         margin-left: 13px;
     }
 }
+/* Small FontAwesome icons that replace the old 12x10 / 11x9 PNG icons. */
+#forum .icon-sm {
+    font-size: 10px;
+}
+
 #forum .statistic .content .legend ul li {
     list-style-type: none;
 }
 #forum .statistic .content .legend ul li .legendIcon {
-    width: 25px;
+    font-size: 25px;
+}
+#forum .statistic .content .legend ul li .legend-icon-unread {
+    color: var(--bs-success);
+}
+#forum .statistic .content .legend ul li .legend-icon-locked {
+    color: var(--bs-danger);
+}
+#forum .statistic .content .legend ul li .legend-lock {
+    font-size: 12px;
+    color: #000000;
+    margin-left: -3px;
 }
 
 /** TODO: noch bearbeiten **/

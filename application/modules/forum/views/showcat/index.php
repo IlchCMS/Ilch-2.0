@@ -104,7 +104,7 @@ function rec(\Modules\Forum\Models\ForumItem $item, \Ilch\View $obj)
                                         <?=$obj->escape($lastPost->getAutor()->getName()) ?>
                                     </a>
                                     <a href="<?=$obj->getUrl(['controller' => 'showposts', 'action' => 'index', 'topicid' => $lastPost->getTopicId(), 'page' => ($DESCPostorder ? 1 : ceil($countPosts / $postsPerPage))]) ?>#<?=$lastPost->getId() ?>">
-                                        <img src="<?=$obj->getModuleUrl('static/img/icon_topic_latest.png') ?>" alt="<?=$obj->getTrans('viewLastPost') ?>" title="<?=$obj->getTrans('viewLastPost') ?>" height="10" width="12">
+                                        <i class="fa-solid fa-arrow-right icon-sm" title="<?=$obj->getTrans('viewLastPost') ?>" aria-label="<?=$obj->getTrans('viewLastPost') ?>"></i>
                                     </a>
                                     <br>
                                     <?php $date = new Date($lastPost->getDateCreated()); ?>

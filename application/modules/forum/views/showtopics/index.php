@@ -159,7 +159,7 @@ $pagination = $this->get('pagination');
                                                     <?=$this->escape($lastPost->getAutor()->getName()) ?>
                                                 </a>
                                                 <a href="<?=$this->getUrl(['controller' => 'showposts', 'action' => 'index','topicid' => $topic->getId(), 'page' => ($DESCPostorder ? 1 : ceil($topic->getCountPosts() / $postsPerPage))]) ?>#<?=$lastPost->getId() ?>">
-                                                    <img src="<?=$this->getModuleUrl('static/img/icon_topic_latest.png') ?>" alt="<?=$this->getTrans('viewLastPop') ?>" title="<?=$this->getTrans('viewLastPop') ?>" height="10" width="12">
+                                                    <i class="fa-solid fa-arrow-right icon-sm" title="<?=$this->getTrans('viewLastPop') ?>" aria-label="<?=$this->getTrans('viewLastPop') ?>"></i>
                                                 </a>
                                                 <br>
                                                 <?php $date = new Date($lastPost->getDateCreated()); ?>

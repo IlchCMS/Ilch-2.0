@@ -136,7 +136,7 @@ $pagination = $this->get('pagination');
                                     <?php if ($postSelect) : ?>
                                         <input class="form-check-input me-1" type="checkbox" name="postids[]" value="<?=$post->getId() ?>">
                                     <?php endif; ?>
-                                    <a href="#<?=$post->getId() ?>"><img src="<?=$this->getModuleUrl('static/img/icon_post_target.png') ?>" alt="Post" title="Post" height="9" width="11"></a>
+                                    <a href="#<?=$post->getId() ?>"><i class="fa-solid fa-file icon-sm" title="Post" aria-label="Post"></i></a>
                                     <?=$this->getTrans('by') ?>
                                     <strong>
                                         <a href="<?=$this->getUrl(['module' => 'user', 'controller' => 'profil', 'action' => 'index', 'user' => $post->getAutor()->getId()]) ?>" class="ilch-link-red"><?=$this->escape($post->getAutor()->getName()) ?></a>
