@@ -5,8 +5,7 @@
 /** @var \Modules\Admin\Models\Layout[] $layouts */
 $layouts = $this->get('layouts');
 
-$layoutsList = url_get_contents($this->get('updateserver'));
-$layoutsOnUpdateServer = json_decode($layoutsList);
+$layoutsOnUpdateServer = $this->get('layoutsOnUpdateServer');
 $versionsOfLayouts = $this->get('versionsOfLayouts');
 $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver')) . '.cache';
 $cacheFileDate = null;
@@ -29,20 +28,30 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
         $layoutTooOld = true;
     } else {
         $ilchCoreTooOld = version_compare($coreVersion, $layout->getIlchCore(), '<');
-        $layoutTooOld = version_compare('2.2.0', $layout->getIlchCore(), '>');
+        $layoutTooOld = version_compare(\Modules\Admin\Models\Layout::MIN_CORE_VERSION, $layout->getIlchCore(), '>');
     }
 
     $moduleNotInstalled = ($layout->getModulekey() != '' && isset($modulesNotInstalled[$layout->getModulekey()]));
     $layoutOnUpdateServerFound = null;
-    $layoutsOnUpdateServer = (empty($layoutsOnUpdateServer)) ? [] : $layoutsOnUpdateServer;
     foreach ($layoutsOnUpdateServer as $layoutOnUpdateServer) {
         if ($layoutOnUpdateServer->key == $layout->getKey()) {
             $layoutOnUpdateServerFound = $layoutOnUpdateServer;
 
-            $ilchCoreTooOld = version_compare($coreVersion, $layoutOnUpdateServer->ilchCore, '<');
-            $layoutTooOld = version_compare('2.2.0', $layoutOnUpdateServer->ilchCore, '>');
+            $ilchCoreRequirement = empty($layoutOnUpdateServer->ilchCore) ? $coreVersion : $layoutOnUpdateServer->ilchCore;
+            $ilchCoreTooOld = version_compare($coreVersion, $ilchCoreRequirement, '<');
+            $layoutTooOld = version_compare(\Modules\Admin\Models\Layout::MIN_CORE_VERSION, $ilchCoreRequirement, '>');
             break;
         }
+    }
+
+    if ($ilchCoreTooOld) {
+        $blockReason = 'ilchCoreError';
+    } elseif ($layoutTooOld) {
+        $blockReason = 'layoutTooOld';
+    } elseif ($moduleNotInstalled) {
+        $blockReason = 'layoutModuleNotInstalled';
+    } else {
+        $blockReason = null;
     }
 ?>
     <div id="layouts" class="col-xl-3 col-md-6">
@@ -54,7 +63,7 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
                     </div>
                     <div class="float-end">
                         <?php if ($layout->getLink() != ''): ?>
-                            <a href="<?=$layout->getLink() ?>" title="<?=$this->escape($layout->getAuthor()) ?>" target="_blank" rel="noopener">
+                            <a href="<?=$this->escape($layout->getLink()) ?>" title="<?=$this->escape($layout->getAuthor()) ?>" target="_blank" rel="noopener">
                                 <i><?=$this->escape($layout->getAuthor()) ?></i>
                             </a>
                         <?php else: ?>
@@ -67,22 +76,22 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
                 <span data-bs-toggle="modal"
                       data-bs-target="#infoModal<?=$layout->getKey() ?>"
                       title="<?=$this->getTrans('info') ?>">
-                    <img src="<?=$this->getStaticUrl('../application/layouts/' . $layout->getKey() . '/config/screen.png') ?>" alt="<?=$this->escape($layout->getName()) ?>" title="<?=$this->escape($layout->getName()) ?>" />
+                    <img src="<?=$this->getStaticUrl('../application/layouts/' . $this->escape($layout->getKey()) . '/config/screen.png') ?>" alt="<?=$this->escape($layout->getName()) ?>" title="<?=$this->escape($layout->getName()) ?>" />
                 </span>
-                <?=(!empty($layoutOnUpdateServer->official)) ? '<span class="ilch-official">ilch</span>' : '' ?>
+                <?=(!empty($layoutOnUpdateServerFound) && $layoutOnUpdateServerFound->official) ? '<span class="ilch-official">ilch</span>' : '' ?>
             </div>
             <div class="card-footer">
                 <div class="clearfix">
                     <div class="float-start">
                         <?php if (!empty($layoutOnUpdateServerFound) && version_compare($versionsOfLayouts[$layoutOnUpdateServerFound->key], $layoutOnUpdateServerFound->version, '<')): ?>
-                            <?php if (version_compare($coreVersion, $layoutOnUpdateServerFound->ilchCore, '<')): ?>
+                            <?php if ($blockReason === 'ilchCoreError'): ?>
                                 <button class="btn disabled"
-                                        title="<?=$this->getTrans('ilchCoreError') ?>">
+                                        title="<?=$this->getTrans($blockReason) ?>">
                                     <i class="fa-solid fa-arrows-rotate"></i>
                                 </button>
-                            <?php elseif ($layoutTooOld) : ?>
+                            <?php elseif ($blockReason === 'layoutTooOld'): ?>
                                 <button class="btn disabled"
-                                        title="<?=$this->getTrans('layoutTooOld') ?>">
+                                        title="<?=$this->getTrans($blockReason) ?>">
                                     <i class="fa-solid fa-arrows-rotate"></i>
                                 </button>
                             <?php else: ?>
@@ -101,19 +110,19 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
                                     <i class="fa-solid fa-check text-success"></i>
                                 </span>
                             <?php else: ?>
-                                <?php if ($ilchCoreTooOld) : ?>
+                                <?php if ($blockReason === 'ilchCoreError'): ?>
                                     <button class="btn btn-outline-secondary unchecked disabled"
-                                            title="<?=$this->getTrans('ilchCoreError') ?>">
+                                            title="<?=$this->getTrans($blockReason) ?>">
                                         <i class="fa"></i>
                                     </button>
-                                <?php elseif ($layoutTooOld) : ?>
+                                <?php elseif ($blockReason === 'layoutTooOld'): ?>
                                     <button class="btn btn-outline-secondary unchecked disabled"
-                                            title="<?=$this->getTrans('layoutTooOld') ?>">
+                                            title="<?=$this->getTrans($blockReason) ?>">
                                         <i class="fa"></i>
                                     </button>
-                                <?php elseif ($moduleNotInstalled) : ?>
+                                <?php elseif ($blockReason === 'layoutModuleNotInstalled'): ?>
                                     <button class="btn btn-outline-secondary unchecked disabled"
-                                            title="<?=$this->getTrans('layoutModuleNotInstalled') ?>">
+                                            title="<?=$this->getTrans($blockReason) ?>">
                                         <i class="fa"></i>
                                     </button>
                                 <?php else: ?>
@@ -124,19 +133,19 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
                             <?php endif; ?>
                         <?php endif; ?>
 
-                        <?php if ($ilchCoreTooOld) : ?>
+                        <?php if ($blockReason === 'ilchCoreError'): ?>
                             <button class="btn btn-outline-secondary disabled"
-                                    title="<?=$this->getTrans('ilchCoreError') ?>">
+                                    title="<?=$this->getTrans($blockReason) ?>">
                                 <i class="fa-solid fa-gears"></i>
                             </button>
-                        <?php elseif ($layoutTooOld) : ?>
+                        <?php elseif ($blockReason === 'layoutTooOld'): ?>
                             <button class="btn btn-outline-secondary disabled"
-                                    title="<?=$this->getTrans('layoutTooOld') ?>">
+                                    title="<?=$this->getTrans($blockReason) ?>">
                                 <i class="fa-solid fa-gears"></i>
                             </button>
-                        <?php elseif ($moduleNotInstalled) : ?>
+                        <?php elseif ($blockReason === 'layoutModuleNotInstalled'): ?>
                             <button class="btn btn-outline-secondary disabled"
-                                    title="<?=$this->getTrans('layoutModuleNotInstalled') ?>">
+                                    title="<?=$this->getTrans($blockReason) ?>">
                                 <i class="fa-solid fa-gears"></i>
                             </button>
                         <?php else: ?>
@@ -176,12 +185,12 @@ $modulesNotInstalled = $this->get('modulesNotInstalled');
 
     <?php
     if ($layout->getLink() != '') {
-        $screen = '<a href="' . $layout->getLink() . '" title="' . $this->escape($layout->getAuthor()) . '" target="_blank" rel="noopener">
-                   <img src="' . $this->getStaticUrl('../application/layouts/' . $layout->getKey() . '/config/screen.png') . '" class="img-thumbnail" alt="' . $this->escape($layout->getName()) . '" title="' . $this->escape($layout->getName()) . '" />
+        $screen = '<a href="' . $this->escape($layout->getLink()) . '" title="' . $this->escape($layout->getAuthor()) . '" target="_blank" rel="noopener">
+                   <img src="' . $this->getStaticUrl('../application/layouts/' . $this->escape($layout->getKey()) . '/config/screen.png') . '" class="img-thumbnail" alt="' . $this->escape($layout->getName()) . '" title="' . $this->escape($layout->getName()) . '" />
                    </a>';
-        $author = '<a href="' . $layout->getLink() . '" title="' . $this->escape($layout->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($layout->getAuthor()) . '</a>';
+        $author = '<a href="' . $this->escape($layout->getLink()) . '" title="' . $this->escape($layout->getAuthor()) . '" target="_blank" rel="noopener">' . $this->escape($layout->getAuthor()) . '</a>';
     } else {
-        $screen = '<img src="' . $this->getStaticUrl('../application/layouts/' . $layout->getKey() . '/config/screen.png') . '" alt="' . $this->escape($layout->getName()) . '" title="' . $this->escape($layout->getName()) . '" />';
+        $screen = '<img src="' . $this->getStaticUrl('../application/layouts/' . $this->escape($layout->getKey()) . '/config/screen.png') . '" alt="' . $this->escape($layout->getName()) . '" title="' . $this->escape($layout->getName()) . '" />';
         $author = $this->escape($layout->getAuthor());
     }
 

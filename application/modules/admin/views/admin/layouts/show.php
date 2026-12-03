@@ -1,6 +1,5 @@
 <?php
-$layoutsList = url_get_contents($this->get('updateserver') . 'layouts.json');
-$layouts = json_decode($layoutsList);
+$layoutsOnUpdateServer = $this->get('layoutsOnUpdateServer');
 ?>
 
 <link href="<?=$this->getModuleUrl('static/css/extsearch.css') ?>" rel="stylesheet">
@@ -9,12 +8,12 @@ $layouts = json_decode($layoutsList);
 
 <?php
 
-if (empty($layouts)) {
+if (empty($layoutsOnUpdateServer)) {
     echo $this->getTrans('noLayoutsAvailable');
     return;
 }
 
-foreach ($layouts as $layout): ?>
+foreach ($layoutsOnUpdateServer as $layout): ?>
     <?php if ($layout->id == $this->getRequest()->getParam('id')): ?>
         <div id="layout" class="tab-content">
             <?php if (!empty($layout->thumbs)): ?>
@@ -23,7 +22,7 @@ foreach ($layouts as $layout): ?>
                         <?php $itemI = 0; ?>
                         <?php foreach ($layout->thumbs as $thumb): ?>
                             <div class="carousel-item text-center <?=$itemI == 0 ? 'active' : '' ?>">
-                                <img class="d-block ms-auto me-auto" src="<?=$this->get('updateserver') . 'layouts/images/' . $thumb->img ?>" alt="<?=$this->escape($layout->name) ?>">
+                                <img class="d-block ms-auto me-auto" src="<?=$this->get('updateserver') . 'layouts/images/' . $this->escape($thumb->img) ?>" alt="<?=$this->escape($layout->name) ?>">
                                 <div class="carousel-caption d-none d-md-block">
                                     <?php if ($thumb->desc != ''): ?>
                                         <?=$this->escape($thumb->desc) ?>
@@ -51,7 +50,7 @@ foreach ($layouts as $layout): ?>
 
             <ul id="tabs" class="nav nav-tabs" data-tabs="tabs">
                 <li class="nav-item"><a class="nav-link active" href="#info" data-bs-toggle="tab"><?=$this->getTrans('info') ?></a></li>
-                <li class="nav-item"><a class="nav-link"href="#changelog" data-bs-toggle="tab"><?=$this->getTrans('changelog') ?></a></li>
+                <li class="nav-item"><a class="nav-link" href="#changelog" data-bs-toggle="tab"><?=$this->getTrans('changelog') ?></a></li>
             </ul>
             <br />
 
@@ -68,14 +67,14 @@ foreach ($layouts as $layout): ?>
                             <b><?=$this->getTrans('version') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$layout->version ?>
+                            <?=$this->escape($layout->version) ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('author') ?>:</b>
                         </div>
                         <div class="col-md-9 col-6">
                             <?php if ($layout->link != ''): ?>
-                                <a href="<?=$layout->link ?>" title="<?=$this->escape($layout->author) ?>" target="_blank" rel="noopener">
+                                <a href="<?=$this->escape($layout->link) ?>" title="<?=$this->escape($layout->author) ?>" target="_blank" rel="noopener">
                                     <i><?=$this->escape($layout->author) ?></i>
                                 </a>
                             <?php else: ?>
@@ -86,20 +85,20 @@ foreach ($layouts as $layout): ?>
                             <b><?=$this->getTrans('hits') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$layout->hits ?? '' ?>
+                            <?=$this->escape($layout->hits ?? '') ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('downloads') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <?=$layout->downs ?? '' ?>
+                            <?=$this->escape($layout->downs ?? '') ?>
                         </div>
                         <div class="col-md-3 col-sm-6">
                             <b><?=$this->getTrans('rating') ?>:</b>
                         </div>
                         <div class="col-md-9 col-sm-6">
-                            <span title="<?=$layout->rating ?? 0 ?> <?=(($layout->rating ?? 0) == 1) ? $this->getTrans('star') : $this->getTrans('stars') ?>">
-                                <input id="rating" name="rating" type="number" class="rating" value="<?=$layout->rating ?? 0 ?>">
+                            <span title="<?=$this->escape($layout->rating ?? 0) ?> <?=(($layout->rating ?? 0) == 1) ? $this->getTrans('star') : $this->getTrans('stars') ?>">
+                                <input id="rating" name="rating" type="number" class="rating" value="<?=$this->escape($layout->rating ?? 0) ?>">
                             </span>
                         </div>
                     </div>
