@@ -37,5 +37,5 @@ return [
     'frontier' => 'Backfill-Stand (letzte ID)',
     'reindex' => 'Neu indexieren',
     'reindexConfirm' => 'Den gesamten Index dieses Moduls wirklich neu aufbauen?',
-    'reindexStarted' => 'Neu-Indizierung gestartet. Der Index wird in wenigen Minuten wieder aufgebaut.',
+    'reindexStarted' => 'Neu-Indizierung gestartet. Der Index wird schrittweise im Hintergrund wieder aufgebaut. Je nach Inhaltsumfang kann das einige Zeit dauern.',
 ];
