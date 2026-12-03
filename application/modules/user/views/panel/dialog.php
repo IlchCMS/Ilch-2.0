@@ -185,7 +185,7 @@
                 let crid = $(this).attr("data-crid");
                 let $message = $(this).closest(".message");
 
-                $.post('<?=$this->getUrl('user/panel/deletedialogmessage/id/') ?>' + crid, function() {
+                $.post('<?=$this->getUrl('user/panel/deletedialogmessage/id/') ?>' + crid, {'ilch_token':token}, function() {
                     $message.closest("li").remove();
                     if (crid == oldestCrId) {
                         // The oldest loaded message is gone: there may be more above it.
@@ -269,11 +269,26 @@
                         } else {
                             counterNothingNew += 1;
                         }
-                    });
 
+                        scheduleNextPoll();
+                    }).fail(function() {
+                        // Keep the polling alive if a request fails.
+                        counterNothingNew += 1;
+
+                        scheduleNextPoll();
+                    });
+            }
+
+            // The next poll is only scheduled after the current request has settled,
+            // so there is never more than one request in flight — overlapping polls
+            // would fetch and append the same messages twice.
+            function scheduleNextPoll() {
                 if (document[hidden]) {
-                    clearTimeout(getMessageTimer);
-                } else if (counterNothingNew >= lowActivityTreshold) {
+                    // The tab is hidden; polling resumes on visibilitychange.
+                    return;
+                }
+
+                if (counterNothingNew >= lowActivityTreshold) {
                     // Switches to the lower polling rate if chat seems inactive for ~(normalPollingRate * lowActivityTreshold) ms.
                     getMessageTimer = window.setTimeout(getNewMessages, lowActivityPollingRate);
                 } else {

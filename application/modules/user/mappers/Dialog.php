@@ -248,15 +248,18 @@ class Dialog extends \Ilch\Mapper
      *
      * @param int $c_id the conversation
      * @param int $after_cr_id only replies with a higher cr_id are returned
+     * @param int $limit maximum number of replies to return (the polling catches up
+     *                   with successive requests, as lastCrId advances per poll)
      * @return null|DialogModel[]
      */
-    public function getDialogMessageAfter(int $c_id, int $after_cr_id): ?array
+    public function getDialogMessageAfter(int $c_id, int $after_cr_id, int $limit = 50): ?array
     {
         $dialogArray = $this->db()->select(['R.cr_id', 'R.time', 'R.reply', 'U.id', 'U.name', 'U.avatar'])
             ->from(['R' => 'users_dialog_reply'])
             ->join(['U' => 'users'], 'U.id = R.user_id_fk')
             ->where(['R.c_id_fk' => $c_id, 'R.cr_id >' => $after_cr_id])
             ->order(['R.cr_id' => 'ASC'])
+            ->limit($limit)
             ->execute()
             ->fetchRows();
 

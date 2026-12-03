@@ -571,7 +571,7 @@ class Panel extends BaseController
         $dialogMapper = new DialogMapper();
 
         // Check if the current user is the author of the message.
-        if ($dialogMapper->isMessageOfUser($id, $this->getUser()->getId())) {
+        if ($this->getRequest()->isSecure() && $dialogMapper->isMessageOfUser($id, $this->getUser()->getId())) {
             $dialogMapper->deleteMessageOfUser($id, $this->getUser()->getId());
         }
     }
