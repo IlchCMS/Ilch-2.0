@@ -91,7 +91,9 @@ class ModuleUpdateCheck
      */
     public function isPhpVersionTooLow($info): bool
     {
-        return version_compare(PHP_VERSION, $this->getPropertyValue($info, 'phpVersion'), '<');
+        $phpVersion = $this->getPropertyValue($info, 'phpVersion');
+
+        return !empty($phpVersion) && version_compare(PHP_VERSION, $phpVersion, '<');
     }
 
     /**
@@ -104,7 +106,9 @@ class ModuleUpdateCheck
      */
     public function isCoreVersionTooLow($info, string $coreVersion): bool
     {
-        return version_compare($coreVersion, $this->getPropertyValue($info, 'ilchCore'), '<');
+        $ilchCore = $this->getPropertyValue($info, 'ilchCore');
+
+        return !empty($ilchCore) && version_compare($coreVersion, $ilchCore, '<');
     }
 
     /**
@@ -116,7 +120,9 @@ class ModuleUpdateCheck
      */
     public function isModuleTooOld($info): bool
     {
-        return version_compare('2.2.0', $this->getPropertyValue($info, 'ilchCore'), '>');
+        $ilchCore = $this->getPropertyValue($info, 'ilchCore');
+
+        return !empty($ilchCore) && version_compare('2.2.0', $ilchCore, '>');
     }
 
     /**
