@@ -255,7 +255,8 @@
                         if ($new.length) {
                             let atBottom = isNearBottom();
 
-                            messages().append($new);
+                            // Append to the list, not to every <li> (jQuery append() targets each element of a collection).
+                            $("ul.message-list").append($new);
                             refreshWindowState();
                             $(".message-list-wrapper").getNiceScroll().resize();
 
