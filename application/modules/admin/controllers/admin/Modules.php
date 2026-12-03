@@ -282,20 +282,22 @@ class Modules extends \Ilch\Controller\Admin
 
     public function localUpdateAction()
     {
-        $key = '';
-        try {
-            $key = $this->getRequest()->getParam('key');
+        if ($this->getRequest()->isSecure()) {
+            $key = '';
+            try {
+                $key = $this->getRequest()->getParam('key');
 
-            if ($this->performLocalUpdate($key) === null) {
-                $this->addMessage('moduleUpdateFailed', 'danger');
-            } else {
-                $this->addMessage('updateSuccess');
-            }
-        } finally {
-            if ($this->getRequest()->getPost('gotokey')) {
-                $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
-            } else {
-                $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
+                if ($this->performLocalUpdate($key) === null) {
+                    $this->addMessage('moduleUpdateFailed', 'danger');
+                } else {
+                    $this->addMessage('updateSuccess');
+                }
+            } finally {
+                if ($this->getRequest()->getPost('gotokey')) {
+                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => '#Module_' . $key]);
+                } else {
+                    $this->redirect(['action' => $this->getRequest()->getParam('from'), 'anchor' => 'false']);
+                }
             }
         }
     }
