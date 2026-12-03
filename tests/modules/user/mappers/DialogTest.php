@@ -297,6 +297,114 @@ class DialogTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getDialogMessage() respects an explicit limit.
+     */
+    public function testGetDialogMessageExplicitLimit()
+    {
+        $messages = $this->out->getDialogMessage(1, 1);
+
+        self::assertNotNull($messages);
+        self::assertCount(1, $messages);
+
+        // The single newest reply of dialog 1 is cr 2.
+        self::assertEquals(2, $messages[0]->getCrId());
+    }
+
+    /**
+     * Tests that getDialogMessageBefore() returns the newest replies below the
+     * given cr_id in ascending order, capped at the limit.
+     */
+    public function testGetDialogMessageBefore()
+    {
+        // Add 19 further replies to dialog 1, so it has cr 1, 2 and cr 7..25.
+        for ($i = 1; $i <= 19; $i++) {
+            $this->db->insert('users_dialog_reply')
+                ->values([
+                    'reply' => 'Extra reply ' . $i,
+                    'user_id_fk' => 1,
+                    'c_id_fk' => 1,
+                    'time' => '2014-02-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT) . ' 12:00:00',
+                    'read' => 1
+                ])
+                ->execute();
+        }
+
+        // 21 replies are below cr 26 — only the 20 newest are returned, cr 1 is truncated.
+        $messages = $this->out->getDialogMessageBefore(1, 26, 20);
+
+        self::assertNotNull($messages);
+        self::assertCount(20, $messages);
+        self::assertSame(
+            [2, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+            $this->extractCrIds($messages)
+        );
+
+        // Only the fixture replies cr 1 and cr 2 are below cr 5.
+        $messages = $this->out->getDialogMessageBefore(1, 5);
+
+        self::assertNotNull($messages);
+        self::assertSame([1, 2], $this->extractCrIds($messages));
+
+        // Nothing is below cr 1.
+        self::assertNull($this->out->getDialogMessageBefore(1, 1));
+
+        // Replies of other dialogs are not returned.
+        self::assertNull($this->out->getDialogMessageBefore(9999, 10));
+    }
+
+    /**
+     * Tests that getDialogMessageAfter() returns all replies newer than the
+     * given cr_id in ascending order.
+     */
+    public function testGetDialogMessageAfter()
+    {
+        // Add 19 further replies to dialog 1, so it has cr 1, 2 and cr 7..25.
+        for ($i = 1; $i <= 19; $i++) {
+            $this->db->insert('users_dialog_reply')
+                ->values([
+                    'reply' => 'Extra reply ' . $i,
+                    'user_id_fk' => 1,
+                    'c_id_fk' => 1,
+                    'time' => '2014-02-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT) . ' 12:00:00',
+                    'read' => 1
+                ])
+                ->execute();
+        }
+
+        // All 19 inserted replies are newer than cr 2.
+        $messages = $this->out->getDialogMessageAfter(1, 2);
+
+        self::assertNotNull($messages);
+        self::assertSame([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], $this->extractCrIds($messages));
+
+        // All replies except cr 1 are newer than cr 1.
+        $messages = $this->out->getDialogMessageAfter(1, 1);
+
+        self::assertNotNull($messages);
+        self::assertSame(
+            [2, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+            $this->extractCrIds($messages)
+        );
+
+        // Nothing is newer than cr 25.
+        self::assertNull($this->out->getDialogMessageAfter(1, 25));
+
+        // Replies of other dialogs are not returned.
+        self::assertNull($this->out->getDialogMessageAfter(9999, 1));
+    }
+
+    /**
+     * Collects the cr_ids of a list of dialog message models.
+     *
+     * @param \Modules\User\Models\Dialog[] $messages
+     * @return int[]
+     */
+    private function extractCrIds(array $messages): array
+    {
+        return \array_map(fn($message) => $message->getCrId(), $messages);
+    }
+
+    /**
      * Tests that isMessageOfUser() returns true for the author of a message.
      */
     public function testIsMessageOfUser()

@@ -191,19 +191,20 @@ class Dialog extends \Ilch\Mapper
     }
 
     /**
-     * Get the dialog message
+     * Get the dialog messages (the newest ones).
      *
-     * @param int $c_id the user
+     * @param int $c_id the conversation
+     * @param int $limit maximum number of replies to return
      * @return null|DialogModel[]
      */
-    public function getDialogMessage(int $c_id): ?array
+    public function getDialogMessage(int $c_id, int $limit = 20): ?array
     {
         $dialogArray = $this->db()->select(['R.cr_id', 'R.time', 'R.reply', 'U.id', 'U.name', 'U.avatar'])
             ->from(['R' => 'users_dialog_reply'])
             ->join(['U' => 'users'], 'U.id = R.user_id_fk')
             ->where(['R.c_id_fk' => $c_id])
             ->order(['R.cr_id' => 'DESC'])
-            ->limit(20)
+            ->limit($limit)
             ->execute()
             ->fetchRows();
 
@@ -211,9 +212,76 @@ class Dialog extends \Ilch\Mapper
             return null;
         }
 
+        return $this->buildDialogModels($c_id, array_reverse($dialogArray));
+    }
+
+    /**
+     * Get the dialog messages older than the given reply.
+     * Used to load the next batch of older messages when scrolling up.
+     *
+     * @param int $c_id the conversation
+     * @param int $before_cr_id only replies with a lower cr_id are returned
+     * @param int $limit maximum number of replies to return
+     * @return null|DialogModel[]
+     */
+    public function getDialogMessageBefore(int $c_id, int $before_cr_id, int $limit = 20): ?array
+    {
+        $dialogArray = $this->db()->select(['R.cr_id', 'R.time', 'R.reply', 'U.id', 'U.name', 'U.avatar'])
+            ->from(['R' => 'users_dialog_reply'])
+            ->join(['U' => 'users'], 'U.id = R.user_id_fk')
+            ->where(['R.c_id_fk' => $c_id, 'R.cr_id <' => $before_cr_id])
+            ->order(['R.cr_id' => 'DESC'])
+            ->limit($limit)
+            ->execute()
+            ->fetchRows();
+
+        if (empty($dialogArray)) {
+            return null;
+        }
+
+        return $this->buildDialogModels($c_id, array_reverse($dialogArray));
+    }
+
+    /**
+     * Get the dialog messages newer than the given reply.
+     * Used by the polling to fetch only the new messages.
+     *
+     * @param int $c_id the conversation
+     * @param int $after_cr_id only replies with a higher cr_id are returned
+     * @param int $limit maximum number of replies to return (the polling catches up
+     *                   with successive requests, as lastCrId advances per poll)
+     * @return null|DialogModel[]
+     */
+    public function getDialogMessageAfter(int $c_id, int $after_cr_id, int $limit = 50): ?array
+    {
+        $dialogArray = $this->db()->select(['R.cr_id', 'R.time', 'R.reply', 'U.id', 'U.name', 'U.avatar'])
+            ->from(['R' => 'users_dialog_reply'])
+            ->join(['U' => 'users'], 'U.id = R.user_id_fk')
+            ->where(['R.c_id_fk' => $c_id, 'R.cr_id >' => $after_cr_id])
+            ->order(['R.cr_id' => 'ASC'])
+            ->limit($limit)
+            ->execute()
+            ->fetchRows();
+
+        if (empty($dialogArray)) {
+            return null;
+        }
+
+        return $this->buildDialogModels($c_id, $dialogArray);
+    }
+
+    /**
+     * Build the dialog models for a list of reply rows.
+     *
+     * @param int $c_id
+     * @param array $rows
+     * @return DialogModel[]
+     */
+    private function buildDialogModels(int $c_id, array $rows): array
+    {
         $dialogModels = [];
 
-        foreach ($dialogArray as $dialog) {
+        foreach ($rows as $dialog) {
             $dialogModel = new DialogModel();
             $dialogModel->setCId($c_id);
             $dialogModel->setId((int) $dialog['id']);
@@ -229,7 +297,7 @@ class Dialog extends \Ilch\Mapper
             $dialogModels[] = $dialogModel;
         }
 
-        return array_reverse($dialogModels);
+        return $dialogModels;
     }
 
     /**
