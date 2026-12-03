@@ -18,12 +18,12 @@ $postsPerPage = $this->get('postsPerPage');
             <li style="line-height: 15px;">
                 <?php if ($this->getUser()) : ?>
                     <?php if ($topic['lastPost']->getRead()) : ?>
-                        <img src="<?=$this->getStaticUrl('../application/modules/forum/static/img/topic_read.png') ?>" style="float: left; margin-top: 8px;" alt="<?=$this->getTrans('read') ?>">
+                        <i class="fa-regular fa-file" style="float: left; margin-top: 8px; font-size: 37px; line-height: 15px;" aria-label="<?=$this->getTrans('read') ?>"></i>
                     <?php else : ?>
-                        <img src="<?=$this->getStaticUrl('../application/modules/forum/static/img/topic_unread.png') ?>" style="float: left; margin-top: 8px;" alt="<?=$this->getTrans('unread') ?>">
+                        <i class="fa-regular fa-file" style="float: left; margin-top: 8px; font-size: 37px; line-height: 15px; color: var(--bs-success);" aria-label="<?=$this->getTrans('unread') ?>"></i>
                     <?php endif; ?>
                 <?php else : ?>
-                    <img src="<?=$this->getStaticUrl('../application/modules/forum/static/img/topic_read.png') ?>" style="float: left; margin-top: 8px;" alt="<?=$this->getTrans('read') ?>">
+                    <i class="fa-regular fa-file" style="float: left; margin-top: 8px; font-size: 37px; line-height: 15px;" aria-label="<?=$this->getTrans('read') ?>"></i>
                 <?php endif; ?>
                 <a href="<?=$this->getUrl(['module' => 'forum', 'controller' => 'showposts', 'action' => 'index', 'topicid' => $topic['topicId'], 'page' => ($DESCPostorder ? 1 : ceil($topic['countPosts'] / $postsPerPage))]) ?>#<?=$topic['lastPost']->getId() ?>">
                     <?=$this->escape($topic['topicTitle']) ?>

@@ -128,7 +128,7 @@ function rec(ForumItem $item, View $obj, ?int $i)
                                         <?=$obj->escape($lastPost->getAutor()->getName()) ?>
                                     </a>
                                     <a href="<?=$obj->getUrl(['controller' => 'showposts', 'action' => 'index','topicid' => $lastPost->getTopicId(), 'page' => ($DESCPostorder ? 1 : ceil($countPosts / $postsPerPage))]) ?>#<?=$lastPost->getId() ?>">
-                                        <img src="<?=$obj->getModuleUrl('static/img/icon_topic_latest.png') ?>" alt="<?=$obj->getTrans('viewLastPost') ?>" title="<?=$obj->getTrans('viewLastPost') ?>" height="10" width="12">
+                                        <i class="fa-solid fa-arrow-right icon-sm" title="<?=$obj->getTrans('viewLastPost') ?>" aria-label="<?=$obj->getTrans('viewLastPost') ?>"></i>
                                     </a>
                                     <br>
                                     <?php $date = new Date($lastPost->getDateCreated()); ?>
@@ -234,9 +234,9 @@ function rec(ForumItem $item, View $obj, ?int $i)
             <div class="legend">
                 <h5><i class="fa-solid fa-bars"></i> <?=$this->getTrans('legend') ?></h5>
                 <ul class="statistics">
-                    <li><img src="<?=$this->getModuleUrl('static/img/topic_unread.png') ?>" class="legendIcon" alt="<?=$this->getTrans('legendNewPost') ?>"> <?=$this->getTrans('legendNewPost') ?></li>
-                    <li><img src="<?=$this->getModuleUrl('static/img/topic_read.png') ?>" class="legendIcon" alt="<?=$this->getTrans('legendReadPost') ?>"> <?=$this->getTrans('legendReadPost') ?></li>
-                    <li><img src="<?=$this->getModuleUrl('static/img/topic_read_locked.png') ?>" class="legendIcon" alt="<?=$this->getTrans('legendThreadLocked') ?>"> <?=$this->getTrans('legendThreadLocked') ?></li>
+                    <li><i class="fa-regular fa-file legendIcon legend-icon-unread"></i> <?=$this->getTrans('legendNewPost') ?></li>
+                    <li><i class="fa-regular fa-file legendIcon"></i> <?=$this->getTrans('legendReadPost') ?></li>
+                    <li><i class="fa-regular fa-file legendIcon legend-icon-locked"></i><i class="fa-solid fa-lock legend-lock"></i> <?=$this->getTrans('legendThreadLocked') ?></li>
                 </ul>
             </div>
         </div>

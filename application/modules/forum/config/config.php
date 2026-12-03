@@ -1042,6 +1042,17 @@ class Config extends \Ilch\Config\Install
                                         SET f.`last_post_date` = m.d, f.`last_post_id` = m.pid');
 
                 // no break
+            case "1.35.10":
+                // Remove the PNG icons that were replaced by FontAwesome and
+                // the directory that is left empty by doing so.
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/topic_read.png');
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/topic_unread.png');
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/topic_read_locked.png');
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/topic_unread_locked.png');
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/icon_topic_latest.png');
+                unlink(ROOT_PATH . '/application/modules/forum/static/img/icon_post_target.png');
+                rmdir(ROOT_PATH . '/application/modules/forum/static/img');
+                // no break
         }
 
         return '"' . $this->config['key'] . '" Update function executed.';
