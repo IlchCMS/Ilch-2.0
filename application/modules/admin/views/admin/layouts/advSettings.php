@@ -41,7 +41,7 @@
         </div>
 
         <div class="content_savebox">
-            <input type="hidden" class="content_savebox_hidden" name="action" value="delete" />
+            <input type="hidden" class="content_savebox_hidden" name="action" value="" />
             <div class="btn-group dropup">
                 <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
                     <?=$this->getTrans('selected') ?>

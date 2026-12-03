@@ -10,6 +10,11 @@ namespace Modules\Admin\Models;
 class Layout extends \Ilch\Model
 {
     /**
+     * The minimum Ilch core version a layout must target to be considered compatible.
+     */
+    public const MIN_CORE_VERSION = '2.2.0';
+
+    /**
      * Key of the layout.
      */
     protected ?string $key = null;

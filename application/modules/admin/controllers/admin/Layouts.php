@@ -102,7 +102,8 @@ class Layouts extends \Ilch\Controller\Admin
             ->set('layouts', $layouts)
             ->set('modulesNotInstalled', $modulesNotInstalled)
             ->set('coreVersion', $this->getConfig()->get('version'))
-            ->set('versionsOfLayouts', $versionsOfLayouts);
+            ->set('versionsOfLayouts', $versionsOfLayouts)
+            ->set('layoutsOnUpdateServer', $this->getLayoutsOnUpdateServer());
     }
 
     public function defaultAction()
@@ -159,7 +160,8 @@ class Layouts extends \Ilch\Controller\Admin
             $this->getView()->set('updateserver', $this->getConfig()->get('updateserver'))
                 ->set('coreVersion', $this->getConfig()->get('version'))
                 ->set('versionsOfLayouts', $versionsOfLayouts)
-                ->set('layouts', $layoutsDir);
+                ->set('layouts', $layoutsDir)
+                ->set('layoutsOnUpdateServer', $this->getLayoutsOnUpdateServer());
         }
     }
 
@@ -209,7 +211,8 @@ class Layouts extends \Ilch\Controller\Admin
         }
 
         $this->getView()->set('updateserver', $this->getConfig()->get('updateserver'))
-            ->set('layouts', $layoutsDir);
+            ->set('layouts', $layoutsDir)
+            ->set('layoutsOnUpdateServer', $this->getLayoutsOnUpdateServer());
     }
 
     public function settingsAction()
@@ -432,5 +435,23 @@ class Layouts extends \Ilch\Controller\Admin
         $this->redirect()
             ->withMessage('lastUpdateError', 'danger')
             ->to(['action' => $this->getRequest()->getParam('from')]);
+    }
+
+    /**
+     * Returns the layouts available on the update server.
+     *
+     * @return array
+     */
+    private function getLayoutsOnUpdateServer(): array
+    {
+        $layoutsOnUpdateServer = json_decode(url_get_contents($this->getConfig()->get('updateserver') . 'layouts.json'));
+
+        if ($layoutsOnUpdateServer instanceof \stdClass) {
+            $layoutsOnUpdateServer = array_values(get_object_vars($layoutsOnUpdateServer));
+        } elseif (!is_array($layoutsOnUpdateServer)) {
+            $layoutsOnUpdateServer = [];
+        }
+
+        return $layoutsOnUpdateServer;
     }
 }

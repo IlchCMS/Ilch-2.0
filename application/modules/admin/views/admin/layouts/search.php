@@ -2,8 +2,7 @@
 
 /** @var \Ilch\View $this */
 
-$layoutsList = url_get_contents($this->get('updateserver') . 'layouts.json');
-$layoutsOnUpdateServer = json_decode($layoutsList);
+$layoutsOnUpdateServer = $this->get('layoutsOnUpdateServer');
 $versionsOfLayouts = $this->get('versionsOfLayouts');
 $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver') . 'layouts.json') . '.cache';
 $cacheFileDate = null;
@@ -32,7 +31,7 @@ if (empty($layoutsOnUpdateServer)) {
                     </div>
                     <div class="float-end">
                         <?php if ($layoutOnUpdateServer->link != ''): ?>
-                            <a href="<?=$layoutOnUpdateServer->link ?>" title="<?=$this->escape($layoutOnUpdateServer->author) ?>" target="_blank" rel="noopener"><i><?=$this->escape($layoutOnUpdateServer->author) ?></i></a>
+                            <a href="<?=$this->escape($layoutOnUpdateServer->link) ?>" title="<?=$this->escape($layoutOnUpdateServer->author) ?>" target="_blank" rel="noopener"><i><?=$this->escape($layoutOnUpdateServer->author) ?></i></a>
                         <?php else: ?>
                             <i><?=$this->escape($layoutOnUpdateServer->author) ?></i>
                         <?php endif; ?>
@@ -41,7 +40,9 @@ if (empty($layoutsOnUpdateServer)) {
             </div>
             <div class="card-body">
                 <a href="<?=$this->getUrl(['action' => 'show', 'id' => $layoutOnUpdateServer->id]) ?>" title="<?=$this->getTrans('info') ?>">
-                    <img src="<?=$this->get('updateserver') . 'layouts/images/' . $layoutOnUpdateServer->thumbs[0]->img ?>" alt="<?=$this->escape($layoutOnUpdateServer->name) ?>" />
+                    <?php if (!empty($layoutOnUpdateServer->thumbs)): ?>
+                        <img src="<?=$this->get('updateserver') . 'layouts/images/' . $this->escape($layoutOnUpdateServer->thumbs[0]->img) ?>" alt="<?=$this->escape($layoutOnUpdateServer->name) ?>" />
+                    <?php endif; ?>
                 </a>
                 <?=(!empty($layoutOnUpdateServer->official)) ? '<span class="ilch-official">ilch</span>' : '' ?>
             </div>
@@ -53,7 +54,7 @@ if (empty($layoutsOnUpdateServer)) {
                         $ilchCoreRequirement = empty($layoutOnUpdateServer->ilchCore) ? $coreVersion : $layoutOnUpdateServer->ilchCore;
                         $ilchCoreTooOld = version_compare($coreVersion, $ilchCoreRequirement, '<');
                         // "layoutTooOld" was added to prevent the usage of old and likely with Ilch 2.2.0 and newer incompatible layouts.
-                        $layoutTooOld = version_compare('2.2.0', $ilchCoreRequirement, '>');
+                        $layoutTooOld = version_compare(\Modules\Admin\Models\Layout::MIN_CORE_VERSION, $ilchCoreRequirement, '>');
                         if ($layoutExists && version_compare($versionsOfLayouts[$layoutOnUpdateServer->key], $layoutOnUpdateServer->version, '>=')): ?>
                             <span class="btn disabled" title="<?=$this->getTrans('alreadyExists') ?>">
                                 <i class="fa-solid fa-check text-success"></i>
