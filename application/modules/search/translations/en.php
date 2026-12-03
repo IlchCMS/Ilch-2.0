@@ -37,5 +37,5 @@ return [
     'frontier' => 'Backfill frontier (last ID)',
     'reindex' => 'Reindex',
     'reindexConfirm' => 'Really rebuild the entire index of this module?',
-    'reindexStarted' => 'Reindex started. The index will be rebuilt within a few minutes.',
+    'reindexStarted' => 'Reindex started. The index is being rebuilt gradually in the background. Depending on the amount of content, this can take a while.',
 ];

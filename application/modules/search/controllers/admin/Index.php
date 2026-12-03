@@ -19,7 +19,7 @@ use Modules\Admin\Mappers\Module as ModuleMapper;
  * counts, the pending queue and the backfill frontiers. The per-module
  * "reindex" action deletes that module's documents and its persisted
  * frontier, so the scheduled search.backfill task rebuilds it from zero
- * within a few minutes.
+ * gradually over several runs.
  */
 class Index extends \Ilch\Controller\Admin
 {
