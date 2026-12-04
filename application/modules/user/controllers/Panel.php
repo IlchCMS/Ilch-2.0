@@ -264,6 +264,7 @@ class Panel extends BaseController
     public function signatureAction()
     {
         $profilMapper = new UserMapper();
+        $signatureMaxLength = (int)$this->getConfig()->get('signature_maxlength');
 
         $this->getLayout()->getHmenu()
             ->add($this->getTranslator()->trans('menuPanel'), ['controller' => 'panel', 'action' => 'index'])
@@ -271,14 +272,25 @@ class Panel extends BaseController
             ->add($this->getTranslator()->trans('menuSignature'), ['controller' => 'panel', 'action' => 'signature']);
 
         if ($this->getRequest()->isPost()) {
+            $signature = trim($this->getRequest()->getPost('signature'), " \f\n\r\t\v\x00");
+
+            if ($signatureMaxLength > 0 && mb_strlen($signature, 'UTF-8') > $signatureMaxLength) {
+                $this->addMessage('signatureTooLong', 'danger');
+                $this->redirect()
+                    ->withInput(['signature' => $signature])
+                    ->to(['action' => 'signature']);
+            }
+
             $model = new UserModel();
             $model->setId($this->getUser()->getId())
-                ->setSignature(trim($this->getRequest()->getPost('signature'), " \f\n\r\t\v\x00"));
+                ->setSignature($signature);
             $profilMapper->save($model);
 
             $this->addMessage('saveSuccess');
             $this->redirect(['action' => 'signature']);
         }
+
+        $this->getView()->set('signature_maxlength', $signatureMaxLength);
     }
 
     public function passwordAction()
