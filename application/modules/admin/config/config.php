@@ -66,7 +66,8 @@ class Config extends \Ilch\Config\Install
             ->set('page_title_order', '%%moduledata%% | %%title%%')
             ->set('page_title_moduledata_separator', ' | ')
             ->set('page_title_moduledata_order', '0')
-            ->set('showbreadcrumb', '1');
+            ->set('showbreadcrumb', '1')
+            ->set('cron_check_token', bin2hex(random_bytes(32)));
 
         $this->createScheduledTasks();
     }
@@ -1483,7 +1484,6 @@ class Config extends \Ilch\Config\Install
                 removeDir(ROOT_PATH . '/static/js/popper');
                 removeDir(ROOT_PATH . '/static/js/tempus-dominus');
                 break;
-            case "2.2.21":
             case "2.2.22":
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();

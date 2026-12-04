@@ -246,6 +246,9 @@ return [
     'installedVersion' => 'Installed version',
     'nextVersion' => 'Next newer version',
     'newestVersion' => 'Newest version',
+    'lastChecked' => 'Last checked',
+    'lastCheckFailed' => 'The last update check failed',
+    'checkInProgress' => 'Update check in progress',
     'description' => 'Description',
     'admincenter' => 'Admincenter',
     'info' => 'Info',
@@ -430,6 +433,9 @@ return [
                                 Further it is possible to limit the number of messages a module can issue to the admincenter.
                                 A limit of 0 is the same as no limit.',
     'moduleUpdatesAvailable' => 'Module update(s) available (%s)',
+    // Label for the sidebar entry that links to the cron module's settings page
+    // (the cron module's own translations hold the page's keys).
+    'cronCheckTitle' => 'Cron job',
 
     'menuEmails' => 'E-Mails',
     'hmenuEmails' => 'E-Mails',

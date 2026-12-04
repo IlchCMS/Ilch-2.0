@@ -246,6 +246,9 @@ return [
     'installedVersion' => 'Installierte Version',
     'nextVersion' => 'Nächste neuere Version',
     'newestVersion' => 'Neueste Version',
+    'lastChecked' => 'Zuletzt geprüft',
+    'lastCheckFailed' => 'Die letzte Update-Prüfung ist fehlgeschlagen',
+    'checkInProgress' => 'Update-Prüfung läuft gerade',
     'description' => 'Beschreibung',
     'admincenter' => 'Admincenter',
     'info' => 'Info',
@@ -430,6 +433,9 @@ return [
                                 Des Weiteren kann begrenzt werden wie viele Benachrichtigungen ein Modul im Admincenter anzeigen kann.
                                 Ein Limit von 0 ist gleichbedeutend mit kein Limit.',
     'moduleUpdatesAvailable' => 'Modul Update(s) verfügbar (%s)',
+    // Label for the sidebar entry that links to the cron module's settings page
+    // (the cron module's own translations hold the page's keys).
+    'cronCheckTitle' => 'Cronjob',
 
     'menuEmails' => 'E-Mails',
     'hmenuEmails' => 'E-Mails',

@@ -7,11 +7,8 @@
 
 namespace Modules\Admin\Controllers\Admin;
 
-use Ilch\Date;
 use Modules\Admin\Mappers\NotificationPermission as NotificationPermissionMapper;
 use Modules\Admin\Mappers\Notifications as NotificationsMapper;
-use Modules\Admin\Models\Notification as NotificationModel;
-use Modules\Admin\Mappers\Module as ModuleMapper;
 
 class Index extends \Ilch\Controller\Admin
 {
@@ -22,8 +19,6 @@ class Index extends \Ilch\Controller\Admin
 
     public function indexAction()
     {
-        $moduleMapper = new ModuleMapper();
-        $modules = $moduleMapper->getKeysInstalledModules();
         // Delete selected notifications
         if ($this->getRequest()->getPost('action') === 'delete' && $this->getRequest()->getPost('check_notifications')) {
             $notificationsMapper = new NotificationsMapper();
@@ -35,76 +30,107 @@ class Index extends \Ilch\Controller\Admin
             $this->redirect(['action' => 'index']);
         }
 
-        // Check if Ilch is up-to-date
-        $update = new \Ilch\Transfer();
-        $update->setTransferUrl($this->getConfig()->get('updateserver') . 'updates.json');
-        $update->setVersionNow($this->getConfig()->get('version'));
-        $update->setCurlOpt(CURLOPT_SSL_VERIFYPEER, true);
-        $update->setCurlOpt(CURLOPT_SSL_VERIFYHOST, 2);
-        $update->setCurlOpt(CURLOPT_CAINFO, ROOT_PATH . '/certificate/cacert.pem');
-        $update->setCurlOpt(CURLOPT_RETURNTRANSFER, 1);
-        $update->setCurlOpt(CURLOPT_CONNECTTIMEOUT, 10);
-        $update->setCurlOpt(CURLOPT_TIMEOUT, 30);
-        $update->setCurlOpt(CURLOPT_FAILONERROR, true);
-        $versions = $update->getVersions();
+        // Read the cached update check results. This page never does network
+        // I/O itself: the check is done by the background AJAX call of this
+        // page (webspace) or the token-protected VPS cron endpoint.
+        $status = $this->readUpdateCheckStatus();
 
-        if (!$versions) {
-            // Check for ilch update failed.
-            $this->getView()->set('curlErrorOccurred', true);
-            $this->addMessage($this->getTranslator()->trans('versionQueryFailedWith', curl_error($update->getTransferUrl())), 'danger');
-        } else {
-            // If a check for an ilch update was successfull then check for module updates and the latest news as well.
-            $countOfUpdatesAvailable = 0;
-            $modulesList = url_get_contents($this->getConfig()->get('updateserver') . 'modules.json');
+        // Normalized like the UpdateChecker, so the md5() cache file names
+        // match regardless of a trailing slash in the config value.
+        $updateserver = rtrim((string) $this->getConfig()->get('updateserver'), '/') . '/';
 
-            if ($modulesList === false) {
-                // Check for module updates failed.
-                $this->addMessage($this->getTranslator()->trans('checkForModuleUpdatesFailed'), 'danger');
-            } else {
-                $modulesOnUpdateServer = json_decode($modulesList);
-                $versionsOfModules = $moduleMapper->getVersionsOfModules();
-                foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
-                    if (in_array($moduleOnUpdateServer->key, $modules) && version_compare($versionsOfModules[$moduleOnUpdateServer->key]['version'], $moduleOnUpdateServer->version, '<')) {
-                        ++$countOfUpdatesAvailable;
-                    }
-                }
+        $versions = $this->readCachedUpdateFile($updateserver . 'updates.json');
+        // The news list is decoded into objects (like the old inline
+        // json_decode), because the view accesses the entries as objects.
+        $ilchNews = $this->readCachedUpdateFile($updateserver . 'ilchNews.json', false);
 
-                $notificationsMapper = new NotificationsMapper();
-                if ($countOfUpdatesAvailable) {
-                    $notifications = $notificationsMapper->getNotificationsByType('adminModuleUpdatesAvailable');
-                    $currentTime = new Date();
-                    $notificationModel = new NotificationModel();
-                    $notificationModel->setModule('admin');
-                    $notificationModel->setMessage($this->getTranslator()->trans('moduleUpdatesAvailable', $countOfUpdatesAvailable));
-                    $notificationModel->setURL($this->getLayout()->getUrl(['controller' => 'modules', 'action' => 'updates']));
-                    $notificationModel->setType('adminModuleUpdatesAvailable');
-                    if (!$notifications) {
-                        $notificationsMapper->addNotification($notificationModel);
-                    } elseif ((strtotime($currentTime->toDb(true)) - strtotime($notifications[count($notifications) - 1]->getTimestamp()) > 86400)) {
-                        $notificationModel->setId($notifications[count($notifications) - 1]->getId());
-                        $notificationsMapper->updateNotificationById($notificationModel);
-                    }
-                } else {
-                    // There are no module updates available. Delete notifications.
-                    $notificationsMapper->deleteNotificationsByType('adminModuleUpdatesAvailable');
+        $foundNewVersions = false;
+        $newestVersion = null;
+        if ($versions !== null) {
+            foreach ($versions as $version) {
+                if (version_compare($this->getConfig()->get('version'), (string) $version, '<')) {
+                    $foundNewVersions = true;
+                    break;
                 }
             }
 
-            // Load the latest news.
-            $ilchNewsList = url_get_contents($this->getConfig()->get('updateserver') . 'ilchNews.json');
-        }
-
-        if ($update->newVersionFound()) {
-            $this->getView()->set('foundNewVersions', true);
-            $this->getView()->set('newestVersion', array_key_last($versions));
+            if ($foundNewVersions) {
+                $newestVersion = array_key_last($versions);
+            }
         }
 
         // Check if there are notifications, which need to be shown
         $notificationsMapper = new NotificationsMapper();
-        $this->getView()->set('ilchNews', json_decode($ilchNewsList ?? ''));
-        $this->getView()->set('version', $this->getConfig()->get('version'));
-        $this->getView()->set('notifications', $notificationsMapper->getNotifications());
-        $this->getView()->set('accesses', $this->getAccesses());
+        $this->getView()->set('ilchNews', $ilchNews)
+            ->set('version', $this->getConfig()->get('version'))
+            ->set('notifications', $notificationsMapper->getNotifications())
+            ->set('accesses', $this->getAccesses())
+            ->set('foundNewVersions', $foundNewVersions)
+            ->set('newestVersion', $newestVersion)
+            ->set('lastCheck', isset($status['last_check']) && is_numeric($status['last_check']) ? (int) $status['last_check'] : null)
+            ->set('lastError', isset($status['last_error']) && is_string($status['last_error']) ? $status['last_error'] : null)
+            ->set('checkInProgress', !empty($status['in_progress']));
+    }
+
+    /**
+     * Reads the status file of the update check (written by UpdateChecker).
+     *
+     * @return array
+     */
+    private function readUpdateCheckStatus(): array
+    {
+        $data = $this->readCacheFile('update_check_status.json');
+
+        if ($data === null) {
+            return [];
+        }
+
+        $decoded = json_decode($data, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Reads a cached update server file (as written by url_get_contents)
+     * without any network access.
+     *
+     * The news list is a JSON object, so it is decoded into a stdClass
+     * object (like the old inline json_decode), because the view iterates
+     * over it and accesses the entries as objects.
+     *
+     * @param string $url Full URL of the update server file.
+     * @param bool $assoc Decode into associative arrays (true) or objects (false).
+     * @return array|\stdClass|null Null if there is no (valid) cache file.
+     */
+    private function readCachedUpdateFile(string $url, bool $assoc = true): array|\stdClass|null
+    {
+        $data = $this->readCacheFile(md5($url) . '.cache');
+
+        if ($data === null) {
+            return null;
+        }
+
+        $decoded = json_decode($data, $assoc);
+
+        return (is_array($decoded) || is_object($decoded)) ? $decoded : null;
+    }
+
+    /**
+     * Reads a file from the cache directory (relative to the CWD).
+     *
+     * @param string $file File name inside the cache directory.
+     * @return string|null
+     */
+    private function readCacheFile(string $file): ?string
+    {
+        $path = 'cache/' . $file;
+        if (!is_file($path)) {
+            return null;
+        }
+
+        $data = @file_get_contents($path);
+
+        return is_string($data) && $data !== '' ? $data : null;
     }
 
     public function deleteAction()

@@ -17,6 +17,20 @@ $version = $this->get('version');
 
 /** @var \Ilch\Accesses $accesses */
 $accesses = $this->get('accesses');
+
+/** @var int|null $lastCheck */
+$lastCheck = $this->get('lastCheck');
+/** @var string|null $lastError */
+$lastError = $this->get('lastError');
+/** @var bool $checkInProgress */
+$checkInProgress = (bool) $this->get('checkInProgress');
+
+// The background check has to run when there is no status at all, when the
+// last check failed, or when the last successful check is more than an hour
+// old (the freshness window of the UpdateChecker).
+$needUpdateCheck = $lastCheck === null
+    || $lastError !== null
+    || (time() - $lastCheck) > 3600;
 ?>
 
 <h3><?=$this->getTrans('welcomeBack', $this->escape($name)) ?> !</h3>
@@ -32,11 +46,12 @@ $accesses = $this->get('accesses');
             <?=$this->getTrans('system') ?>
             <?php if ($this->get('foundNewVersions')) : ?>
                 <span class="badge bg-danger"><?=$this->getTrans('notUpToDate') ?></span>
-            <?php elseif ($this->get('curlErrorOccurred')) : ?>
+            <?php elseif ($lastError !== null) : ?>
                 <span class="badge bg-warning"><?=$this->getTrans('versionQueryFailed') ?></span>
             <?php else : ?>
                 <span class="badge bg-success"><?=$this->getTrans('upToDate') ?></span>
             <?php endif; ?>
+            <i id="checkNow" class="fa-solid fa-arrows-rotate"></i>
         </h1>
         <div class="table-responsive">
             <table class="table table-hover table-striped">
@@ -60,10 +75,21 @@ $accesses = $this->get('accesses');
                         <td>
                             <?php if ($this->get('newestVersion')) : ?>
                                 <?=$this->escape($this->get('newestVersion')) ?>
-                            <?php elseif ($this->get('curlErrorOccurred')) : ?>
+                            <?php elseif ($lastError !== null) : ?>
                                 <?=$this->getTrans('versionNA') ?>
                             <?php else : ?>
                                 <?=$version ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><?=$this->getTrans('lastChecked') ?></td>
+                        <td>
+                            <?php if ($lastCheck !== null) : ?>
+                                <?php $lastCheckDate = new \Ilch\Date('@' . $lastCheck); ?>
+                                <?=$lastCheckDate->format('d.m.Y H:i', true) ?>
+                            <?php else : ?>
+                                <?=$this->getTrans('lastUpdateUnknown') ?>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -78,6 +104,11 @@ $accesses = $this->get('accesses');
                 </tbody>
             </table>
         </div>
+        <?php if ($checkInProgress) : ?>
+            <div class="mb-3"><i class="fa-solid fa-spinner fa-spin"></i> <?=$this->getTrans('checkInProgress') ?></div>
+        <?php elseif ($lastError !== null) : ?>
+            <div class="mb-3 text-danger"><i class="fa-solid fa-triangle-exclamation"></i> <?=$this->getTrans('lastCheckFailed') ?>: <?=$this->escape($lastError) ?></div>
+        <?php endif; ?>
         <?php if (!empty($ilchNews)) : ?>
             <h1>ilch <?=$this->getTrans('news') ?> <i id="refreshNews" class="fa-solid fa-arrows-rotate"></i></h1>
             <div class="table-responsive">
@@ -152,7 +183,34 @@ $accesses = $this->get('accesses');
 <?php endif; ?>
 
 <script>
-    $("#refreshNews").click(function(){
-        location.href="<?=$this->getUrl(['action' => 'refreshnews', 'from' => 'index']) ?>";
+    var needUpdateCheck = <?=$needUpdateCheck ? 'true' : 'false' ?>;
+    var updateCheckInFlight = <?=$checkInProgress ? 'true' : 'false' ?>;
+    var updateCheckUrl = "<?=$this->getUrl(['controller' => 'modules', 'action' => 'check']) ?>";
+
+    // Runs the (cached, freshness-guarded) update check in the background and
+    // reloads the start page afterwards. The page itself only ever reads the
+    // cache files, so the reload never triggers a network check directly.
+    function runUpdateCheck(force)
+    {
+        $.get(updateCheckUrl + (force ? '/force/1' : ''), function (response) {
+            location.reload();
+        });
+    }
+
+    $(function () {
+        // Automatic background check: first visit (no status), after a failed
+        // check, or when the last successful check is more than an hour old.
+        // If another request is currently checking, do not pile on.
+        if (needUpdateCheck && !updateCheckInFlight) {
+            runUpdateCheck(false);
+        }
+
+        $("#checkNow").click(function () {
+            runUpdateCheck(true);
+        });
+
+        $("#refreshNews").click(function(){
+            location.href="<?=$this->getUrl(['action' => 'refreshnews', 'from' => 'index']) ?>";
+        });
     });
 </script>

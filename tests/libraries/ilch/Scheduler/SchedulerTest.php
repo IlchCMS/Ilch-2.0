@@ -1333,6 +1333,75 @@ class SchedulerTest extends DatabaseTestCase
     }
 
     // -----------------------------------------------------------------
+    // countDueTasks()
+    // -----------------------------------------------------------------
+
+    /**
+     * Tests that countDueTasks() counts exactly the fixture's single due task.
+     */
+    public function testCountDueTasksCountsFixtureDueTask(): void
+    {
+        // id 1 is due (2020), ids 2 and 3 are due in 2099, id 4 is disabled.
+        self::assertSame(1, $this->out->countDueTasks());
+    }
+
+    /**
+     * Tests that countDueTasks() returns 0 for an empty table.
+     */
+    public function testCountDueTasksReturnsZeroForEmptyTable(): void
+    {
+        $this->db->query('DELETE FROM [prefix]_scheduler_tasks');
+
+        self::assertSame(0, $this->out->countDueTasks());
+    }
+
+    /**
+     * Tests that countDueTasks() counts all due tasks, not just the oldest one.
+     */
+    public function testCountDueTasksCountsAllDueTasks(): void
+    {
+        $this->makeDue('fixture.interval.notdue');
+        $this->makeDue('fixture.daily');
+
+        self::assertSame(3, $this->out->countDueTasks());
+    }
+
+    /**
+     * Tests that a task whose lease is still valid is not counted.
+     */
+    public function testCountDueTasksIgnoresActiveLease(): void
+    {
+        $this->setLease('fixture.interval.due', 'owner-1', time() + 3600);
+
+        self::assertSame(0, $this->out->countDueTasks());
+    }
+
+    /**
+     * Tests that a task whose lease has expired is counted again.
+     */
+    public function testCountDueTasksCountsExpiredLease(): void
+    {
+        $this->setLease('fixture.interval.due', 'owner-1', time() - 10);
+
+        self::assertSame(1, $this->out->countDueTasks());
+    }
+
+    /**
+     * Tests that countDueTasks() absorbs a missing table and returns 0.
+     */
+    public function testCountDueTasksSurvivesMissingTable(): void
+    {
+        $this->db->query('DROP TABLE [prefix]_scheduler_tasks');
+
+        self::assertSame(0, $this->out->countDueTasks()); // must absorb the database error, never throw
+
+        self::assertNotSame([], $this->schedulerLogLines('Scheduler: countDueTasks failed:%'));
+
+        // Restore the table so later tests in this process are unaffected.
+        $this->db->queryMulti(static::getSchemaSQLQueries());
+    }
+
+    // -----------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------
 
@@ -1382,6 +1451,21 @@ class SchedulerTest extends DatabaseTestCase
     {
         $this->db->query('UPDATE [prefix]_scheduler_tasks SET next_run = '
             . $this->db->escape(date('Y-m-d H:i:s', time() - 10), true)
+            . ' WHERE name = ' . $this->db->escape($name, true));
+    }
+
+    /**
+     * Sets the lease owner and expiry of a task.
+     *
+     * @param string $name
+     * @param string $owner
+     * @param int $expiresUnix
+     * @return void
+     */
+    private function setLease(string $name, string $owner, int $expiresUnix): void
+    {
+        $this->db->query('UPDATE [prefix]_scheduler_tasks SET lease_owner = ' . $this->db->escape($owner, true)
+            . ', lease_expires = ' . $this->db->escape(date('Y-m-d H:i:s', $expiresUnix), true)
             . ' WHERE name = ' . $this->db->escape($name, true));
     }
 

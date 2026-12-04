@@ -513,6 +513,34 @@ final class Scheduler
     }
 
     /**
+     * Count the tasks that are currently due (same due definition as runDue()).
+     *
+     * Read-only: used by the VPS cron endpoint to run the due tasks in a loop
+     * capped by the request budget.
+     *
+     * @return int
+     */
+    public function countDueTasks(): int
+    {
+        try {
+            $now    = $this->utcNowSql();
+            $nowSql = $this->escape($now);
+
+            return (int) $this->db->queryCell(
+                'SELECT COUNT(*) FROM ' . self::TABLE . '
+                  WHERE enabled = 1
+                    AND next_run <= ' . $nowSql . '
+                    AND (lease_owner IS NULL OR lease_expires < ' . $nowSql . ')'
+            );
+        } catch (\Throwable $e) {
+            // Absorb everything: a scheduler problem must never break the request.
+            $this->logMessage('countDueTasks failed: ' . $e->getMessage());
+
+            return 0;
+        }
+    }
+
+    /**
      * Milliseconds of the request budget still available (0.0 when exhausted).
      * Handlers that process many rows should stop early when this gets low.
      *

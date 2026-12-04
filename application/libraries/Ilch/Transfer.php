@@ -19,6 +19,8 @@ class Transfer
 
     protected array $curlOpt = [];
 
+    protected ?array $versions = null;
+
     protected string $versionNow;
 
     protected string $newVersion;
@@ -45,17 +47,17 @@ class Transfer
      * Sets the TransferUrl.
      *
      * @param string $url
-     * @return false|resource
+     * @return string
      */
     public function setTransferUrl(string $url)
     {
-        return $this->transferUrl = curl_init($url);
+        return $this->transferUrl = $url;
     }
 
     /**
      * Gets the TransferUrl.
      *
-     * @return false|resource|\CurlHandle
+     * @return string
      */
     public function getTransferUrl()
     {
@@ -254,31 +256,29 @@ class Transfer
      * @return array|null associative array or null on failure.
      * @since 2.0.0
      * @since 2.2.3 Returns an associative array or null on failure.
+     * @since 2.2.23 Uses url_get_contents() and caches the decoded result.
      */
     public function getVersions(): ?array
     {
-        // curl_exec: Returns true on success or false on failure. However, if the CURLOPT_RETURNTRANSFER option is set, it will return the result on success, false on failure.
-        // This function may return Boolean false, but may also return a non-Boolean value which evaluates to false.
-
-        // Set CURLOPT_RETURNTRANSFER as this is required for this function.
-        $previousValue = $this->curlOpt[CURLOPT_RETURNTRANSFER] ?? 0;
-
-        if (!$previousValue) {
-            $this->setCurlOpt(CURLOPT_RETURNTRANSFER, 1);
+        if ($this->versions !== null) {
+            return $this->versions;
         }
 
-        $result = curl_exec($this->transferUrl);
+        $result = url_get_contents($this->transferUrl);
 
-        // Restore previous value of CURLOPT_RETURNTRANSFER.
-        if (!$previousValue) {
-            $this->setCurlOpt(CURLOPT_RETURNTRANSFER, 0);
-        }
-
-        if ($result === false) {
+        if (!is_string($result) || $result === '') {
             return null;
         }
 
-        return json_decode($result, true);
+        $decoded = json_decode($result, true);
+
+        if (!is_array($decoded)) {
+            return null;
+        }
+
+        $this->versions = $decoded;
+
+        return $this->versions;
     }
 
     /**
@@ -343,7 +343,11 @@ class Transfer
     }
 
     /**
-     * Sets an cURL option for the current cURL transfer (transferUrl).
+     * BC stub: no cURL options can be set anymore.
+     *
+     * Since 2.2.23 the transfer uses url_get_contents() instead of a cURL
+     * handle, so there is no handle to set options on. The method is kept
+     * for backwards compatibility with existing callers.
      *
      * @param int $opt
      * @param mixed $param
@@ -351,11 +355,6 @@ class Transfer
      */
     public function setCurlOpt(int $opt, $param): Transfer
     {
-        if (!empty($this->transferUrl)) {
-            if (curl_setopt($this->transferUrl, $opt, $param)) {
-                $this->curlOpt[$opt] = $param;
-            }
-        }
         return $this;
     }
 
