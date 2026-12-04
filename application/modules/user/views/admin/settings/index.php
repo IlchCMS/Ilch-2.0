@@ -214,6 +214,22 @@
             </div>
         </div>
     </div>
+
+    <h1><?=$this->getTrans('menuSettingsSignature') ?></h1>
+    <div class="row mb-3">
+        <label for="signature_maxlength" class="col-xl-2 col-form-label">
+            <?=$this->getTrans('signatureMaxLength') ?>
+        </label>
+        <div class="col-xl-2">
+            <input type="number"
+                   class="form-control required"
+                   id="signature_maxlength"
+                   name="signature_maxlength"
+                   min="0"
+                   value="<?=$this->escape($this->get('signature_maxlength')) ?>" />
+            <small class="text-muted d-block"><?=$this->getTrans('signatureMaxLengthZero') ?></small>
+        </div>
+    </div>
     <?=$this->getSaveBar() ?>
 </form>
 

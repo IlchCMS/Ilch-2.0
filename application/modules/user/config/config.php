@@ -65,7 +65,8 @@ class Config extends \Ilch\Config\Install
             ->set('userdeletetime', '5')
             ->set('userGroupList_allowed', '0')
             ->set('userAvatarList_allowed', '0')
-            ->set('user_commentsOnProfiles', '1');
+            ->set('user_commentsOnProfiles', '1')
+            ->set('signature_maxlength', '500');
 
         $userMapper = new UserMapper();
         $groupMapper = new GroupMapper();
@@ -102,7 +103,7 @@ class Config extends \Ilch\Config\Install
                 `city` VARCHAR(255) NOT NULL DEFAULT "",
                 `birthday` DATE NULL DEFAULT NULL,
                 `avatar` VARCHAR(255) NOT NULL DEFAULT "",
-                `signature` VARCHAR(255) NOT NULL DEFAULT "",
+                `signature` TEXT NOT NULL DEFAULT "",
                 `locale` VARCHAR(255) NOT NULL DEFAULT "",
                 `opt_mail` TINYINT(1) DEFAULT 1,
                 `opt_comments` TINYINT(1) DEFAULT 1,
@@ -1124,6 +1125,14 @@ class Config extends \Ilch\Config\Install
                 if (!$this->db()->queryCell("SHOW COLUMNS FROM `[prefix]_users_gallery_imgs` LIKE 'is_public';")) {
                     $this->db()->query('ALTER TABLE `[prefix]_users_gallery_imgs` ADD COLUMN `is_public` TINYINT(1) NOT NULL DEFAULT 1 AFTER `cat`;');
                 }
+                break;
+            case "2.2.22":
+                // Widen the signature column so longer HTML signatures fit.
+                $this->db()->query("ALTER TABLE `[prefix]_users` MODIFY COLUMN `signature` TEXT NOT NULL DEFAULT '';");
+
+                // Add the setting that caps how long user signatures may be (0 = no limit).
+                $databaseConfig = new \Ilch\Config\Database($this->db());
+                $databaseConfig->set('signature_maxlength', '500');
                 break;
         }
 

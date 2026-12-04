@@ -107,7 +107,8 @@ class Settings extends \Ilch\Controller\Admin
                     ->set('usergallery_filetypes', strtolower($this->getRequest()->getPost('usergallery_filetypes')))
                     ->set('regist_rules', $this->getRequest()->getPost('regist_rules'))
                     ->set('user_picturesPerPage', $this->getRequest()->getPost('picturesPerPage'))
-                    ->set('user_commentsOnProfiles', $this->getRequest()->getPost('commentsOnProfiles'));
+                    ->set('user_commentsOnProfiles', $this->getRequest()->getPost('commentsOnProfiles'))
+                    ->set('signature_maxlength', max(0, (int)$this->getRequest()->getPost('signature_maxlength')));
                 $this->addMessage('saveSuccess');
             }
         }
@@ -126,6 +127,7 @@ class Settings extends \Ilch\Controller\Admin
             ->set('delete_time', $this->getConfig()->get('userdeletetime'))
             ->set('userGroupList_allowed', $this->getConfig()->get('userGroupList_allowed'))
             ->set('userAvatarList_allowed', $this->getConfig()->get('userAvatarList_allowed'))
-            ->set('commentsOnProfiles', $this->getConfig()->get('user_commentsOnProfiles'));
+            ->set('commentsOnProfiles', $this->getConfig()->get('user_commentsOnProfiles'))
+            ->set('signature_maxlength', $this->getConfig()->get('signature_maxlength'));
     }
 }
