@@ -276,7 +276,9 @@ class Panel extends BaseController
 
             if ($signatureMaxLength > 0 && mb_strlen($signature, 'UTF-8') > $signatureMaxLength) {
                 $this->addMessage('signatureTooLong', 'danger');
-                $this->redirect(['action' => 'signature']);
+                $this->redirect()
+                    ->withInput(['signature' => $signature])
+                    ->to(['action' => 'signature']);
             }
 
             $model = new UserModel();

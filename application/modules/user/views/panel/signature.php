@@ -15,7 +15,7 @@
                         <textarea class="form-control ckeditor"
                                   id="ck_1"
                                   name="signature"
-                                  toolbar="ilch_html_frontend"><?=$this->escape($profil->getSignature()) ?></textarea>
+                                  toolbar="ilch_html_frontend"><?=($this->originalInput('signature') != '') ? $this->escape($this->originalInput('signature')) : $this->escape($profil->getSignature()) ?></textarea>
                         <div class="text-end mt-2">
                             <span id="signature-counter" class="badge rounded-pill bg-secondary"></span>
                         </div>
