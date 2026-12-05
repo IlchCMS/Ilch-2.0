@@ -17,6 +17,11 @@ class Transfer
 {
     protected $transferUrl;
 
+    /**
+     * @deprecated Unused since 2.2.23: the transfer uses url_get_contents()
+     * instead of a cURL handle, so no cURL options are stored anymore. Will
+     * be removed in a future version.
+     */
     protected array $curlOpt = [];
 
     protected ?array $versions = null;
@@ -349,6 +354,9 @@ class Transfer
      * handle, so there is no handle to set options on. The method is kept
      * for backwards compatibility with existing callers.
      *
+     * @deprecated No-op since 2.2.23. cURL options are configured inside
+     * url_get_contents() and cannot be set per call anymore. Will be removed
+     * in a future version.
      * @param int $opt
      * @param mixed $param
      * @return $this

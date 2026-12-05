@@ -32,7 +32,7 @@ class Index extends \Ilch\Controller\Admin
 
         // Read the cached update check results. This page never does network
         // I/O itself: the check is done by the background AJAX call of this
-        // page (webspace) or the token-protected VPS cron endpoint.
+        // page (webspace) or the token-protected cron endpoint.
         $status = $this->readUpdateCheckStatus();
 
         // Normalized like the UpdateChecker, so the md5() cache file names

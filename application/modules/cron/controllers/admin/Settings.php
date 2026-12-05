@@ -8,7 +8,7 @@
 namespace Modules\Cron\Controllers\Admin;
 
 /**
- * Settings for the token-protected VPS cron endpoint.
+ * Settings for the token-protected cron endpoint.
  *
  * The endpoint runs the (cached, freshness-guarded) update check and the
  * due scheduler tasks. The token is generated on install/update and can

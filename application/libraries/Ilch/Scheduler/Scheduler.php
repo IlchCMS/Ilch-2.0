@@ -515,7 +515,7 @@ final class Scheduler
     /**
      * Count the tasks that are currently due (same due definition as runDue()).
      *
-     * Read-only: used by the VPS cron endpoint to run the due tasks in a loop
+     * Read-only: used by the cron endpoint to run the due tasks in a loop
      * capped by the request budget.
      *
      * @return int

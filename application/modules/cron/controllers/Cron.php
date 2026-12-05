@@ -11,7 +11,7 @@ use Ilch\Registry;
 use Modules\Admin\Models\UpdateChecker;
 
 /**
- * Token-protected VPS cron endpoint.
+ * Token-protected cron endpoint.
  *
  * Expects the token as a plain path parameter:
  * index.php/cron/check/token/<token>

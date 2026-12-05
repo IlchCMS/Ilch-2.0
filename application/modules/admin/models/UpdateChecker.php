@@ -16,13 +16,13 @@ use Modules\Admin\Models\Notification as NotificationModel;
  * Checks the update server for core, module, layout and news updates.
  *
  * The check results are cached on the file system (by url_get_contents) so
- * the admin start page and the VPS cron endpoint can read them without doing
+ * the admin start page and the cron endpoint can read them without doing
  * any network I/O. The check itself is guarded by a freshness window (one
  * hour) and a non-blocking file lock, so concurrent calls never run the
  * network check twice.
  *
  * It is deliberately NOT a scheduler task: both callers (the admin AJAX
- * action for the webspace and the token-protected cron endpoint for the VPS)
+ * action for the webspace and the token-protected cron endpoint)
  * can trigger it and both benefit from the freshness guard.
  */
 class UpdateChecker
