@@ -258,18 +258,19 @@ class Transfer
     /**
      * Gets the ilch versions.
      *
+     * @param bool $force Bypass the shared cache and fetch fresh from the update server.
      * @return array|null associative array or null on failure.
      * @since 2.0.0
      * @since 2.2.3 Returns an associative array or null on failure.
      * @since 2.2.23 Uses url_get_contents() and caches the decoded result.
      */
-    public function getVersions(): ?array
+    public function getVersions(bool $force = false): ?array
     {
         if ($this->versions !== null) {
             return $this->versions;
         }
 
-        $result = url_get_contents($this->transferUrl);
+        $result = url_get_contents($this->transferUrl, true, $force);
 
         if (!is_string($result) || $result === '') {
             return null;
@@ -348,15 +349,13 @@ class Transfer
     }
 
     /**
-     * BC stub: no cURL options can be set anymore.
+     * BC stub for the old cURL-based implementation.
      *
-     * Since 2.2.23 the transfer uses url_get_contents() instead of a cURL
-     * handle, so there is no handle to set options on. The method is kept
-     * for backwards compatibility with existing callers.
+     * @deprecated No-op since 2.2.23: the transfer uses url_get_contents()
+     * instead of a cURL handle, so there is no handle to set options on.
+     * cURL options are configured inside url_get_contents() and cannot be
+     * set per call anymore. Will be removed in a future version.
      *
-     * @deprecated No-op since 2.2.23. cURL options are configured inside
-     * url_get_contents() and cannot be set per call anymore. Will be removed
-     * in a future version.
      * @param int $opt
      * @param mixed $param
      * @return $this

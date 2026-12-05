@@ -40,8 +40,8 @@ class Index extends \Ilch\Controller\Admin
         $updateserver = rtrim((string) $this->getConfig()->get('updateserver'), '/') . '/';
 
         $versions = $this->readCachedUpdateFile($updateserver . 'updates.json');
-        // The news list is decoded into objects (like the old inline
-        // json_decode), because the view accesses the entries as objects.
+        // The news list is decoded into objects because the view accesses
+        // the entries as objects.
         $ilchNews = $this->readCachedUpdateFile($updateserver . 'ilchNews.json', false);
 
         $foundNewVersions = false;
@@ -95,8 +95,8 @@ class Index extends \Ilch\Controller\Admin
      * without any network access.
      *
      * The news list is a JSON object, so it is decoded into a stdClass
-     * object (like the old inline json_decode), because the view iterates
-     * over it and accesses the entries as objects.
+     * object because the view iterates over it and accesses the entries
+     * as objects.
      *
      * @param string $url Full URL of the update server file.
      * @param bool $assoc Decode into associative arrays (true) or objects (false).

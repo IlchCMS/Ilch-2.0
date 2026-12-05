@@ -346,7 +346,9 @@ HTACCESS;
         $update->setVersionNow($version);
         $update->setZipSavePath(ROOT_PATH . '/updates/');
 
-        $result = $update->getVersions();
+        // Deliberate action: the admin is here specifically to update, so the
+        // version list is fetched live instead of from the shared cache.
+        $result = $update->getVersions(true);
         if (!$result) {
             $this->getView()->set('curlErrorOccurred', true);
             $this->addMessage('versionQueryFailed', 'danger');

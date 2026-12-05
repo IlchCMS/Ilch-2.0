@@ -235,10 +235,9 @@ class UpdateChecker
     }
 
     /**
-     * Maintains the "module updates available" notification with the same
-     * semantics as the old blocking check in the admin start page:
-     * add if there is none, update the latest one only if it is more than a
-     * day old, and delete all of the type when no update is available.
+     * Maintains the "module updates available" notification: add one if
+     * there is none, update the latest one only if it is more than a day
+     * old, and delete all of the type when no update is available.
      *
      * @param array $modulesOnUpdateServer Decoded modules.json.
      */
