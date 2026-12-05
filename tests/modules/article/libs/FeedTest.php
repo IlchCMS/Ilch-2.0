@@ -85,7 +85,7 @@ class FeedTest extends TestCase
 
         if (!$loaded) {
             $error = \libxml_get_last_error();
-            $message = $error !== false ? ' ' . trim($error->message) : '';
+            $message = $error !== false ? ' ' . trim($error->message, " \f\n\r\t\v\x00") : '';
 
             self::fail('The feed XML is not well-formed:' . $message);
         }

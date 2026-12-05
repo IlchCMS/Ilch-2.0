@@ -139,7 +139,7 @@ class Cats extends \Ilch\Controller\Frontend
      * requesting user may read.
      *
      * @param string $type 'rss' or 'atom'
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function sendFeed(string $type)
     {
@@ -194,7 +194,7 @@ class Cats extends \Ilch\Controller\Frontend
      *
      * @param UserMapper $userMapper
      * @return array|null null means that no access filtering is applied (admin)
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function getFeedGroupIds(UserMapper $userMapper): ?array
     {
@@ -221,7 +221,7 @@ class Cats extends \Ilch\Controller\Frontend
      * Gets the number of articles of the feed.
      *
      * @return int
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function getFeedLimit(): int
     {
@@ -239,7 +239,7 @@ class Cats extends \Ilch\Controller\Frontend
      * @param int $limit
      * @param int $catId
      * @return string
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function createFeedEtag(string $type, ?string $newest, ?array $groupIds, int $limit, int $catId): string
     {
@@ -260,7 +260,7 @@ class Cats extends \Ilch\Controller\Frontend
      *
      * @param string $etag
      * @return bool
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function isFeedNotModified(string $etag): bool
     {
@@ -275,7 +275,7 @@ class Cats extends \Ilch\Controller\Frontend
         }
 
         foreach (explode(',', $ifNoneMatch) as $tag) {
-            $tag = trim($tag);
+            $tag = trim($tag, " \f\n\r\t\v\x00");
 
             if ($tag === $etag || $tag === 'W/' . $etag) {
                 return true;
@@ -291,7 +291,7 @@ class Cats extends \Ilch\Controller\Frontend
      * @param string $type 'rss' or 'atom'
      * @param int $catId
      * @return array
-     * @since 2.1.45
+     * @since 2.2.23
      */
     private function createFeedContext(string $type, int $catId): array
     {

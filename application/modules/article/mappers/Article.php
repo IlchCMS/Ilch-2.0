@@ -294,7 +294,7 @@ class Article extends \Ilch\Mapper
      * @param array|null $groupIds User group IDs; null = no access filtering (admin)
      * @param int|null $catId
      * @return ArticleModel[]
-     * @since 2.1.45
+     * @since 2.2.23
      */
     public function getFeedArticles(string $locale = '', int $limit = 20, ?array $groupIds = null, ?int $catId = null): array
     {
@@ -337,7 +337,7 @@ class Article extends \Ilch\Mapper
      * @param array|null $groupIds User group IDs; null = no access filtering (admin)
      * @param int|null $catId
      * @return string|null
-     * @since 2.1.45
+     * @since 2.2.23
      */
     public function getFeedNewestDate(string $locale = '', ?array $groupIds = null, ?int $catId = null): ?string
     {

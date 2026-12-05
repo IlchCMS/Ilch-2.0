@@ -12,7 +12,7 @@ use Modules\Article\Models\Article as ArticleModel;
 /**
  * Builds RSS 2.0 and Atom 1.0 feed XML for articles.
  *
- * @since 2.1.45
+ * @since 2.2.23
  */
 class Feed
 {
