@@ -29,9 +29,8 @@ class Config extends \Ilch\Config\Install
     public function install()
     {
         // Create the token for the protected cron endpoint.
-        $this->db()->insert('config')
-            ->values(['key' => 'cron_check_token', 'value' => bin2hex(random_bytes(32)), 'autoload' => 0])
-            ->execute();
+        $databaseConfig = new \Ilch\Config\Database($this->db());
+        $databaseConfig->set('cron_check_token', bin2hex(random_bytes(32)));
     }
 
     public function getUpdate(string $installedVersion): string

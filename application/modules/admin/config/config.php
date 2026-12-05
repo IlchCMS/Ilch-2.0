@@ -66,8 +66,7 @@ class Config extends \Ilch\Config\Install
             ->set('page_title_order', '%%moduledata%% | %%title%%')
             ->set('page_title_moduledata_separator', ' | ')
             ->set('page_title_moduledata_order', '0')
-            ->set('showbreadcrumb', '1')
-            ->set('cron_check_token', bin2hex(random_bytes(32)));
+            ->set('showbreadcrumb', '1');
 
         $this->createScheduledTasks();
     }
