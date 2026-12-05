@@ -248,12 +248,11 @@ function url_get_contents(string $url, bool $write_cache = true, bool $ignoreCac
 
     // settings
     $cachetime = $cache_time; //Default 6 hours
-    $where = 'cache';
-    if (!is_dir($where)) {
-        mkdir($where);
-    }
-
     $file = getUpdateServerCacheFile($url);
+    $cacheDir = dirname($file);
+    if (!is_dir($cacheDir)) {
+        mkdir($cacheDir);
+    }
 
     // check the file.
     $mtime = 0;
