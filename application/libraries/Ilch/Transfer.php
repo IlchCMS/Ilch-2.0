@@ -566,7 +566,6 @@ class Transfer
             $zip->close();
             unlink($this->zipFile);
             unlink($this->zipSigFile);
-            $this->curlClose();
         }
     }
 
@@ -636,24 +635,6 @@ class Transfer
             $zip->close();
             unlink($this->zipFile);
             unlink($this->zipSigFile);
-            $this->curlClose();
         }
-    }
-
-    /**
-     * Close a cURL session.
-     *
-     * @return void
-     */
-    private function curlClose()
-    {
-        if (is_resource($this->transferUrl)) {
-            unset($this->transferUrl);
-        }
-    }
-
-    public function __destruct()
-    {
-        $this->curlClose();
     }
 }
