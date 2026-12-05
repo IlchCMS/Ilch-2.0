@@ -72,6 +72,12 @@ class Settings extends \Ilch\Controller\Admin
                 'active' => false,
                 'icon' => 'fa-regular fa-newspaper',
                 'url' => $this->getLayout()->getUrl(['controller' => 'settings', 'action' => 'mail'])
+            ],
+            [
+                'name' => 'cronCheckTitle',
+                'active' => false,
+                'icon' => 'fa-solid fa-clock',
+                'url' => $this->getLayout()->getUrl(['module' => 'cron', 'controller' => 'settings', 'action' => 'index'])
             ]
         ];
 
@@ -338,19 +344,14 @@ HTACCESS;
         $update = new IlchTransfer();
         $update->setTransferUrl($this->getConfig()->get('updateserver') . 'updates.json');
         $update->setVersionNow($version);
-        $update->setCurlOpt(CURLOPT_SSL_VERIFYPEER, true);
-        $update->setCurlOpt(CURLOPT_SSL_VERIFYHOST, 2);
-        $update->setCurlOpt(CURLOPT_CAINFO, ROOT_PATH . '/certificate/cacert.pem');
-        $update->setCurlOpt(CURLOPT_RETURNTRANSFER, 1);
-        $update->setCurlOpt(CURLOPT_FAILONERROR, true);
-        $update->setCurlOpt(CURLOPT_CONNECTTIMEOUT, 10);
-        $update->setCurlOpt(CURLOPT_TIMEOUT, 30);
         $update->setZipSavePath(ROOT_PATH . '/updates/');
 
-        $result = $update->getVersions();
+        // Deliberate action: the admin is here specifically to update, so the
+        // version list is fetched live instead of from the shared cache.
+        $result = $update->getVersions(true);
         if (!$result) {
             $this->getView()->set('curlErrorOccurred', true);
-            $this->addMessage(curl_error($update->getTransferUrl()), 'danger');
+            $this->addMessage('versionQueryFailed', 'danger');
         }
 
         $this->getView()->set('versions', $result);

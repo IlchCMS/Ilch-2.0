@@ -221,6 +221,17 @@ function is_in_array($needle, $haystack): bool
 }
 
 /**
+ * Returns the cache file path of a URL as used by url_get_contents().
+ *
+ * @param string $url
+ * @return string
+ */
+function getUpdateServerCacheFile(string $url): string
+{
+    return buildPath(ROOT_PATH, 'cache', md5($url) . '.cache');
+}
+
+/**
  * cUrl function, gets a url result
  *
  * @param string $url
@@ -237,13 +248,11 @@ function url_get_contents(string $url, bool $write_cache = true, bool $ignoreCac
 
     // settings
     $cachetime = $cache_time; //Default 6 hours
-    $where = 'cache';
-    if (!is_dir($where)) {
-        mkdir($where);
+    $file = getUpdateServerCacheFile($url);
+    $cacheDir = dirname($file);
+    if (!is_dir($cacheDir)) {
+        mkdir($cacheDir);
     }
-
-    $hash = md5($url);
-    $file = buildPath($where, $hash . '.cache');
 
     // check the file.
     $mtime = 0;

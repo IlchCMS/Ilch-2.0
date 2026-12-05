@@ -13,7 +13,7 @@
 
     $modulesOnUpdateServer = $this->get('modulesOnUpdateServer');
     $moduleUpdateCheck = $this->get('moduleUpdateCheck');
-    $cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver')) . '.cache';
+    $cacheFilename = getUpdateServerCacheFile($this->get('updateserver'));
     $cacheFileDate = null;
     if (file_exists($cacheFilename)) {
         $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));

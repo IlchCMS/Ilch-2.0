@@ -1496,6 +1496,7 @@ table tbody i.fa.fa-sort {
     opacity: 1;
 }
 
-#refreshNews {
+#refreshNews,
+#checkNow {
     cursor: pointer;
 }

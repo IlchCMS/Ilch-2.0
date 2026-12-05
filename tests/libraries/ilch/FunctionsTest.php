@@ -156,6 +156,21 @@ class FunctionsTest extends TestCase
     }
 
     /**
+     * Tests that url_get_contents writes its cache file to the path
+     * returned by getUpdateServerCacheFile.
+     *
+     * @return void
+     */
+    public function testUrlGetContentsCacheFileLocation()
+    {
+        $testFile = buildPath(sys_get_temp_dir(), 'ilch_test_url_cache_location.txt');
+        file_put_contents($testFile, "cache-location-test\n");
+
+        self::assertSame("cache-location-test\n", url_get_contents('file://' . $testFile));
+        self::assertFileExists(getUpdateServerCacheFile('file://' . $testFile));
+    }
+
+    /**
      * Tests the var_export_short_syntax function.
      *
      * @dataProvider dpForTestVarExportShortSyntax

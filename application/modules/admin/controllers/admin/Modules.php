@@ -10,6 +10,7 @@ namespace Modules\Admin\Controllers\Admin;
 use Modules\Admin\Mappers\Module as ModuleMapper;
 use Modules\Admin\Models\Module as ModuleModel;
 use Modules\Admin\Models\ModuleUpdateCheck;
+use Modules\Admin\Models\UpdateChecker;
 use Modules\Admin\Mappers\Box as BoxMapper;
 use Modules\Admin\Models\Box as BoxModel;
 use Modules\Admin\Mappers\Notifications as NotificationsMapper;
@@ -180,6 +181,31 @@ class Modules extends \Ilch\Controller\Admin
             ->set('coreVersion', $this->getConfig()->get('version'))
             ->set('moduleUpdateCheck', new ModuleUpdateCheck())
             ->set('gotokey', $this->getGotokey());
+    }
+
+    /**
+     * AJAX endpoint for the admin start page "Check now" button.
+     *
+     * Runs the cached, freshness-guarded update check and answers with a
+     * small JSON payload ({"update": "fresh|ok|failed", "ms": <int>}).
+     * The start page reloads afterwards to read the fresh cache files.
+     *
+     * @return void
+     */
+    public function checkAction()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $startedAt = microtime(true);
+
+        $checker = new UpdateChecker(
+            'cache',
+            (string) $this->getConfig()->get('updateserver')
+        );
+        $updateStatus = $checker->run((bool) $this->getRequest()->getParam('force'));
+
+        $this->getView()->set('update', $updateStatus)
+            ->set('ms', (int) round((microtime(true) - $startedAt) * 1000));
     }
 
     public function updateAction()
