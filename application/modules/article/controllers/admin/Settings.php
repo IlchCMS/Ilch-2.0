@@ -65,7 +65,8 @@ class Settings extends \Ilch\Controller\Admin
                 'boxKeywordsH2' => 'required|numeric|integer|min:1',
                 'boxKeywordsH3' => 'required|numeric|integer|min:1',
                 'boxKeywordsH4' => 'required|numeric|integer|min:1',
-                'boxKeywordsH5' => 'required|numeric|integer|min:1'
+                'boxKeywordsH5' => 'required|numeric|integer|min:1',
+                'feedLimit' => 'numeric|integer|min:1'
             ]);
 
             if ($validation->isValid()) {
@@ -77,6 +78,7 @@ class Settings extends \Ilch\Controller\Admin
                 $this->getConfig()->set('article_disableComments', $this->getRequest()->getPost('disableComments'));
                 $this->getConfig()->set('article_box_articleLimit', $this->getRequest()->getPost('boxArticleLimit'));
                 $this->getConfig()->set('article_box_archiveLimit', $this->getRequest()->getPost('boxArchiveLimit'));
+                $this->getConfig()->set('article_feedLimit', $this->getRequest()->getPost('feedLimit'));
 
                 $this->getConfig()->set('article_box_keywords', implode(',', [
                     $this->getRequest()->getPost('boxKeywordsH2'),
@@ -104,6 +106,7 @@ class Settings extends \Ilch\Controller\Admin
             ->set('disableComments', $this->getConfig()->get('article_disableComments'))
             ->set('boxArticleLimit', $this->getConfig()->get('article_box_articleLimit'))
             ->set('boxArchiveLimit', $this->getConfig()->get('article_box_archiveLimit'))
+            ->set('feedLimit', $this->getConfig()->get('article_feedLimit') ?: 20)
             ->set('boxKeywordsH2', $keywordsFontSizes[0])
             ->set('boxKeywordsH3', $keywordsFontSizes[1])
             ->set('boxKeywordsH4', $keywordsFontSizes[2])

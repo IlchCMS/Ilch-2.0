@@ -8,6 +8,7 @@
 namespace Modules\Article\Controllers;
 
 use Ilch\Comments;
+use Modules\Article\Libs\Feed;
 use Modules\Article\Mappers\Article as ArticleMapper;
 use Modules\Article\Models\Article as ArticleModel;
 use Modules\Article\Mappers\Category as CategoryMapper;
@@ -287,16 +288,70 @@ class Index extends \Ilch\Controller\Frontend
 
     public function rssAction()
     {
+        $this->sendFeed('rss');
+    }
+
+    public function atomAction()
+    {
+        $this->sendFeed('atom');
+    }
+
+    /**
+     * Sends the RSS/Atom feed of all articles that the requesting user may read.
+     *
+     * @param string $type 'rss' or 'atom'
+     * @since 2.1.45
+     */
+    private function sendFeed(string $type)
+    {
         $articleMapper = new ArticleMapper();
         $userMapper = new UserMapper();
 
+        $groupIds = $this->getFeedGroupIds($userMapper);
+        $limit = $this->getFeedLimit();
+        $newest = $articleMapper->getFeedNewestDate($this->locale, $groupIds);
+
+        $etag = $this->createFeedEtag($type, $newest, $groupIds, $limit);
+
+        if ($this->isFeedNotModified($etag)) {
+            header('ETag: ' . $etag);
+            header('Cache-Control: max-age=300');
+            http_response_code(304);
+            exit();
+        }
+
+        header('Content-Type: application/' . $type . '+xml; charset=utf-8');
+        header('ETag: ' . $etag);
+        header('Cache-Control: max-age=300');
+
+        $articles = $articleMapper->getFeedArticles($this->locale, $limit, $groupIds);
+
+        $feed = new Feed();
+        $context = $this->createFeedContext($type);
+
+        echo $type === 'rss' ? $feed->rss($articles, $context) : $feed->atom($articles, $context);
+
+        // Stop execution so the page layout is not rendered after the feed.
+        exit();
+    }
+
+    /**
+     * Gets the group IDs used to filter the feed articles.
+     *
+     * @param UserMapper $userMapper
+     * @return array|null null means that no access filtering is applied (admin)
+     * @since 2.1.45
+     */
+    private function getFeedGroupIds(UserMapper $userMapper): ?array
+    {
+        if ($this->getUser() && $this->getUser()->isAdmin()) {
+            return null;
+        }
+
         $user = null;
-        // FIXME: Only create RSS-Feed with guest rights to avoid leaking articles not supposed to be for everyone.
-        // This (unfinished) feature needs a complete rewrite to be ready.
-        // https://github.com/IlchCMS/Ilch-2.0/issues/448
-        // if ($this->getUser()) {
-        // $user = $userMapper->getUserById($this->getUser()->getId());
-        // }
+        if ($this->getUser()) {
+            $user = $userMapper->getUserById($this->getUser()->getId());
+        }
 
         $readAccess = [3];
         if ($user) {
@@ -305,9 +360,96 @@ class Index extends \Ilch\Controller\Frontend
             }
         }
 
-        $this->getView()->set('userMapper', $userMapper)
-            ->set('siteTitle', $this->getConfig()->get('page_title'))
-            ->set('articles', $articleMapper->getArticles($this->locale))
-            ->set('readAccess', $readAccess);
+        return $readAccess;
+    }
+
+    /**
+     * Gets the number of articles of the feed.
+     *
+     * @return int
+     * @since 2.1.45
+     */
+    private function getFeedLimit(): int
+    {
+        $limit = (int) $this->getConfig()->get('article_feedLimit');
+
+        return $limit < 1 ? 20 : $limit;
+    }
+
+    /**
+     * Creates the ETag of the feed.
+     *
+     * @param string $type 'rss' or 'atom'
+     * @param string|null $newest The newest creation date of the visible articles
+     * @param array|null $groupIds
+     * @param int $limit
+     * @param int|null $catId
+     * @return string
+     * @since 2.1.45
+     */
+    private function createFeedEtag(string $type, ?string $newest, ?array $groupIds, int $limit, ?int $catId = null): string
+    {
+        $parts = [
+            $type,
+            $this->locale,
+            (string) ($catId ?? ''),
+            (string) $newest,
+            $groupIds === null ? 'admin' : implode(',', $groupIds),
+            (string) $limit,
+        ];
+
+        return '"' . sha1(implode('|', $parts)) . '"';
+    }
+
+    /**
+     * Checks whether the client has an up-to-date copy of the feed.
+     *
+     * @param string $etag
+     * @return bool
+     * @since 2.1.45
+     */
+    private function isFeedNotModified(string $etag): bool
+    {
+        $ifNoneMatch = $_SERVER['HTTP_IF_NONE_MATCH'] ?? '';
+
+        if ($ifNoneMatch === '') {
+            return false;
+        }
+
+        if ($ifNoneMatch === '*') {
+            return true;
+        }
+
+        foreach (explode(',', $ifNoneMatch) as $tag) {
+            $tag = trim($tag);
+
+            if ($tag === $etag || $tag === 'W/' . $etag) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Creates the context for the feed.
+     *
+     * @param string $type 'rss' or 'atom'
+     * @return array
+     * @since 2.1.45
+     */
+    private function createFeedContext(string $type): array
+    {
+        return [
+            'siteTitle' => (string) $this->getConfig()->get('page_title'),
+            'siteDescription' => $this->getTranslator()->trans('rssDesc', $this->getConfig()->get('page_title')),
+            'locale' => $this->getTranslator()->getLocale(),
+            'channelUrl' => $this->getLayout()->getUrl(['controller' => 'index', 'action' => 'index']),
+            'feedUrl' => $this->getLayout()->getUrl(['action' => $type]),
+            // Permalinks are routed as <base>/index.php/<perma>, see the
+            // AfterDatabaseLoad plugin of this module.
+            'permaUrlPrefix' => $this->getLayout()->getBaseUrl() . 'index.php/',
+            'articleUrlPrefix' => $this->getLayout()->getUrl(['controller' => 'index', 'action' => 'show', 'id' => '']) . '/',
+        ];
     }
 }
