@@ -236,7 +236,7 @@ function rec(ForumItem $item, View $obj, ?int $i)
                 <ul class="statistics">
                     <li><i class="fa-regular fa-file legendIcon legend-icon-unread"></i> <?=$this->getTrans('legendNewPost') ?></li>
                     <li><i class="fa-regular fa-file legendIcon"></i> <?=$this->getTrans('legendReadPost') ?></li>
-                    <li><i class="fa-regular fa-file legendIcon legend-icon-locked"></i><i class="fa-solid fa-lock legend-lock"></i> <?=$this->getTrans('legendThreadLocked') ?></li>
+                    <li><i class="fa-regular fa-file legendIcon legend-icon-locked"></i> <?=$this->getTrans('legendThreadLocked') ?></li>
                 </ul>
             </div>
         </div>

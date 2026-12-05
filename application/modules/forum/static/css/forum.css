@@ -65,7 +65,7 @@ legend .forum.fa {
     font-weight: 400;
     font-size: 28px;
     line-height: 1;
-    content: "\f15c"; /* fa-file (regular) */
+    content: "\f15b"; /* fa-file (regular) */
     position: absolute;
     left: 10px;
     top: 50%;
@@ -226,7 +226,7 @@ legend .forum.fa {
     font-weight: 400;
     font-size: 28px;
     line-height: 1;
-    content: "\f15c"; /* fa-file (regular) */
+    content: "\f15b"; /* fa-file (regular) */
     position: absolute;
     left: 10px;
     top: 50%;
@@ -444,17 +444,29 @@ legend .forum.fa {
 }
 #forum .statistic .content .legend ul li .legendIcon {
     font-size: 25px;
+    line-height: 1;
 }
 #forum .statistic .content .legend ul li .legend-icon-unread {
     color: var(--bs-success);
 }
 #forum .statistic .content .legend ul li .legend-icon-locked {
     color: var(--bs-danger);
+    position: relative;
 }
-#forum .statistic .content .legend ul li .legend-lock {
+/* Small lock badge in the lower right corner of the file, as in the topic list. */
+#forum .statistic .content .legend ul li .legend-icon-locked::after {
+    font-family: "Font Awesome 7 Free";
+    font-weight: 900;
     font-size: 12px;
+    line-height: 1;
+    content: "\f023"; /* fa-lock (solid) */
     color: #000000;
-    margin-left: -3px;
+    position: absolute;
+    /* Anchor the lock's lower-right corner to the file's lower-right corner
+       with the same offset as the topic list (5px right / 1px below on a
+       28px file, scaled by 25/28 for the 25px legend file). */
+    left: 14.2px;
+    top: 13.9px;
 }
 
 /** TODO: noch bearbeiten **/
