@@ -30,7 +30,7 @@ $checkInProgress = (bool) $this->get('checkInProgress');
 // old (the freshness window of the UpdateChecker).
 $needUpdateCheck = $lastCheck === null
     || $lastError !== null
-    || (time() - $lastCheck) > 3600;
+    || (time() - $lastCheck) > \Modules\Admin\Models\UpdateChecker::FRESH_WINDOW;
 ?>
 
 <h3><?=$this->getTrans('welcomeBack', $this->escape($name)) ?> !</h3>

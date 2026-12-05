@@ -237,7 +237,6 @@ return [
     'author' => 'Autor',
     'searchForUpdates' => 'Nach Updates suchen',
     'updateNow' => 'Jetzt aktualisieren',
-    'versionQueryFailedWith' => 'Die Versionsabfrage ist mit folgendem Fehler fehlgeschlagen: "%s". Sollte dieses Problem nicht nur temporär sein, wechseln Sie den Update-Server.',
     'system' => 'System',
     'upToDate' => 'aktuell',
     'notUpToDate' => 'nicht aktuell',

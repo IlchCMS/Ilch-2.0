@@ -14,7 +14,7 @@ use Modules\Admin\Models\UpdateChecker;
  * Token-protected cron endpoint.
  *
  * Expects the token as a plain path parameter:
- * index.php/cron/check/token/<token>
+ * index.php/cron/cron/check/token/<token>
  *
  * The token is the only gate (the endpoint must be callable by a bare
  * crontab entry, without session or login). A missing or wrong token

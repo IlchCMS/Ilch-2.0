@@ -237,7 +237,6 @@ return [
     'author' => 'Author',
     'searchForUpdates' => 'Search for updates',
     'updateNow' => 'Update now',
-    'versionQueryFailedWith' => 'The version query failed with the following error: "%s". If this problem is not temporary, try to change the update server.',
     'system' => 'System',
     'upToDate' => 'up to date',
     'notUpToDate' => 'not up to date',
