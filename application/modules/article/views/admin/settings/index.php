@@ -86,6 +86,21 @@
         </div>
     </div>
 
+    <h2><?=$this->getTrans('feedSettings') ?></h2>
+    <div class="row mb-3<?=$this->validation()->hasError('feedLimit') ? ' has-error' : '' ?>">
+        <label for="feedLimit" class="col-lg-2 col-form-label">
+            <?=$this->getTrans('feedLimit') ?>
+        </label>
+        <div class="col-lg-1">
+            <input type="number"
+                   class="form-control"
+                   id="feedLimit"
+                   name="feedLimit"
+                   min="1"
+                   value="<?=($this->get('feedLimit') != '') ? $this->escape($this->get('feedLimit')) : $this->originalInput('feedLimit') ?>" />
+        </div>
+    </div>
+
     <h2><?=$this->getTrans('boxSettings') ?></h2>
     <b><?=$this->getTrans('boxArticle') ?></b>
     <div class="row mb-3<?=$this->validation()->hasError('boxArticleLimit') ? ' has-error' : '' ?>">

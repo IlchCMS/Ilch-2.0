@@ -200,6 +200,146 @@ class ArticleTest extends DatabaseTestCase
     }
 
     /**
+     * Tests if getFeedArticles() returns all articles ordered by the newest first.
+     */
+    public function testGetFeedArticles()
+    {
+        $articles = $this->articleMapper->getFeedArticles();
+
+        self::assertCount(3, $articles);
+
+        self::assertEquals(3, $articles[0]->getId());
+        self::assertSame('2021-05-10 08:10:38', $articles[0]->getDateCreated());
+        self::assertEquals(2, $articles[1]->getId());
+        self::assertSame('2021-05-09 08:10:38', $articles[1]->getDateCreated());
+        self::assertEquals(1, $articles[2]->getId());
+        self::assertSame('2021-05-08 08:10:38', $articles[2]->getDateCreated());
+    }
+
+    /**
+     * Tests if getFeedArticles() returns the expected article fields.
+     */
+    public function testGetFeedArticlesFields()
+    {
+        $articles = $this->articleMapper->getFeedArticles();
+
+        self::assertSame('TestTitle3', $articles[0]->getTitle());
+        self::assertSame('TestTeaser3', $articles[0]->getTeaser());
+        self::assertSame('TestContent3', $articles[0]->getContent());
+        self::assertSame('testtitle3.html', $articles[0]->getPerma());
+        self::assertSame('1', $articles[0]->getReadAccess());
+        self::assertSame('admin', $articles[0]->getAuthorName());
+    }
+
+    /**
+     * Tests if getFeedArticles() limits the number of returned articles.
+     */
+    public function testGetFeedArticlesLimit()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 2);
+
+        self::assertCount(2, $articles);
+
+        self::assertEquals(3, $articles[0]->getId());
+        self::assertEquals(2, $articles[1]->getId());
+    }
+
+    /**
+     * Tests if getFeedArticles() only returns articles readable by the given group.
+     */
+    public function testGetFeedArticlesByAccess()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 20, [3]);
+
+        self::assertCount(1, $articles);
+
+        self::assertEquals(1, $articles[0]->getId());
+        self::assertSame('3', $articles[0]->getReadAccess());
+    }
+
+    /**
+     * Tests if getFeedArticles() only returns articles of the given category.
+     */
+    public function testGetFeedArticlesByCatId()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 20, null, 1);
+
+        self::assertCount(2, $articles);
+
+        self::assertEquals(3, $articles[0]->getId());
+        self::assertSame('1', $articles[0]->getCatId());
+        self::assertEquals(2, $articles[1]->getId());
+    }
+
+    /**
+     * Tests if getFeedArticles() filters by category and access at the same time.
+     */
+    public function testGetFeedArticlesByCatIdAndAccess()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 20, [2], 1);
+
+        self::assertCount(1, $articles);
+
+        self::assertEquals(2, $articles[0]->getId());
+    }
+
+    /**
+     * Tests if getFeedArticles() limits the number of articles per category.
+     */
+    public function testGetFeedArticlesByCatIdWithLimit()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 1, null, 1);
+
+        self::assertCount(1, $articles);
+
+        self::assertEquals(3, $articles[0]->getId());
+    }
+
+    /**
+     * Tests if getFeedArticles() returns no articles for a category without articles.
+     */
+    public function testGetFeedArticlesUnknownCatId()
+    {
+        $articles = $this->articleMapper->getFeedArticles('', 20, null, 99);
+
+        self::assertCount(0, $articles);
+    }
+
+    /**
+     * Tests if getFeedNewestDate() returns the newest date of all articles.
+     */
+    public function testGetFeedNewestDate()
+    {
+        self::assertSame('2021-05-10 08:10:38', $this->articleMapper->getFeedNewestDate());
+    }
+
+    /**
+     * Tests if getFeedNewestDate() respects the given access group.
+     */
+    public function testGetFeedNewestDateByAccess()
+    {
+        self::assertSame('2021-05-08 08:10:38', $this->articleMapper->getFeedNewestDate('', [3]));
+        self::assertSame('2021-05-09 08:10:38', $this->articleMapper->getFeedNewestDate('', [2]));
+    }
+
+    /**
+     * Tests if getFeedNewestDate() respects the given category.
+     */
+    public function testGetFeedNewestDateByCatId()
+    {
+        self::assertSame('2021-05-10 08:10:38', $this->articleMapper->getFeedNewestDate('', null, 1));
+        self::assertSame('2021-05-08 08:10:38', $this->articleMapper->getFeedNewestDate('', null, 2));
+    }
+
+    /**
+     * Tests if getFeedNewestDate() returns null for an empty feed.
+     */
+    public function testGetFeedNewestDateEmpty()
+    {
+        self::assertNull($this->articleMapper->getFeedNewestDate('', null, 99));
+    }
+
+    /**
      * Tests if getArticlesByAccess() returns only articles accessible by guest access.
      */
     public function testGetArticlesByAccessGuest()

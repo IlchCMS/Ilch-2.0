@@ -287,6 +287,84 @@ class Article extends \Ilch\Mapper
     }
 
     /**
+     * Get the newest articles for the RSS/Atom feed, respecting read access.
+     *
+     * @param string $locale
+     * @param int $limit
+     * @param array|null $groupIds User group IDs; null = no access filtering (admin)
+     * @param int|null $catId
+     * @return ArticleModel[]
+     * @since 2.2.23
+     */
+    public function getFeedArticles(string $locale = '', int $limit = 20, ?array $groupIds = null, ?int $catId = null): array
+    {
+        $where = ['pc.locale' => $this->db()->escape($locale)];
+
+        if ($catId !== null) {
+            // Exact match: LIKE '%1%' would also match cats 11, 21, 101.
+            $where['p.cat_id'] = $catId;
+        }
+
+        if ($groupIds !== null) {
+            $where['ra.group_id'] = $groupIds;
+        }
+
+        $articleArray = $this->db()->select()
+            ->fields(['p.id', 'p.cat_id', 'p.date_created', 'p.top', 'p.commentsDisabled'])
+            ->from(['p' => 'articles'])
+            ->join(['ra' => 'articles_access'], 'p.id = ra.article_id', 'LEFT', ['read_access' => 'GROUP_CONCAT(ra.group_id)'])
+            ->join(['pc' => 'articles_content'], 'p.id = pc.article_id', 'LEFT', ['pc.article_id', 'pc.author_id', 'pc.visits', 'pc.content', 'pc.description', 'pc.keywords', 'pc.keywords', 'pc.locale', 'pc.title', 'pc.teaser', 'pc.perma', 'pc.img', 'pc.img_source', 'pc.votes'])
+            ->join(['u' => 'users'], 'pc.author_id = u.id', 'LEFT', ['u.name'])
+            ->where($where)
+            ->group(['p.id'])
+            ->order(['p.date_created' => 'DESC', 'p.id' => 'DESC'])
+            ->limit($limit)
+            ->execute()
+            ->fetchRows();
+
+        $articles = [];
+        foreach ($articleArray as $articleRow) {
+            $articles[] = $this->loadFromArray($articleRow);
+        }
+
+        return $articles;
+    }
+
+    /**
+     * Get the newest creation date of the articles that belong to the feed.
+     *
+     * @param string $locale
+     * @param array|null $groupIds User group IDs; null = no access filtering (admin)
+     * @param int|null $catId
+     * @return string|null
+     * @since 2.2.23
+     */
+    public function getFeedNewestDate(string $locale = '', ?array $groupIds = null, ?int $catId = null): ?string
+    {
+        $where = ['pc.locale' => $this->db()->escape($locale)];
+
+        if ($catId !== null) {
+            // Exact match: LIKE '%1%' would also match cats 11, 21, 101.
+            $where['p.cat_id'] = $catId;
+        }
+
+        if ($groupIds !== null) {
+            $where['ra.group_id'] = $groupIds;
+        }
+
+        $newest = $this->db()->select()
+            ->fields(['newest' => 'MAX(p.date_created)'])
+            ->from(['p' => 'articles'])
+            ->join(['ra' => 'articles_access'], 'p.id = ra.article_id', 'LEFT', ['read_access' => 'GROUP_CONCAT(ra.group_id)'])
+            ->join(['pc' => 'articles_content'], 'p.id = pc.article_id', 'LEFT', ['pc.article_id'])
+            ->where($where)
+            ->execute()
+            ->fetchCell('newest');
+
+        return $newest === false || $newest === null ? null : (string) $newest;
+    }
+
+    /**
      * Get articles of the month of the given date
      *
      * @param \DateTime $date

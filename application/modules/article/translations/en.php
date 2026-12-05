@@ -67,6 +67,10 @@ return [
     'unknownKeyword' => 'Keyword does not exist',
     'clock' => 'o\'clock',
     'rssDesc' => 'All articles from %s',
+    'feedSettings' => 'RSS/Atom Feed',
+    'feedRss' => 'RSS feed',
+    'feedAtom' => 'Atom feed',
+    'feedLimit' => 'Number of articles per feed',
     'articleNotFound' => 'Article not found.',
     'emptyCommentText' => 'You have not entered any text for the comment.',
 ];
