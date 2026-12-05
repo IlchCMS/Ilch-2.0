@@ -79,7 +79,7 @@ class Index extends \Ilch\Controller\Admin
      */
     private function readUpdateCheckStatus(): array
     {
-        $data = $this->readCacheFile('update_check_status.json');
+        $data = $this->readCacheFile(buildPath(ROOT_PATH, 'cache', 'update_check_status.json'));
 
         if ($data === null) {
             return [];
@@ -104,7 +104,7 @@ class Index extends \Ilch\Controller\Admin
      */
     private function readCachedUpdateFile(string $url, bool $assoc = true): array|\stdClass|null
     {
-        $data = $this->readCacheFile(md5($url) . '.cache');
+        $data = $this->readCacheFile(getUpdateServerCacheFile($url));
 
         if ($data === null) {
             return null;
@@ -116,19 +116,18 @@ class Index extends \Ilch\Controller\Admin
     }
 
     /**
-     * Reads a file from the cache directory (relative to the CWD).
+     * Reads a file from the cache directory.
      *
-     * @param string $file File name inside the cache directory.
+     * @param string $file Absolute path of the file.
      * @return string|null
      */
     private function readCacheFile(string $file): ?string
     {
-        $path = 'cache/' . $file;
-        if (!is_file($path)) {
+        if (!is_file($file)) {
             return null;
         }
 
-        $data = @file_get_contents($path);
+        $data = @file_get_contents($file);
 
         return is_string($data) && $data !== '' ? $data : null;
     }

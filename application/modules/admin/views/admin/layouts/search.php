@@ -4,7 +4,7 @@
 
 $layoutsOnUpdateServer = $this->get('layoutsOnUpdateServer');
 $versionsOfLayouts = $this->get('versionsOfLayouts');
-$cacheFilename = ROOT_PATH . '/cache/' . md5($this->get('updateserver') . 'layouts.json') . '.cache';
+$cacheFilename = getUpdateServerCacheFile($this->get('updateserver') . 'layouts.json');
 $cacheFileDate = null;
 if (file_exists($cacheFilename)) {
     $cacheFileDate = new \Ilch\Date(date('Y-m-d H:i:s.', filemtime($cacheFilename)));

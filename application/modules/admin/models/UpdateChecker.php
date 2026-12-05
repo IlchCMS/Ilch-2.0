@@ -60,7 +60,7 @@ class UpdateChecker
      *
      * The default implementation uses the framework's url_get_contents()
      * helper, which also writes the shared cache file
-     * cache/md5(url).cache (and keeps the old cache on failure).
+     * (getUpdateServerCacheFile()) and keeps the old cache on failure.
      */
     private $fetcher;
 
