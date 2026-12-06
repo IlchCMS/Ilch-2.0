@@ -237,6 +237,86 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that ORDER BY is rendered after the WHERE clause.
+     */
+    public function testGenerateSqlForOrderBy()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->orderBy(['id' => 'ASC']);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' ORDER BY `id` ASC';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that LIMIT is rendered after the ORDER BY clause.
+     */
+    public function testGenerateSqlForLimit()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->where(['id' => 5])
+            ->limit(3);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' WHERE `id` = "5"'
+            . ' LIMIT 3';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that ORDER BY and LIMIT together keep the fixed rendering
+     * order: SET, WHERE, ORDER BY, LIMIT.
+     */
+    public function testGenerateSqlForOrderByAndLimit()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->where(['id' => 5])
+            ->orderBy(['id' => 'DESC'])
+            ->limit(3);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' WHERE `id` = "5"'
+            . ' ORDER BY `id` DESC'
+            . ' LIMIT 3';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a function in ORDER BY is not quoted.
+     */
+    public function testGenerateSqlForOrderByWithFunction()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->orderBy(['RAND()' => 'ASC']);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' ORDER BY RAND() ASC';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a negative limit is rejected.
+     */
+    public function testGenerateSqlForNegativeLimitThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('limit must not be negative');
+
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->limit(-1);
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */

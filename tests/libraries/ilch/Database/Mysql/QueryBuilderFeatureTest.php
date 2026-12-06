@@ -657,4 +657,42 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals('first', $name, 'The non-matching row must still be there.');
     }
+
+    // ---- bounded update ----
+
+    /**
+     * Tests that an UPDATE with ORDER BY and LIMIT updates only the
+     * limited rows of the table.
+     */
+    public function testUpdateWithLimitUpdatesOnlyLimitedRows()
+    {
+        // Bring both rows to a known base value.
+        $this->db->update('qb_feature_items')
+            ->values(['counter' => 100])
+            ->execute();
+
+        $affected = $this->db->update('qb_feature_items')
+            ->values(['counter' => new Expression('counter + 1')])
+            ->orderBy(['id' => 'ASC'])
+            ->limit(1)
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'The bounded update must touch exactly one row.');
+
+        $first = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('101', $first, 'The first row (ordered by id) must be the updated one.');
+
+        $second = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('100', $second, 'The second row must not be updated.');
+    }
 }

@@ -20,6 +20,16 @@ class Update extends QueryBuilder
     protected $joins = [];
 
     /**
+     * @var array|null
+     */
+    protected $order;
+
+    /**
+     * @var int|null
+     */
+    protected $limit;
+
+    /**
      * @param \Ilch\Database\Mysql $db
      * @param string|array|null $table table without prefix (as array with
      *        alias as key)
@@ -99,6 +109,33 @@ class Update extends QueryBuilder
     }
 
     /**
+     * Adds ORDER BY to the query.
+     *
+     * @param array $order [field => direction]
+     * @return Update
+     */
+    public function orderBy(array $order): Update
+    {
+        $this->order = $order;
+
+        return $this;
+    }
+
+    /**
+     * Adds LIMIT to the query.
+     *
+     * @param int $limit
+     * @return Update
+     * @throws \InvalidArgumentException if the limit is negative
+     */
+    public function limit(int $limit): Update
+    {
+        $this->limit = $this->validateLimitValue($limit, 'limit');
+
+        return $this;
+    }
+
+    /**
      * @todo remove after updating modules
      * @deprecated
      * @param array $values
@@ -165,6 +202,11 @@ class Update extends QueryBuilder
         $sql .= implode(',', $up);
 
         $sql .= $this->generateWhereSql();
+        $sql .= $this->generateOrderBySql();
+
+        if (isset($this->limit)) {
+            $sql .= ' LIMIT ' . $this->limit;
+        }
 
         return $sql;
     }
@@ -223,5 +265,46 @@ class Update extends QueryBuilder
         }
 
         return $sql;
+    }
+
+    /**
+     * @return string
+     * @throws \InvalidArgumentException
+     */
+    protected function generateOrderBySql(): string
+    {
+        $sql = '';
+        // add ORDER BY to sql
+        if (!empty($this->order)) {
+            $sql .= ' ORDER BY ';
+            $fields = [];
+            foreach ($this->order as $column => $direction) {
+                // function with ( )
+                if (str_contains($column, '(')) {
+                    $fields[] = $column . ' ' . $direction;
+                } else {
+                    $fields[] = $this->db->quote($column) . ' ' . $direction;
+                }
+            }
+            $sql .= implode(',', $fields);
+        }
+        return $sql;
+    }
+
+    /**
+     * Rejects negative limit values.
+     *
+     * @param int $value
+     * @param string $name
+     * @return int
+     * @throws \InvalidArgumentException
+     */
+    private function validateLimitValue(int $value, string $name): int
+    {
+        if ($value < 0) {
+            throw new \InvalidArgumentException($name . ' must not be negative');
+        }
+
+        return $value;
     }
 }
