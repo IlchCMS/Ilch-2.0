@@ -124,7 +124,7 @@ class Select extends QueryBuilder
         if ($replace || empty($this->fields)) {
             $this->fields = $fields;
         } else {
-            $this->fields = array_merge($this->fields . $fields);
+            $this->fields = array_merge($this->fields, $fields);
         }
 
         return $this;
@@ -165,16 +165,33 @@ class Select extends QueryBuilder
         if (\is_array($limit)) {
             $limitCount = \count($limit);
             if ($limitCount === 1) {
-                $this->limit = (int) $limit[0];
+                $this->limit = $this->validateLimitValue((int) $limit[0], 'limit');
             } elseif ($limitCount > 1) {
-                $this->offset = (int) $limit[0];
-                $this->limit = (int) $limit[1];
+                $this->offset = $this->validateLimitValue((int) $limit[0], 'offset');
+                $this->limit = $this->validateLimitValue((int) $limit[1], 'limit');
             }
         } else {
-            $this->limit = (int) $limit;
+            $this->limit = $this->validateLimitValue((int) $limit, 'limit');
         }
 
         return $this;
+    }
+
+    /**
+     * Rejects negative limit/offset values.
+     *
+     * @param int $value
+     * @param string $name
+     * @return int
+     * @throws \InvalidArgumentException
+     */
+    private function validateLimitValue(int $value, string $name): int
+    {
+        if ($value < 0) {
+            throw new \InvalidArgumentException($name . ' must not be negative');
+        }
+
+        return $value;
     }
 
     /**
@@ -496,7 +513,7 @@ class Select extends QueryBuilder
             foreach ($this->groupByFields as $key => $value) {
                 if (\is_int($key)) {
                     // Regular expression to detect a function call like AVG().
-                    if (preg_match('([a-zA-Z_]+\(.*\))', $value) === 1) {
+                    if (preg_match('/^[A-Za-z_]+\(.+\)$/', $value) === 1) {
                         $fields[] = $value;
                     } else {
                         $fields[] = $this->db->quote($value);

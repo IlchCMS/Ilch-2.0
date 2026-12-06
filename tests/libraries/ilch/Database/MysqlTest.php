@@ -107,6 +107,187 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertFalse($this->db->ifForeignKeyConstraintExists('[prefix]_menu_items', 'wrongConstraintName'), 'Returning false for a clearly wrong contraint name failed.');
     }
 
+    // ---- Table and column existence tests ----
+
+    /**
+     * Tests that ifTableExists reports existing and missing tables.
+     */
+    public function testIfTableExists()
+    {
+        self::assertTrue($this->db->ifTableExists('groups'), 'An existing table must be reported.');
+        self::assertTrue($this->db->ifTableExists('[prefix]_groups'), 'An existing table given with the [prefix]_ token must be reported.');
+        self::assertFalse($this->db->ifTableExists('no_such_table_xyz'), 'A missing table must not be reported.');
+    }
+
+    /**
+     * Tests that an underscore in the table name is not treated as a LIKE
+     * wildcard: a table whose name differs from the queried name only in the
+     * wildcard position must not be reported as existing, while the exact
+     * name still must be found (escaped wildcards must not break the match).
+     */
+    public function testIfTableExistsEscapesUnderscoreWildcards()
+    {
+        // "wcXexactXcheck" matches the unescaped LIKE pattern "wc_exact_check"
+        $this->db->query('CREATE TABLE wcXexactXcheck (id INT)');
+        $this->db->query('CREATE TABLE wc_exact_check (id INT)');
+
+        try {
+            self::assertTrue($this->db->ifTableExists('wc_exact_check'), 'The exact table name must be reported as existing.');
+
+            $this->db->drop('wc_exact_check', true);
+
+            self::assertFalse($this->db->ifTableExists('wc_exact_check'), 'A table matching only the unescaped LIKE pattern must not be reported.');
+        } finally {
+            $this->db->drop('wc_exact_check', true);
+            $this->db->drop('wcXexactXcheck', true);
+        }
+    }
+
+    /**
+     * Tests that ifColumnExists reports existing and missing columns.
+     */
+    public function testIfColumnExists()
+    {
+        self::assertTrue($this->db->ifColumnExists('groups', 'name'), 'An existing column must be reported.');
+        self::assertTrue($this->db->ifColumnExists('[prefix]_groups', 'id'), 'An existing column must be reported when the table is given with the [prefix]_ token.');
+        self::assertFalse($this->db->ifColumnExists('groups', 'no_such_column_xyz'), 'A missing column must not be reported.');
+        self::assertFalse($this->db->ifColumnExists('no_such_table_xyz', 'name'), 'A column in a missing table must not be reported.');
+    }
+
+    /**
+     * Tests that ifColumnExists only looks at the current database: a
+     * column that only exists in a table of the same name in another
+     * database must not be reported.
+     */
+    public function testIfColumnExistsIsLimitedToTheCurrentDatabase()
+    {
+        $this->db->query('DROP DATABASE IF EXISTS ilch2test_other_schema');
+        $this->db->query('CREATE DATABASE ilch2test_other_schema');
+
+        try {
+            $this->db->query('CREATE TABLE ilch2test_other_schema.groups (id INT, only_in_other_db VARCHAR(10))');
+
+            self::assertFalse($this->db->ifColumnExists('groups', 'only_in_other_db'), 'A column that only exists in another database must not be reported.');
+        } finally {
+            $this->db->query('DROP DATABASE IF EXISTS ilch2test_other_schema');
+        }
+    }
+
+    // ---- queryMulti tests ----
+
+    /**
+     * Tests that queryMulti returns true for a single successful statement.
+     */
+    public function testQueryMultiWithSingleSuccessfulStatement()
+    {
+        self::assertTrue($this->db->queryMulti('SELECT 1'));
+    }
+
+    /**
+     * Tests that queryMulti returns true for several successful statements,
+     * including a statement without a result set at the end of the batch.
+     */
+    public function testQueryMultiWithMultipleSuccessfulStatements()
+    {
+        self::assertTrue($this->db->queryMulti('SELECT 1; SELECT 2'));
+
+        // The raw SQL is spliced into the query unquoted by getSqlWithPrefix(),
+        // so the table name must not be a reserved word of any MySQL version
+        // ("groups" has been one since 8.0). "menu" is reserved in no version.
+        $title = 'QueryMultiTrailingInsert';
+
+        try {
+            self::assertTrue($this->db->queryMulti(
+                'SELECT 1; INSERT INTO [prefix]_menu (title) VALUES (\'' . $title . '\')'
+            ));
+            $inserted = $this->db
+                ->select('title')
+                ->from('menu')
+                ->where(['title' => $title])
+                ->execute()
+                ->fetchCell();
+            self::assertSame($title, $inserted, 'The trailing INSERT statement must have been executed.');
+        } finally {
+            $this->rollBackIfActive();
+            $this->db->delete('menu')->where(['title' => $title])->execute();
+        }
+    }
+
+    /**
+     * Tests that a failed statement in the middle of the batch fails the
+     * batch: with a non-exception mysqli report mode and the error handling
+     * in IGNORE_ERRORS mode queryMulti() must return false.
+     */
+    public function testQueryMultiReturnsFalseOnFailedStatement()
+    {
+        $previousErrorHandling = Mysql::$errorHandling;
+        mysqli_report(MYSQLI_REPORT_OFF);
+
+        try {
+            Mysql::$errorHandling = Mysql::IGNORE_ERRORS;
+
+            self::assertFalse($this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz; SELECT 2'), 'A failed statement in the middle of the batch must fail the batch.');
+        } finally {
+            Mysql::$errorHandling = $previousErrorHandling;
+            // mysqli_report() has no getter and its setter returns a success
+            // flag, so restore the default report mode explicitly.
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        }
+    }
+
+    /**
+     * Tests that a failed statement in the batch throws an exception with
+     * the default (exception) error handling.
+     */
+    public function testQueryMultiThrowsOnFailedStatement()
+    {
+        // Explicitly use the default (exception) report mode so this test
+        // does not depend on the execution order of the other tests.
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+        self::expectException(\mysqli_sql_exception::class);
+        self::expectExceptionMessage("no_such_table_xyz' doesn't exist");
+
+        $this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz');
+    }
+
+    // ---- Prefix and connection tests ----
+
+    /**
+     * Tests that a prefix containing preg_replace() replacement
+     * metacharacters is inserted literally by getSqlWithPrefix().
+     */
+    public function testGetSqlWithPrefixInsertsPrefixLiterally()
+    {
+        $originalPrefix = $this->db->getPrefix();
+
+        try {
+            $this->db->setPrefix('a$1b');
+            self::assertSame('SELECT * FROM a$1bgroups', $this->db->getSqlWithPrefix('SELECT * FROM [prefix]_groups'), 'A $ sign in the prefix must not be interpreted as a backreference.');
+
+            $this->db->setPrefix('a\\b');
+            self::assertSame('SELECT * FROM a\bgroups', $this->db->getSqlWithPrefix('SELECT * FROM [prefix]_groups'), 'A backslash in the prefix must be inserted literally.');
+        } finally {
+            $this->db->setPrefix($originalPrefix);
+        }
+    }
+
+    /**
+     * Tests that a failed connection throws a RuntimeException containing
+     * the server error message.
+     */
+    public function testConnectFailureContainsServerMessage()
+    {
+        $db = new Mysql();
+
+        try {
+            $db->connect('127.0.0.1', 'root', 'root', 5999);
+            self::fail('Connecting to a closed port must throw a RuntimeException.');
+        } catch (\RuntimeException $e) {
+            self::assertStringStartsWith('Cannot connect to database: ', $e->getMessage());
+        }
+    }
+
     // ---- HAVING tests ----
 
     /**

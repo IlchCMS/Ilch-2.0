@@ -119,12 +119,22 @@ class Mysql
      */
     public function connect(string $host, string $name, string $password, $port = null)
     {
-        $this->conn = @new \mysqli($host, $name, $password, null, $port);
-        if (mysqli_connect_error() !== null) {
-            throw new \RuntimeException('Cannot connect to database.');
+        try {
+            $this->conn = @new \mysqli($host, $name, $password, null, $port);
+        } catch (\mysqli_sql_exception $e) {
+            // PHP 8 mysqli throws an exception on connection failure in the
+            // default report mode; convert it to the documented exception
+            // type with a descriptive message.
+            throw new \RuntimeException('Cannot connect to database: ' . $e->getMessage(), $e->getCode(), $e);
         }
 
-        $this->conn->set_charset('utf8mb4');
+        if ($this->conn->connect_error !== null) {
+            throw new \RuntimeException('Cannot connect to database: ' . $this->conn->connect_error);
+        }
+
+        if (!$this->conn->set_charset('utf8mb4')) {
+            throw new \RuntimeException('Cannot set database charset to "utf8mb4": ' . $this->conn->error);
+        }
 
         $mode = "SET SESSION sql_mode = (
             SELECT REPLACE(
@@ -310,21 +320,26 @@ class Mysql
      */
     public function getSqlWithPrefix(string $sql): string
     {
+        // Escape the preg_replace replacement metacharacters so a prefix
+        // containing e.g. "$" or "\" is inserted literally and not
+        // interpreted as a backreference
+        $prefix = \str_replace(['\\', '$'], ['\\\\', '\\$'], $this->prefix);
+
         if (\preg_match('/^UPDATE `?\[prefix\]_\S+`?\s+SET/is', $sql)) {
             $sql = \preg_replace(
                 '/^UPDATE `?\[prefix\]_(\S+?)`?([\s\.,]|$)/i',
-                'UPDATE `' . $this->prefix . "\\1`\\2",
+                'UPDATE `' . $prefix . "\\1`\\2",
                 $sql
             );
         } elseif (\preg_match('/^INSERT INTO `?\[prefix\]_\S+`?\s+[a-z0-9\s,\)\(]*?VALUES/is', $sql)) {
             $sql = \preg_replace(
                 '/^INSERT INTO `?\[prefix\]_(\S+?)`?([\s\.,]|$)/i',
-                'INSERT INTO `' . $this->prefix . "\\1`\\2",
+                'INSERT INTO `' . $prefix . "\\1`\\2",
                 $sql
             );
         } else {
             while (\preg_match('/\[prefix\]_(\S+?)([\s\.,]|$)/', $sql)) {
-                $sql = \preg_replace('/\[prefix\]_(\S+?)([\s\.,]|$)/', $this->prefix . "\\1\\2", $sql);
+                $sql = \preg_replace('/\[prefix\]_(\S+?)([\s\.,]|$)/', $prefix . "\\1\\2", $sql);
             }
         }
 
@@ -359,7 +374,10 @@ class Mysql
     public function ifTableExists(string $table): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        $sql = 'SHOW TABLES LIKE \'[prefix]_' . $table . '\'';
+        // Escape LIKE wildcards so that e.g. "menu_items" only matches that
+        // exact table name and not "menuXitems"
+        $pattern = \str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $table);
+        $sql = 'SHOW TABLES LIKE \'[prefix]_' . $this->escape($pattern) . '\'';
         $result = $this->query($sql);
 
         return \mysqli_num_rows($result) > 0;
@@ -376,7 +394,11 @@ class Mysql
     public function ifColumnExists(string $table, string $column): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        $sql = 'SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE COLUMN_NAME = \'' . $column . '\' AND TABLE_NAME = \'[prefix]_' . $table . '\'';
+        // Filter by TABLE_SCHEMA so a column in a table of another database
+        // with the same name does not cause a false positive
+        $sql = 'SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = \'' . $this->escape($this->getDatabaseName())
+            . '\' AND COLUMN_NAME = \'' . $this->escape($column)
+            . '\' AND TABLE_NAME = \'[prefix]_' . $this->escape($table) . '\'';
         $result = $this->query($sql);
 
         return \mysqli_num_rows($result) > 0;
@@ -394,7 +416,12 @@ class Mysql
     public function ifForeignKeyConstraintExists(string $table, string $constraintName): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        return $this->queryCell("SELECT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema='" . $this->getDatabaseName() . "' AND table_name='" . '[prefix]_' . $table . "' AND constraint_name='" . $constraintName . "');");
+        $sql = 'SELECT EXISTS (SELECT 1 FROM information_schema.table_constraints '
+            . 'WHERE table_schema = \'' . $this->escape($this->getDatabaseName()) . '\' '
+            . 'AND table_name = \'[prefix]_' . $this->escape($table) . '\' '
+            . 'AND constraint_name = \'' . $this->escape($constraintName) . '\');';
+
+        return $this->queryCell($sql);
     }
 
     /**
@@ -650,39 +677,51 @@ class Mysql
      * Executes multiple queries given in one string within a single request.
      *
      * @param  string $sql The string with the multiple queries.
-     * @return bool false if the first statement failed. Otherwise true.
-     * @throws Exception
+     * @return bool true if all statements succeeded. A failed statement
+     *             either throws an exception (default) or, when mysqli
+     *             runs in a non-exception report mode and the error
+     *             handling is set to IGNORE_ERRORS, makes this method
+     *             return false.
+     * @throws \Exception|\mysqli_sql_exception
      */
     public function queryMulti(string $sql): bool
     {
-        $result = false;
+        $success = true;
         $sql = $this->getSqlWithPrefix($sql);
         $subNo = 1;
         /*
          * Executing multiple queries.
          */
         if ($this->conn->multi_query($sql)) {
-            while ($this->conn->more_results()) {
+            do {
                 /*
-                 * If more results are available from the multi_query call we go
-                 * to the next result and free its memory usage.
+                 * Store the result of the current statement (false for
+                 * statements without a result set) and free its memory usage.
                  */
-                $this->conn->next_result();
-
                 $result = $this->conn->store_result();
                 $subNo++;
 
-                if ($result) {
+                if ($result !== false) {
                     $result->free();
                 } elseif ($this->conn->errno !== 0) {
+                    $success = false;
                     $this->handleError($sql, $subNo);
+                    break;
                 }
-            }
+
+                $hasMore = $this->conn->more_results();
+                if ($hasMore && !$this->conn->next_result()) {
+                    $success = false;
+                    $this->handleError($sql, $subNo);
+                    break;
+                }
+            } while ($hasMore);
         } else {
+            $success = false;
             $this->handleError($sql, $subNo);
         }
 
-        return $result;
+        return $success;
     }
 
     /**

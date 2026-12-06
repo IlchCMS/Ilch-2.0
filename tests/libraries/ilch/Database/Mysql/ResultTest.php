@@ -351,6 +351,20 @@ class ResultTest extends DatabaseTestCase
         self::assertSame('Guest', $result->fetchCell());
     }
 
+    /**
+     * Tests the forward-only fetch semantics documented on fetchCell():
+     * calling it twice reads two different rows, not the same row twice.
+     */
+    public function testFetchCellReadsSuccessiveRows()
+    {
+        $result = $this->db->select(['name'], 'groups')
+            ->limit(2)
+            ->execute();
+
+        self::assertSame('Admin', $result->fetchCell());
+        self::assertSame('Guest', $result->fetchCell());
+    }
+
     public function testGetMysqliResult()
     {
         $result = $this->db->select(['name'], 'groups')

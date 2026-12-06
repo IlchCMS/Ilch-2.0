@@ -42,7 +42,9 @@ abstract class QueryBuilder
     }
 
     /**
-     * Adds where to query builder.
+     * Sets the where clause of the query builder, replacing any previously
+     * set where clause. Use andWhere() or orWhere() to append conditions
+     * to an existing where clause instead.
      *
      * @param array|\Ilch\Database\Mysql\Expression\CompositePart $where
      * @param string $type [default: 'and'] 'and' or 'or'

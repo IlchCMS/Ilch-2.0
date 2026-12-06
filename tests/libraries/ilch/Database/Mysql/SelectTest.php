@@ -146,6 +146,28 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
+    public function testFieldsAreMergedWhenReplaceIsFalse()
+    {
+        $this->out->from('Test')
+            ->fields(['field1'])
+            ->fields(['field2'], false);
+
+        $expected = 'SELECT `field1`,`field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    public function testFieldsAreReplacedWhenReplaceIsTrue()
+    {
+        $this->out->from('Test')
+            ->fields(['field1'])
+            ->fields(['field2'], true);
+
+        $expected = 'SELECT `field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     /**
      * @dataProvider dpForWhere
      *
@@ -694,6 +716,35 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
+    public function testLimitRejectsNegativeLimit()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('limit must not be negative');
+
+        $this->out->from('Test')
+            ->limit(-1);
+    }
+
+    public function testLimitRejectsNegativeOffset()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('offset must not be negative');
+
+        $this->out->from('Test')
+            ->limit([-1, 10]);
+    }
+
+    public function testLimitAcceptsZeroLimit()
+    {
+        $this->out->from('Test')
+            ->limit(0);
+
+        $expected = 'SELECT * FROM `[prefix]_Test`'
+            . ' LIMIT 0';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     /**
      * @dataProvider dpForTestGenerateSqlWithGroup
      *
@@ -728,6 +779,14 @@ class SelectTest extends \PHPUnit\Framework\TestCase
             'one field with aggregate function in group by' => [
                 'groupByFields' => ['GROUP_CONCAT(field1)'],
                 'expectedSqlPart' => 'GROUP_CONCAT(field1)'
+            ],
+            'average function in group by' => [
+                'groupByFields' => ['AVG(id)'],
+                'expectedSqlPart' => 'AVG(id)'
+            ],
+            'column containing an opening parenthesis is quoted' => [
+                'groupByFields' => ['a(b'],
+                'expectedSqlPart' => '`a(b`'
             ],
             'multiple fields with table and aggregate function in group by' => [
                 'groupByFields' => ['GROUP_CONCAT(field1)', 'GROUP_CONCAT(table.field2)'],

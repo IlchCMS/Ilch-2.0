@@ -47,7 +47,13 @@ class Result
     }
 
     /**
-     * Fetches one field of the current result row
+     * Fetches one field of the next result row.
+     *
+     * mysqli fetches are forward-only: every call advances the internal
+     * row pointer, so calling fetchCell() twice reads two *different*
+     * rows, not the same row twice. To read several columns of the same
+     * row, use fetchRow(), fetchArray() or fetchAssoc() and index into
+     * the returned row instead.
      *
      * @param int|string|null $name name or number of field
      * @return string|false|null value of field; false if the field is not in the result, null if no more rows in the result
