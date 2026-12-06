@@ -695,4 +695,34 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals('100', $second, 'The second row must not be updated.');
     }
+
+    // ---- bounded delete ----
+
+    /**
+     * Tests that a single-table DELETE with LIMIT deletes only the
+     * limited rows of the table.
+     */
+    public function testDeleteWithLimitDeletesOnlyLimitedRows()
+    {
+        // The copy table is empty before the test; add three rows so a
+        // bounded delete leaves exactly one row behind.
+        foreach (['first', 'second', 'third'] as $name) {
+            $this->db->insert('qb_feature_items_copy')
+                ->values(['name' => $name, 'counter' => 1])
+                ->execute();
+        }
+
+        $affected = $this->db->delete('qb_feature_items_copy')
+            ->limit(2)
+            ->execute();
+
+        self::assertEquals(2, (int) $affected, 'The bounded delete must touch exactly two rows.');
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('1', $count, 'Exactly one row must remain after the bounded delete.');
+    }
 }

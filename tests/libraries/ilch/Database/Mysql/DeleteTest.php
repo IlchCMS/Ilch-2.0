@@ -166,6 +166,64 @@ class DeleteTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that LIMIT is rendered after the WHERE clause.
+     */
+    public function testGenerateSqlForLimit()
+    {
+        $this->out->from('Test')
+            ->where(['id' => 5])
+            ->limit(3);
+
+        $expected = 'DELETE FROM `[prefix]_Test`'
+            . ' WHERE `id` = "5"'
+            . ' LIMIT 3';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a negative limit is rejected.
+     */
+    public function testGenerateSqlForNegativeLimitThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('limit must not be negative');
+
+        $this->out->from('Test')->limit(-1);
+    }
+
+    /**
+     * Tests that LIMIT is rejected for multi-table deletes (with joins),
+     * because MySQL does not support LIMIT there.
+     */
+    public function testGenerateSqlForLimitWithJoinThrows()
+    {
+        $this->out->from('Test')
+            ->join('Table2', 'Test.id = Table2.id');
+
+        $this->expectException('RuntimeException');
+        $this->expectExceptionMessage('LIMIT is not supported for multi-table deletes');
+
+        $this->out->limit(3);
+    }
+
+    /**
+     * Tests that LIMIT is also rejected when a join is added after the
+     * limit.
+     */
+    public function testGenerateSqlForJoinAfterLimitThrows()
+    {
+        $this->out->from('Test')
+            ->limit(3);
+
+        $this->expectException('RuntimeException');
+        $this->expectExceptionMessage('LIMIT is not supported for multi-table deletes');
+
+        $this->out->join('Table2', 'Test.id = Table2.id');
+        $this->out->generateSql();
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in DELETE statements.
      */

@@ -17,6 +17,11 @@ class Delete extends QueryBuilder
     protected $joins = [];
 
     /**
+     * @var int|null
+     */
+    protected $limit;
+
+    /**
      * @param \Ilch\Database\Mysql $db
      * @param string|null $from table without prefix
      * @param array|null $where conditions @see QueryBuilder::where()
@@ -71,6 +76,28 @@ class Delete extends QueryBuilder
     }
 
     /**
+     * Adds LIMIT to the query.
+     *
+     * LIMIT is only supported for single-table deletes; MySQL does not
+     * accept ORDER BY/LIMIT in multi-table deletes (with joins).
+     *
+     * @param int $limit
+     * @return Delete
+     * @throws \InvalidArgumentException if the limit is negative
+     * @throws \RuntimeException if joins are set
+     */
+    public function limit(int $limit): Delete
+    {
+        if (!empty($this->joins)) {
+            throw new \RuntimeException('LIMIT is not supported for multi-table deletes');
+        }
+
+        $this->limit = $this->validateLimitValue($limit, 'limit');
+
+        return $this;
+    }
+
+    /**
      * Execute the query builder.
      *
      * @return int number of deleted rows
@@ -93,10 +120,18 @@ class Delete extends QueryBuilder
             throw new \RuntimeException('HAVING is only supported for SELECT queries');
         }
 
+        if (!empty($this->joins) && isset($this->limit)) {
+            throw new \RuntimeException('LIMIT is not supported for multi-table deletes');
+        }
+
         if (empty($this->joins)) {
             $sql = 'DELETE FROM ' . $this->db->quote('[prefix]_' . $this->table);
 
             $sql .= $this->generateWhereSql();
+
+            if (isset($this->limit)) {
+                $sql .= ' LIMIT ' . $this->limit;
+            }
 
             return $sql;
         }
@@ -173,5 +208,22 @@ class Delete extends QueryBuilder
         }
 
         return $sql;
+    }
+
+    /**
+     * Rejects negative limit values.
+     *
+     * @param int $value
+     * @param string $name
+     * @return int
+     * @throws \InvalidArgumentException
+     */
+    private function validateLimitValue(int $value, string $name): int
+    {
+        if ($value < 0) {
+            throw new \InvalidArgumentException($name . ' must not be negative');
+        }
+
+        return $value;
     }
 }
