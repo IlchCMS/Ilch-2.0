@@ -119,12 +119,22 @@ class Mysql
      */
     public function connect(string $host, string $name, string $password, $port = null)
     {
-        $this->conn = @new \mysqli($host, $name, $password, null, $port);
-        if (mysqli_connect_error() !== null) {
-            throw new \RuntimeException('Cannot connect to database.');
+        try {
+            $this->conn = @new \mysqli($host, $name, $password, null, $port);
+        } catch (\mysqli_sql_exception $e) {
+            // PHP 8 mysqli throws an exception on connection failure in the
+            // default report mode; convert it to the documented exception
+            // type with a descriptive message.
+            throw new \RuntimeException('Cannot connect to database: ' . $e->getMessage(), $e->getCode(), $e);
         }
 
-        $this->conn->set_charset('utf8mb4');
+        if ($this->conn->connect_error !== null) {
+            throw new \RuntimeException('Cannot connect to database: ' . $this->conn->connect_error);
+        }
+
+        if (!$this->conn->set_charset('utf8mb4')) {
+            throw new \RuntimeException('Cannot set database charset to "utf8mb4": ' . $this->conn->error);
+        }
 
         $mode = "SET SESSION sql_mode = (
             SELECT REPLACE(

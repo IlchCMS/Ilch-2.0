@@ -240,6 +240,22 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
         $this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz');
     }
 
+    /**
+     * Tests that a failed connection throws a RuntimeException containing
+     * the server error message.
+     */
+    public function testConnectFailureContainsServerMessage()
+    {
+        $db = new Mysql();
+
+        try {
+            $db->connect('127.0.0.1', 'root', 'root', 5999);
+            self::fail('Connecting to a closed port must throw a RuntimeException.');
+        } catch (\RuntimeException $e) {
+            self::assertStringStartsWith('Cannot connect to database: ', $e->getMessage());
+        }
+    }
+
     // ---- HAVING tests ----
 
     /**
