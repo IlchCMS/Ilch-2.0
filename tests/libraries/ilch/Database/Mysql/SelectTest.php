@@ -716,6 +716,35 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
+    public function testLimitRejectsNegativeLimit()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('limit must not be negative');
+
+        $this->out->from('Test')
+            ->limit(-1);
+    }
+
+    public function testLimitRejectsNegativeOffset()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('offset must not be negative');
+
+        $this->out->from('Test')
+            ->limit([-1, 10]);
+    }
+
+    public function testLimitAcceptsZeroLimit()
+    {
+        $this->out->from('Test')
+            ->limit(0);
+
+        $expected = 'SELECT * FROM `[prefix]_Test`'
+            . ' LIMIT 0';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     /**
      * @dataProvider dpForTestGenerateSqlWithGroup
      *
