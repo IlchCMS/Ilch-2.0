@@ -191,14 +191,25 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
     {
         self::assertTrue($this->db->queryMulti('SELECT 1; SELECT 2'));
 
-        $name = 'QueryMultiTrailingInsert';
+        // The raw SQL is spliced into the query unquoted by getSqlWithPrefix(),
+        // so the table name must not be a reserved word of any MySQL version
+        // ("groups" has been one since 8.0). "menu" is reserved in no version.
+        $title = 'QueryMultiTrailingInsert';
 
         try {
-            self::assertTrue($this->db->queryMulti('SELECT 1; INSERT INTO [prefix]_groups (name) VALUES (\'' . $name . '\')'));
-            self::assertSame($name, $this->getGroupByName($name), 'The trailing INSERT statement must have been executed.');
+            self::assertTrue($this->db->queryMulti(
+                'SELECT 1; INSERT INTO [prefix]_menu (title) VALUES (\'' . $title . '\')'
+            ));
+            $inserted = $this->db
+                ->select('title')
+                ->from('menu')
+                ->where(['title' => $title])
+                ->execute()
+                ->fetchCell();
+            self::assertSame($title, $inserted, 'The trailing INSERT statement must have been executed.');
         } finally {
             $this->rollBackIfActive();
-            $this->deleteGroupByName($name);
+            $this->db->delete('menu')->where(['title' => $title])->execute();
         }
     }
 

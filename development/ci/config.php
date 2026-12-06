@@ -4,8 +4,8 @@
 $config = [
     "dbEngine"   => "Mysql",
     "dbHost"     => "$HOST:$PORT",
-    "dbUser"     => "ilch2_test_user",
-    "dbPassword" => "ilch2_test_password",
+    "dbUser"     => "root",
+    "dbPassword" => "ilch2_test_root",
     "dbName"     => "ilch2_test",
     "dbPrefix"   => "",
 ];
