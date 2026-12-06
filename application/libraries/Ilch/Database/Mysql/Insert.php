@@ -17,6 +17,12 @@ class Insert extends QueryBuilder
     protected $columns;
     /** @var bool */
     private $multipleRows;
+    /** @var array|null */
+    protected $onDuplicateKeyUpdate;
+    /** @var bool */
+    private $ignore = false;
+    /** @var bool */
+    private $replace = false;
 
     /**
      * @param \Ilch\Database\Mysql $db
@@ -73,6 +79,66 @@ class Insert extends QueryBuilder
     }
 
     /**
+     * Turns the insert into an upsert by appending an
+     * "ON DUPLICATE KEY UPDATE" clause after the VALUES clause.
+     *
+     * When a row collides with a unique key, the given values are
+     * applied to the existing row instead of raising an error.
+     *
+     * @param array $updateValues values as [name => value]; each value may
+     *                            be a scalar or a
+     *                            \Ilch\Database\Mysql\Expression\Expression
+     *                            object that is used as raw SQL (e.g.
+     *                            "VALUES(name)" or "counter + 1").
+     *                            A plain null value is skipped, so the
+     *                            existing value is kept; to explicitly set
+     *                            NULL use
+     *                            new \Ilch\Database\Mysql\Expression\Expression('NULL')
+     * @return Insert
+     * @throws \InvalidArgumentException if the insert is configured to
+     *         REPLACE, which does not support the clause
+     */
+    public function onDuplicateKeyUpdate(array $updateValues)
+    {
+        if ($this->replace) {
+            throw new \InvalidArgumentException('REPLACE does not support ON DUPLICATE KEY UPDATE');
+        }
+
+        $this->onDuplicateKeyUpdate = $updateValues;
+        return $this;
+    }
+
+    /**
+     * Generates an "INSERT IGNORE" statement: rows that violate a unique
+     * key are skipped instead of raising an error.
+     *
+     * @return Insert
+     */
+    public function ignore()
+    {
+        $this->ignore = true;
+        return $this;
+    }
+
+    /**
+     * Generates a "REPLACE" statement: an existing row with a colliding
+     * unique key is deleted and the new row is inserted instead.
+     *
+     * @return Insert
+     * @throws \InvalidArgumentException if an "ON DUPLICATE KEY UPDATE"
+     *         clause was set before, which is not valid for REPLACE
+     */
+    public function replace()
+    {
+        if ($this->onDuplicateKeyUpdate !== null) {
+            throw new \InvalidArgumentException('REPLACE does not support ON DUPLICATE KEY UPDATE');
+        }
+
+        $this->replace = true;
+        return $this;
+    }
+
+    /**
      * Execute the query builder.
      *
      * @return int generated autoincrement primary key for single-row
@@ -80,6 +146,20 @@ class Insert extends QueryBuilder
      *             inserts. For multi-row inserts the autoincrement primary
      *             key of the first inserted row equals lastInsertId() if
      *             a caller needs it.
+     *
+     *             For a single-row upsert (ON DUPLICATE KEY UPDATE) the
+     *             return value is lastInsertId(): on the insert path (a
+     *             new row was created) that is the new autoincrement id;
+     *             on the update path (an existing row was updated) no new
+     *             autoincrement value is generated, so it still holds the
+     *             last value generated on this connection - it is not the
+     *             id of the updated row. Callers that need the id on both
+     *             paths can pass
+     *             ['id' => new Expression('LAST_INSERT_ID(id)')] in the
+     *             update values (documented MySQL idiom).
+     *
+     *             For multi-row upserts the affected row count includes
+     *             one row per inserted row and two rows per updated row.
      */
     public function execute()
     {
@@ -106,7 +186,14 @@ class Insert extends QueryBuilder
             throw new \RuntimeException('HAVING is only supported for SELECT queries');
         }
 
-        $sql = 'INSERT INTO ' . $this->db->quote('[prefix]_' . $this->table) . ' (';
+        $prefix = 'INSERT';
+        if ($this->ignore) {
+            $prefix .= ' IGNORE';
+        } elseif ($this->replace) {
+            $prefix = 'REPLACE';
+        }
+
+        $sql = $prefix . ' INTO ' . $this->db->quote('[prefix]_' . $this->table) . ' (';
         $sqlValues = [];
         $sqlFields = $sqlValues;
 
@@ -174,6 +261,24 @@ class Insert extends QueryBuilder
             $sql .= implode(',', $sqlValues);
         } else {
             $sql .= '(' . implode(',', $sqlValues) . ')';
+        }
+
+        if (!empty($this->onDuplicateKeyUpdate)) {
+            $updates = [];
+            foreach ($this->onDuplicateKeyUpdate as $fieldName => $value) {
+                // plain null keeps the current skip behaviour; use
+                // new Expression\Expression('NULL') to store an explicit NULL
+                if ($value === null) {
+                    continue;
+                }
+
+                $updates[] = $this->db->quote($fieldName) . ' = '
+                    . ($value instanceof Expression\Expression
+                        ? (string) $value
+                        : $this->db->escape($value, true));
+            }
+
+            $sql .= ' ON DUPLICATE KEY UPDATE ' . implode(',', $updates);
         }
 
         return $sql;

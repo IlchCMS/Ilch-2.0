@@ -125,4 +125,124 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertArrayHasKey('created', $row, 'The fixture row must still exist.');
         self::assertNull($row['created'], 'The explicit NULL must be stored by the update.');
     }
+
+    // ---- upsert / ignore / replace ----
+
+    /**
+     * Tests that an upsert inserts a new row on the insert path and
+     * returns its generated autoincrement id.
+     */
+    public function testUpsertInsertPath()
+    {
+        $id = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'upserted', 'counter' => 5])
+            ->onDuplicateKeyUpdate(['counter' => new Expression('counter + 1')])
+            ->execute();
+
+        self::assertGreaterThan(0, (int) $id, 'The insert path must generate a new autoincrement id.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['id' => $id])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('5', $counter, 'The inserted row must carry the given counter value.');
+    }
+
+    /**
+     * Tests that an upsert applies the update values on the update path
+     * and that the documented LAST_INSERT_ID(id) idiom yields the updated
+     * row's id, because the plain upsert return value is not the updated
+     * row's id.
+     */
+    public function testUpsertUpdatePath()
+    {
+        $id = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->onDuplicateKeyUpdate([
+                'counter' => new Expression('counter + 1'),
+                'id' => new Expression('LAST_INSERT_ID(id)'),
+            ])
+            ->execute();
+
+        self::assertEquals(1, (int) $id, 'The LAST_INSERT_ID(id) idiom must yield the updated row id.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('11', $counter, 'The update path must increment the counter of the existing row.');
+    }
+
+    /**
+     * Tests that INSERT IGNORE skips a row with a colliding unique key
+     * without raising an error and still inserts new rows.
+     */
+    public function testInsertIgnoreSkipsConflictingRows()
+    {
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->ignore()
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('10', $counter, 'The conflicting row must be skipped, not updated.');
+
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'insertedWithIgnore', 'counter' => 7])
+            ->ignore()
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'insertedWithIgnore'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('7', $counter, 'A new row must be inserted by INSERT IGNORE.');
+    }
+
+    /**
+     * Tests that REPLACE deletes the colliding row and inserts the new row
+     * instead, so the row gets a new autoincrement id.
+     */
+    public function testReplaceDeletesAndInsertsRow()
+    {
+        $oldId = $this->db->select('id')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        $newId = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->replace()
+            ->execute();
+
+        self::assertNotEquals((string) $oldId, (string) $newId, 'REPLACE must assign a new autoincrement id.');
+
+        $rows = $this->db->select('id')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'REPLACE must keep exactly one row for the unique name.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('99', $counter, 'The replaced row must carry the new counter value.');
+    }
 }
