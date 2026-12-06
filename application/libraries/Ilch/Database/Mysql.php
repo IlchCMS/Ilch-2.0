@@ -359,7 +359,10 @@ class Mysql
     public function ifTableExists(string $table): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        $sql = 'SHOW TABLES LIKE \'[prefix]_' . $table . '\'';
+        // Escape LIKE wildcards so that e.g. "menu_items" only matches that
+        // exact table name and not "menuXitems"
+        $pattern = \str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $table);
+        $sql = 'SHOW TABLES LIKE \'[prefix]_' . $this->escape($pattern) . '\'';
         $result = $this->query($sql);
 
         return \mysqli_num_rows($result) > 0;

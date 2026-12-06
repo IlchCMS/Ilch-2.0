@@ -110,6 +110,40 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
     // ---- Table and column existence tests ----
 
     /**
+     * Tests that ifTableExists reports existing and missing tables.
+     */
+    public function testIfTableExists()
+    {
+        self::assertTrue($this->db->ifTableExists('groups'), 'An existing table must be reported.');
+        self::assertTrue($this->db->ifTableExists('[prefix]_groups'), 'An existing table given with the [prefix]_ token must be reported.');
+        self::assertFalse($this->db->ifTableExists('no_such_table_xyz'), 'A missing table must not be reported.');
+    }
+
+    /**
+     * Tests that an underscore in the table name is not treated as a LIKE
+     * wildcard: a table whose name differs from the queried name only in the
+     * wildcard position must not be reported as existing, while the exact
+     * name still must be found (escaped wildcards must not break the match).
+     */
+    public function testIfTableExistsEscapesUnderscoreWildcards()
+    {
+        // "wcXexactXcheck" matches the unescaped LIKE pattern "wc_exact_check"
+        $this->db->query('CREATE TABLE wcXexactXcheck (id INT)');
+        $this->db->query('CREATE TABLE wc_exact_check (id INT)');
+
+        try {
+            self::assertTrue($this->db->ifTableExists('wc_exact_check'), 'The exact table name must be reported as existing.');
+
+            $this->db->drop('wc_exact_check', true);
+
+            self::assertFalse($this->db->ifTableExists('wc_exact_check'), 'A table matching only the unescaped LIKE pattern must not be reported.');
+        } finally {
+            $this->db->drop('wc_exact_check', true);
+            $this->db->drop('wcXexactXcheck', true);
+        }
+    }
+
+    /**
      * Tests that ifColumnExists reports existing and missing columns.
      */
     public function testIfColumnExists()
