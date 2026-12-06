@@ -8,6 +8,7 @@
 namespace Ilch\Search;
 
 use Ilch\Database\Mysql;
+use Ilch\Database\Mysql\Expression\Expression;
 use Ilch\Registry;
 use Ilch\Scheduler\Scheduler;
 use Modules\Admin\Mappers\Logs as LogsMapper;
@@ -104,14 +105,19 @@ class Queue
             if (!$queue->hasTables()) {
                 return;
             }
-            $queue->db->query(
-                'INSERT IGNORE INTO ' . self::TABLE . ' (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
-                . $queue->db->escape($module, true) . ', ' . (int)$op . ', '
-                . $queue->db->escape($docType, true) . ', ' . (int)($docId ?? 0) . ', '
-                . $queue->db->escape($locale, true) . ', '
-                . $queue->db->escape($scopeKey, true) . ', ' . (int)($scopeId ?? 0) . ', '
-                . 'NOW())'
-            );
+            $queue->db->insert('search_queue')
+                ->ignore()
+                ->values([
+                    'module'    => $module,
+                    'op'        => (int)$op,
+                    'doc_type'  => $docType,
+                    'doc_id'    => (int)($docId ?? 0),
+                    'locale'    => $locale,
+                    'scope_key' => $scopeKey,
+                    'scope_id'  => (int)($scopeId ?? 0),
+                    'created'   => new Expression('NOW()'),
+                ])
+                ->execute();
             $queue->flush(10, 250);
         } catch (\Throwable $e) {
             // Search must never break a writing module.
