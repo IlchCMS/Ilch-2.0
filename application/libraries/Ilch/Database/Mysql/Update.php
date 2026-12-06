@@ -36,7 +36,14 @@ class Update extends QueryBuilder
     }
 
     /**
-     * @param array $values
+     * Sets the values of the update query.
+     *
+     * @param array $values values as [name => value]; each value may be a
+     *                      scalar or a \Ilch\Database\Mysql\Expression\Expression
+     *                      object that is used as raw SQL (e.g. "counter + 1"
+     *                      or "NOW()"). A plain null value is skipped, so the
+     *                      existing value is kept; to explicitly set NULL use
+     *                      new \Ilch\Database\Mysql\Expression\Expression('NULL')
      * @return Update
      */
     public function values(array $values)
@@ -102,7 +109,10 @@ class Update extends QueryBuilder
                     continue;
                 }
 
-                $up[] = $this->db->quote($fieldName) . ' = ' . $this->db->escape($value, true);
+                $up[] = $this->db->quote($fieldName) . ' = '
+                    . ($value instanceof Expression\Expression
+                        ? (string) $value
+                        : $this->db->escape($value, true));
             }
         }
 
