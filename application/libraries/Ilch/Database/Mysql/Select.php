@@ -124,7 +124,7 @@ class Select extends QueryBuilder
         if ($replace || empty($this->fields)) {
             $this->fields = $fields;
         } else {
-            $this->fields = array_merge($this->fields . $fields);
+            $this->fields = array_merge($this->fields, $fields);
         }
 
         return $this;

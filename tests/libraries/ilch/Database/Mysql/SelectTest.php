@@ -146,6 +146,28 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
+    public function testFieldsAreMergedWhenReplaceIsFalse()
+    {
+        $this->out->from('Test')
+            ->fields(['field1'])
+            ->fields(['field2'], false);
+
+        $expected = 'SELECT `field1`,`field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    public function testFieldsAreReplacedWhenReplaceIsTrue()
+    {
+        $this->out->from('Test')
+            ->fields(['field1'])
+            ->fields(['field2'], true);
+
+        $expected = 'SELECT `field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     /**
      * @dataProvider dpForWhere
      *
