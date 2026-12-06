@@ -120,11 +120,15 @@ abstract class QueryBuilder
      *    $qb->comp('field >', 6);    // field > 6
      *    $qb->comp('field', [5, 6]); // field IN (5, 6)
      *    $qb->comp('field BETWEEN', [5, 10]); // field BETWEEN 5 AND 10
+     *    $qb->comp('id IN', $select);         // id IN (SELECT ...)
+     *    $qb->comp('price =', $select);       // price = (SELECT ...) - the
+     *                                          // subquery must return at most one row
      * ```
      *
      * @param string $fieldAndOperator field optionally followed by the operator
      *        ('BETWEEN'/'NOT BETWEEN' expect a value array of exactly two scalars)
-     * @param mixed $value
+     * @param mixed $value a scalar, an array of scalars, or a Select instance
+     *        (used as a subquery, rendered as `(SELECT ...)` on the right side)
      * @return Expression\Comparison
      * @throws \InvalidArgumentException for invalid operators or values
      */
@@ -392,7 +396,12 @@ abstract class QueryBuilder
                 $operator = '=';
             }
 
-            if (\is_array($value)) {
+            if ($value instanceof Select) {
+                if (!\in_array($operator, ['=', '<>', '!=', '>', '<', '>=', '<=', 'IN', 'NOT IN'])) {
+                    throw new \InvalidArgumentException('invalid operator for subquery comparison');
+                }
+                $right = '(' . $value->generateSql() . ')';
+            } elseif (\is_array($value)) {
                 if (\in_array($operator, ['BETWEEN', 'NOT BETWEEN'])) {
                     if (\count($value) !== 2 || !\is_scalar($value[0]) || !\is_scalar($value[1])) {
                         throw new \InvalidArgumentException('BETWEEN requires an array of exactly two scalar values');

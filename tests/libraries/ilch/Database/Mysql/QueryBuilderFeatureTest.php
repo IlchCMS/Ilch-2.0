@@ -759,4 +759,24 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertCount(1, $rows, 'Only the row outside the range must match.');
         self::assertEquals('second', $rows[0]['name'], 'The row outside the range must be returned.');
     }
+
+    /**
+     * Tests that an IN (SELECT ...) subquery condition works against real
+     * fixture data.
+     */
+    public function testInSubqueryOverFixtureData()
+    {
+        $sub = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first']);
+
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter IN' => $sub])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row with a matching counter must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row with the matching counter must be returned.');
+    }
 }

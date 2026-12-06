@@ -387,6 +387,75 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that a Select value is rendered as a parenthesized subquery
+     * for IN comparisons.
+     */
+    public function testCompForSubqueryIn()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $comparison = $this->out->comp('id IN', $sub);
+
+        self::assertEquals('`id` IN (SELECT `id` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that a Select value is rendered as a parenthesized subquery
+     * for NOT IN comparisons.
+     */
+    public function testCompForSubqueryNotIn()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $comparison = $this->out->comp('id NOT IN', $sub);
+
+        self::assertEquals('`id` NOT IN (SELECT `id` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that a Select value works as a scalar subquery for '='.
+     */
+    public function testCompForScalarSubquery()
+    {
+        $sub = new Select($this->db, ['price'], 'Source');
+
+        $comparison = $this->out->comp('price =', $sub);
+
+        self::assertEquals('`price` = (SELECT `price` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that a Select value works inside a plain where array.
+     */
+    public function testGenerateSqlForSubqueryInWhere()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->where(['id IN' => $sub]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' WHERE `id` IN (SELECT `id` FROM `[prefix]_Source`)';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that operators without a subquery counterpart are rejected
+     * for Select values.
+     */
+    public function testCompForSubqueryWithInvalidOperatorThrows()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('invalid operator for subquery comparison');
+
+        $this->out->comp('name LIKE', $sub);
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */
