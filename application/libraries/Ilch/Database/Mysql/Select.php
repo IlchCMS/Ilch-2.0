@@ -56,6 +56,11 @@ class Select extends QueryBuilder
     protected $forShare = false;
 
     /**
+     * @var array<array{0: Select, 1: bool}>
+     */
+    protected $unions = [];
+
+    /**
      * Create Select Statement Query Builder
      *
      * @param DB $db
@@ -358,6 +363,29 @@ class Select extends QueryBuilder
     }
 
     /**
+     * Adds another select as a UNION operand to this select.
+     *
+     * The receiving select is the first operand. Every operand renders its
+     * full generated SQL (including its own ORDER BY / LIMIT and lock clause)
+     * wrapped in parentheses, so a locking clause always lands inside its
+     * operand's parentheses (per-operand locking). The receiving select's
+     * own ORDER BY / LIMIT / page / offset are applied after the last
+     * operand.
+     *
+     * The number of columns must match across all operands; this cannot be
+     * checked statically and is enforced by the database at runtime.
+     *
+     * @param Select $other the union operand to append
+     * @param bool $all [default: false] use UNION ALL instead of UNION
+     * @return Select
+     */
+    public function union(Select $other, bool $all = false): Select
+    {
+        $this->unions[] = [$other, $all];
+        return $this;
+    }
+
+    /**
      * Execute the generated query
      *
      * @return Result
@@ -419,6 +447,18 @@ class Select extends QueryBuilder
             throw new \RuntimeException('table must be set');
         }
 
+        if (!empty($this->unions)) {
+            $unionSql = '(' . $this->generateSqlFoundRowsForOperand($this) . ')';
+
+            foreach ($this->unions as $union) {
+                $unionSql .= $union[1] ? ' UNION ALL (' : ' UNION (';
+                $unionSql .= $this->generateSqlFoundRowsForOperand($union[0]);
+                $unionSql .= ')';
+            }
+
+            return 'SELECT COUNT(*) FROM (' . $unionSql . ') AS countOfRows';
+        }
+
         $fields = $this->fields;
 
         $sql = 'SELECT COUNT(*) FROM ' . $this->getTableSql($this->table);
@@ -442,6 +482,42 @@ class Select extends QueryBuilder
     }
 
     /**
+     * Generate the found-rows SQL of a single union operand.
+     *
+     * No locking clause is included (as in generateSqlFoundRows()). A
+     * grouped operand renders one row per group (COUNT(*) per group), so
+     * that the outer COUNT counts the groups, the same way the plain
+     * group-by found-rows handling does.
+     *
+     * @param Select $select
+     * @return string
+     */
+    private function generateSqlFoundRowsForOperand(Select $select): string
+    {
+        $fields = $select->fields;
+
+        // generate sql for joins
+        $sqlAndFields = $select->generateSqlForJoins($fields);
+        $joinsSql = ($sqlAndFields !== []) ? $sqlAndFields['joinSql'] : [];
+        $fields = ($sqlAndFields !== []) ? $sqlAndFields['fields'] : [];
+
+        if (empty($select->groupByFields)) {
+            $fieldSql = $select->getFieldsSql($fields);
+        } else {
+            $fieldSql = 'COUNT(*)';
+        }
+
+        $sql = 'SELECT ' . $fieldSql . ' FROM ' . $select->getTableSql($select->table);
+
+        $sql .= implode('', $joinsSql);
+        $sql .= $select->generateWhereSql();
+        $sql .= $select->generateGroupBySql();
+        $sql .= $select->generateHavingSql();
+
+        return $sql;
+    }
+
+    /**
      * Generate the SQL executed by execute()
      *
      * @return string
@@ -454,6 +530,42 @@ class Select extends QueryBuilder
             throw new \RuntimeException('table must be set');
         }
 
+        if (empty($this->unions)) {
+            return $this->generateSqlForQuery();
+        }
+
+        // The receiving select is the first operand: its own ORDER BY /
+        // LIMIT / page / offset are applied after the last operand, so it
+        // is rendered without them. Each operand is wrapped in parentheses
+        // and its lock clause stays inside its own parentheses
+        // (per-operand locking; a trailing lock on a UNION is invalid
+        // across the supported versions).
+        $sql = '((' . $this->generateSqlForQuery(false, true) . '))';
+
+        foreach ($this->unions as $union) {
+            $sql .= $union[1] ? ' UNION ALL ((' : ' UNION ((';
+            $sql .= $union[0]->generateSql();
+            $sql .= '))';
+        }
+
+        $sql .= $this->generateSqlForOrderLimit();
+
+        return $sql;
+    }
+
+    /**
+     * Generate the SQL of a single select (the first operand of a union or
+     * a plain query).
+     *
+     * @param bool $withOrderLimit [default: true] whether the ORDER BY and
+     *        LIMIT parts are included
+     * @param bool $withLock [default: true] whether the locking clause is
+     *        included
+     * @return string
+     * @throws \InvalidArgumentException if invalid parts were configured
+     */
+    private function generateSqlForQuery(bool $withOrderLimit = true, bool $withLock = true): string
+    {
         $fields = $this->fields;
 
         $sql = 'SELECT ';
@@ -473,7 +585,28 @@ class Select extends QueryBuilder
         $sql .= $this->generateGroupBySql();
         $sql .= $this->generateHavingSql();
 
-        $sql .= $this->generateOrderBySql();
+        if ($withOrderLimit) {
+            $sql .= $this->generateSqlForOrderLimit();
+        }
+
+        // add locking clause to sql (must come last, after LIMIT)
+        if ($withLock && $this->forUpdate) {
+            $sql .= ' FOR UPDATE';
+        } elseif ($withLock && $this->forShare) {
+            $sql .= ' LOCK IN SHARE MODE';
+        }
+
+        return $sql;
+    }
+
+    /**
+     * Generate the ORDER BY and LIMIT parts.
+     *
+     * @return string
+     */
+    private function generateSqlForOrderLimit(): string
+    {
+        $sql = $this->generateOrderBySql();
 
         // add LIMIT to sql
         if (isset($this->offset) && !isset($this->limit)) {
@@ -491,13 +624,6 @@ class Select extends QueryBuilder
                 array_unshift($limitParts, max($this->page - 1, 0) * $limit);
             }
             $sql .= ' LIMIT ' . implode(', ', $limitParts);
-        }
-
-        // add locking clause to sql (must come last, after LIMIT)
-        if ($this->forUpdate) {
-            $sql .= ' FOR UPDATE';
-        } elseif ($this->forShare) {
-            $sql .= ' LOCK IN SHARE MODE';
         }
 
         return $sql;

@@ -461,4 +461,96 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover all rows of the derived table.');
         self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
     }
+
+    // ---- union ----
+
+    /**
+     * Tests that a UNION over real fixture data returns the distinct rows
+     * of both operands.
+     */
+    public function testUnionOverFixtureData()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['counter >' => 5]);
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['counter >' => 15]);
+
+        $rows = $select->union($other)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'UNION must return the distinct rows of both operands.');
+    }
+
+    /**
+     * Tests that UNION ALL keeps the rows of both operands without
+     * deduplication.
+     */
+    public function testUnionAllKeepsDuplicateRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $rows = $select->union($other, true)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(4, $rows, 'UNION ALL must keep the rows of both operands.');
+    }
+
+    /**
+     * Tests that useFoundRows() works with a union: the found row count
+     * covers the whole union while the limited result only returns the
+     * limited rows.
+     */
+    public function testUnionWithUseFoundRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $result = $select->union($other)
+            ->limit(1)
+            ->useFoundRows()
+            ->execute();
+
+        self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover the whole union.');
+        self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
+    }
+
+    /**
+     * Tests that a union with a per-operand FOR UPDATE clause parses and
+     * returns the rows of both operands against a real database.
+     */
+    public function testUnionWithPerOperandForUpdate()
+    {
+        $other = (new Select($this->db, ['id', 'counter'], 'qb_feature_items'))
+            ->forUpdate();
+
+        // The per-test isolation transaction was started with a raw
+        // START TRANSACTION by the base class, so the Mysql class's own
+        // tracking does not know about it and this BEGIN is sent as a real
+        // BEGIN. MySQL implicitly commits an active transaction when a new
+        // BEGIN is issued, so the FOR UPDATE locks below are held in the
+        // new transaction and one commit() releases them. The committed
+        // fixture state is identical to the uncommitted one, so the
+        // per-test isolation stays intact.
+        $this->db->beginTransaction();
+
+        $rows = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->forUpdate()
+            ->union($other)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'The per-operand FOR UPDATE union must return the rows of both operands.');
+
+        $this->db->commit();
+    }
 }
