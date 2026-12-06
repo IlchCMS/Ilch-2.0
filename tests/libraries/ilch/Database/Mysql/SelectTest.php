@@ -746,6 +746,113 @@ class SelectTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that forUpdate() appends "FOR UPDATE" after the LIMIT clause.
+     */
+    public function testGenerateSqlForUpdate()
+    {
+        $this->out->from('Test')
+            ->order(['name' => 'ASC'])
+            ->limit(5)
+            ->forUpdate();
+
+        $expected = 'SELECT * FROM `[prefix]_Test` '
+            . 'ORDER BY `name` ASC'
+            . ' LIMIT 5'
+            . ' FOR UPDATE';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that the "FOR UPDATE" clause also comes after an offset.
+     */
+    public function testGenerateSqlForUpdateWithOffset()
+    {
+        $this->out->from('Test')
+            ->limit(10)
+            ->offset(5)
+            ->forUpdate();
+
+        $expected = 'SELECT * FROM `[prefix]_Test`'
+            . ' LIMIT 5, 10'
+            . ' FOR UPDATE';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that forShare() appends the MySQL 5.5 compatible
+     * "LOCK IN SHARE MODE" clause (not "FOR SHARE").
+     */
+    public function testGenerateSqlForShare()
+    {
+        $this->out->from('Test')
+            ->limit(5)
+            ->forShare();
+
+        $expected = 'SELECT * FROM `[prefix]_Test`'
+            . ' LIMIT 5'
+            . ' LOCK IN SHARE MODE';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that the lock clauses are mutually exclusive in both calling
+     * orders.
+     *
+     * @dataProvider dpForUpdateAndForShareAreMutuallyExclusive
+     */
+    public function testForUpdateAndForShareAreMutuallyExclusive(bool $forUpdateFirst)
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('FOR UPDATE and LOCK IN SHARE MODE are mutually exclusive');
+
+        $this->out->from('Test');
+
+        if ($forUpdateFirst) {
+            $this->out->forUpdate();
+            $this->out->forShare();
+        } else {
+            $this->out->forShare();
+            $this->out->forUpdate();
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public static function dpForUpdateAndForShareAreMutuallyExclusive(): array
+    {
+        return [
+            'forUpdate first' => [true],
+            'forShare first' => [false],
+        ];
+    }
+
+    /**
+     * Tests that generateSqlFoundRows() does not include the locking
+     * clause: it is a separate COUNT query and locking there would only
+     * be a side effect.
+     */
+    public function testGenerateSqlFoundRowsIgnoresLocking()
+    {
+        $forUpdate = new Select($this->db);
+        $forUpdate->from('Test')
+            ->limit(5)
+            ->forUpdate();
+
+        self::assertEquals('SELECT COUNT(*) FROM `[prefix]_Test`', $forUpdate->generateSqlFoundRows());
+
+        $forShare = new Select($this->db);
+        $forShare->from('Test')
+            ->limit(5)
+            ->forShare();
+
+        self::assertEquals('SELECT COUNT(*) FROM `[prefix]_Test`', $forShare->generateSqlFoundRows());
+    }
+
+    /**
      * @dataProvider dpForTestGenerateSqlWithGroup
      *
      * @param array $groupByFields

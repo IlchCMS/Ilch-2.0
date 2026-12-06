@@ -7,7 +7,10 @@
 
 namespace Ilch\Database\Mysql;
 
+use Ilch\Database\Factory;
+use Ilch\Database\Mysql as DB;
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Registry;
 use PHPUnit\Ilch\PhpunitDataset;
 
 /**
@@ -244,5 +247,97 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
             ->fetchCell();
 
         self::assertEquals('99', $counter, 'The replaced row must carry the new counter value.');
+    }
+
+    // ---- row locking ----
+
+    /**
+     * Creates a second, independent database connection from the test
+     * config for lock-verification tests.
+     *
+     * @return DB
+     */
+    private function createSecondConnection(): DB
+    {
+        $config = Registry::get('config');
+
+        return (new Factory())->getInstanceByConfig($config);
+    }
+
+    /**
+     * Tests that a FOR UPDATE read locks the row for a second connection
+     * (verified with a shortened lock wait timeout) and that the row is
+     * writable again after the first transaction is committed.
+     */
+    public function testForUpdateLocksRowInTransaction()
+    {
+        $other = $this->createSecondConnection();
+
+        // Make a conflicting write fail fast instead of waiting the
+        // default 50 seconds for the lock.
+        $other->query('SET innodb_lock_wait_timeout = 1');
+
+        // The per-test isolation transaction was started with a raw
+        // START TRANSACTION by the base class, so the Mysql class's own
+        // tracking does not know about it and this BEGIN is sent as a real
+        // BEGIN. MySQL implicitly commits an active transaction when a new
+        // BEGIN is issued, so the FOR UPDATE lock below is held in the new
+        // transaction and one commit() releases it. The committed fixture
+        // state is identical to the uncommitted one, so the per-test
+        // isolation stays intact.
+        $this->db->beginTransaction();
+
+        $row = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->forUpdate()
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertArrayHasKey('id', $row, 'The FOR UPDATE read must return the row.');
+
+        // The second connection must not be able to update the locked row.
+        // Depending on the mysqli report mode the error surfaces either as
+        // a mysqli_sql_exception (default on PHP 8.1+) or as an
+        // Ilch\Database\Exception raised by the Mysql class; both extend
+        // the base \Exception.
+        try {
+            $other->query('UPDATE `[prefix]_qb_feature_items` SET `counter` = 99 WHERE `name` = "first"');
+            self::fail('The update on the locked row must fail with a lock wait timeout.');
+        } catch (\Exception $e) {
+            self::assertStringContainsString('Lock wait timeout', $e->getMessage());
+        }
+
+        // Release the lock: commit the transaction that holds the
+        // FOR UPDATE lock (see the note above the beginTransaction call).
+        $this->db->commit();
+
+        // The second connection can update the row again.
+        $other->query('UPDATE `[prefix]_qb_feature_items` SET `counter` = 99 WHERE `name` = "first"');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('99', $counter, 'The row must be writable again after the lock is released.');
+    }
+
+    /**
+     * Tests that a LOCK IN SHARE MODE read returns the row against a real
+     * database (the MySQL 5.5 compatible spelling of a shared lock).
+     */
+    public function testForShareReturnsRow()
+    {
+        $row = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->forShare()
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertArrayHasKey('counter', $row, 'The LOCK IN SHARE MODE read must return the row.');
+        self::assertEquals('20', $row['counter']);
     }
 }
