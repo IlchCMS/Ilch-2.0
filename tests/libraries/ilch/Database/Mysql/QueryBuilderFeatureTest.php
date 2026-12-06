@@ -725,4 +725,38 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals('1', $count, 'Exactly one row must remain after the bounded delete.');
     }
+
+    // ---- comparisons ----
+
+    /**
+     * Tests that a BETWEEN condition matches only the rows inside the
+     * range.
+     */
+    public function testBetweenComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter BETWEEN' => [10, 15]])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row inside the range must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row inside the range must be returned.');
+    }
+
+    /**
+     * Tests that a NOT BETWEEN condition matches only the rows outside
+     * the range.
+     */
+    public function testNotBetweenComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter NOT BETWEEN' => [10, 15]])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row outside the range must match.');
+        self::assertEquals('second', $rows[0]['name'], 'The row outside the range must be returned.');
+    }
 }

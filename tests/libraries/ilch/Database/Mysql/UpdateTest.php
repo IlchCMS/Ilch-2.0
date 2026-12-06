@@ -317,6 +317,76 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that BETWEEN renders the lower and upper bound as an
+     * escaped AND pair.
+     */
+    public function testCompForBetween()
+    {
+        $comparison = $this->out->comp('price BETWEEN', [10, 20]);
+
+        self::assertEquals('`price` BETWEEN "10" AND "20"', (string) $comparison);
+    }
+
+    /**
+     * Tests that NOT BETWEEN renders with its operator.
+     */
+    public function testCompForNotBetween()
+    {
+        $comparison = $this->out->comp('price NOT BETWEEN', [10, 20]);
+
+        self::assertEquals('`price` NOT BETWEEN "10" AND "20"', (string) $comparison);
+    }
+
+    /**
+     * Tests that BETWEEN works inside a plain where array.
+     */
+    public function testGenerateSqlForBetweenInWhere()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->where(['price BETWEEN' => [10, 20]]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' WHERE `price` BETWEEN "10" AND "20"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that BETWEEN is rejected when the value array does not hold
+     * exactly two scalar values.
+     */
+    public function testCompForBetweenWithInvalidValueThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('BETWEEN requires an array of exactly two scalar values');
+
+        $this->out->comp('price BETWEEN', [10]);
+    }
+
+    /**
+     * Tests that BETWEEN is rejected when a bound is not a scalar.
+     */
+    public function testCompForBetweenWithNonScalarBoundThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('BETWEEN requires an array of exactly two scalar values');
+
+        $this->out->comp('price BETWEEN', [10, [20]]);
+    }
+
+    /**
+     * Tests that BETWEEN is rejected for scalar values.
+     */
+    public function testCompForBetweenWithScalarValueThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('invalid operator for single value comparison');
+
+        $this->out->comp('price BETWEEN', 10);
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */
