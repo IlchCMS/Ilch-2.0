@@ -7,7 +7,10 @@
 
 namespace Ilch\Database\Mysql;
 
+use Ilch\Database\Factory;
+use Ilch\Database\Mysql as DB;
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Registry;
 use PHPUnit\Ilch\PhpunitDataset;
 
 /**
@@ -37,7 +40,19 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
     protected static function getSchemaSQLQueries(): string
     {
+        // The copy table is the target of the INSERT ... SELECT tests. It
+        // has no fixture rows: the tests copy rows into it, and the
+        // per-test restoration brings it back to the empty state.
         return 'CREATE TABLE `[prefix]_qb_feature_items` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `name` VARCHAR(255) NOT NULL,
+                `counter` INT(11) NOT NULL DEFAULT \'0\',
+                `created` DATETIME NULL DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `name` (`name`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+            CREATE TABLE `[prefix]_qb_feature_items_copy` (
                 `id` INT(11) NOT NULL AUTO_INCREMENT,
                 `name` VARCHAR(255) NOT NULL,
                 `counter` INT(11) NOT NULL DEFAULT \'0\',
@@ -124,5 +139,326 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertArrayHasKey('created', $row, 'The fixture row must still exist.');
         self::assertNull($row['created'], 'The explicit NULL must be stored by the update.');
+    }
+
+    // ---- upsert / ignore / replace ----
+
+    /**
+     * Tests that an upsert inserts a new row on the insert path and
+     * returns its generated autoincrement id.
+     */
+    public function testUpsertInsertPath()
+    {
+        $id = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'upserted', 'counter' => 5])
+            ->onDuplicateKeyUpdate(['counter' => new Expression('counter + 1')])
+            ->execute();
+
+        self::assertGreaterThan(0, (int) $id, 'The insert path must generate a new autoincrement id.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['id' => $id])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('5', $counter, 'The inserted row must carry the given counter value.');
+    }
+
+    /**
+     * Tests that an upsert applies the update values on the update path
+     * and that the documented LAST_INSERT_ID(id) idiom yields the updated
+     * row's id, because the plain upsert return value is not the updated
+     * row's id.
+     */
+    public function testUpsertUpdatePath()
+    {
+        $id = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->onDuplicateKeyUpdate([
+                'counter' => new Expression('counter + 1'),
+                'id' => new Expression('LAST_INSERT_ID(id)'),
+            ])
+            ->execute();
+
+        self::assertEquals(1, (int) $id, 'The LAST_INSERT_ID(id) idiom must yield the updated row id.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('11', $counter, 'The update path must increment the counter of the existing row.');
+    }
+
+    /**
+     * Tests that INSERT IGNORE skips a row with a colliding unique key
+     * without raising an error and still inserts new rows.
+     */
+    public function testInsertIgnoreSkipsConflictingRows()
+    {
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->ignore()
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('10', $counter, 'The conflicting row must be skipped, not updated.');
+
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'insertedWithIgnore', 'counter' => 7])
+            ->ignore()
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'insertedWithIgnore'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('7', $counter, 'A new row must be inserted by INSERT IGNORE.');
+    }
+
+    /**
+     * Tests that REPLACE deletes the colliding row and inserts the new row
+     * instead, so the row gets a new autoincrement id.
+     */
+    public function testReplaceDeletesAndInsertsRow()
+    {
+        $oldId = $this->db->select('id')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        $newId = $this->db->insert('qb_feature_items')
+            ->values(['name' => 'first', 'counter' => 99])
+            ->replace()
+            ->execute();
+
+        self::assertNotEquals((string) $oldId, (string) $newId, 'REPLACE must assign a new autoincrement id.');
+
+        $rows = $this->db->select('id')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'REPLACE must keep exactly one row for the unique name.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('99', $counter, 'The replaced row must carry the new counter value.');
+    }
+
+    // ---- row locking ----
+
+    /**
+     * Creates a second, independent database connection from the test
+     * config for lock-verification tests.
+     *
+     * @return DB
+     */
+    private function createSecondConnection(): DB
+    {
+        $config = Registry::get('config');
+
+        return (new Factory())->getInstanceByConfig($config);
+    }
+
+    /**
+     * Tests that a FOR UPDATE read locks the row for a second connection
+     * (verified with a shortened lock wait timeout) and that the row is
+     * writable again after the first transaction is committed.
+     */
+    public function testForUpdateLocksRowInTransaction()
+    {
+        $other = $this->createSecondConnection();
+
+        // Make a conflicting write fail fast instead of waiting the
+        // default 50 seconds for the lock.
+        $other->query('SET innodb_lock_wait_timeout = 1');
+
+        // The per-test isolation transaction was started with a raw
+        // START TRANSACTION by the base class, so the Mysql class's own
+        // tracking does not know about it and this BEGIN is sent as a real
+        // BEGIN. MySQL implicitly commits an active transaction when a new
+        // BEGIN is issued, so the FOR UPDATE lock below is held in the new
+        // transaction and one commit() releases it. The committed fixture
+        // state is identical to the uncommitted one, so the per-test
+        // isolation stays intact.
+        $this->db->beginTransaction();
+
+        $row = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->forUpdate()
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertArrayHasKey('id', $row, 'The FOR UPDATE read must return the row.');
+
+        // The second connection must not be able to update the locked row.
+        // Depending on the mysqli report mode the error surfaces either as
+        // a mysqli_sql_exception (default on PHP 8.1+) or as an
+        // Ilch\Database\Exception raised by the Mysql class; both extend
+        // the base \Exception.
+        try {
+            $other->query('UPDATE `[prefix]_qb_feature_items` SET `counter` = 99 WHERE `name` = "first"');
+            self::fail('The update on the locked row must fail with a lock wait timeout.');
+        } catch (\Exception $e) {
+            self::assertStringContainsString('Lock wait timeout', $e->getMessage());
+        }
+
+        // Release the lock: commit the transaction that holds the
+        // FOR UPDATE lock (see the note above the beginTransaction call).
+        $this->db->commit();
+
+        // The second connection can update the row again.
+        $other->query('UPDATE `[prefix]_qb_feature_items` SET `counter` = 99 WHERE `name` = "first"');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('99', $counter, 'The row must be writable again after the lock is released.');
+    }
+
+    /**
+     * Tests that a LOCK IN SHARE MODE read returns the row against a real
+     * database (the MySQL 5.5 compatible spelling of a shared lock).
+     */
+    public function testForShareReturnsRow()
+    {
+        $row = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->forShare()
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertArrayHasKey('counter', $row, 'The LOCK IN SHARE MODE read must return the row.');
+        self::assertEquals('20', $row['counter']);
+    }
+
+    // ---- INSERT ... SELECT ----
+
+    /**
+     * Tests that an insert via fromSelect() copies the rows of a select
+     * into another table and returns the number of inserted rows.
+     */
+    public function testInsertFromSelectCopiesRows()
+    {
+        $inner = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $inserted = $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->fromSelect($inner)
+            ->execute();
+
+        self::assertEquals(2, (int) $inserted, 'Both fixture rows must be copied.');
+
+        $rows = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items_copy')
+            ->order(['name' => 'ASC'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'The copy table must contain exactly the copied rows.');
+        self::assertEquals('first', $rows[0]['name']);
+        self::assertEquals('10', $rows[0]['counter']);
+        self::assertEquals('second', $rows[1]['name']);
+        self::assertEquals('20', $rows[1]['counter']);
+    }
+
+    /**
+     * Tests that INSERT IGNORE ... SELECT skips colliding rows instead of
+     * failing, when the target table carries a unique key.
+     */
+    public function testInsertIgnoreFromSelectSkipsConflictingRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->ignore()
+            ->fromSelect($select)
+            ->execute();
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('2', $count, 'Both rows must be inserted on the first run.');
+
+        // The second run collides with the unique name key of the rows the
+        // first run inserted and must be skipped completely.
+        $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->ignore()
+            ->fromSelect($select)
+            ->execute();
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('2', $count, 'The colliding rows must be skipped by INSERT IGNORE.');
+    }
+
+    // ---- derived tables ----
+
+    /**
+     * Tests that a derived table can be filtered with a WHERE condition
+     * that references the derived table's alias.
+     */
+    public function testDerivedTableWithWhere()
+    {
+        $inner = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items');
+
+        $row = $this->db->select('COUNT(*) AS total')
+            ->from(['sub' => $inner])
+            ->where(['sub.counter >' => 15])
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertEquals('1', $row['total'], 'Only the row with counter 20 must match.');
+    }
+
+    /**
+     * Tests that useFoundRows() works with a derived main table: the found
+     * row count covers all rows of the derived table, while the limited
+     * result only returns the limited rows.
+     */
+    public function testDerivedTableWithUseFoundRows()
+    {
+        $inner = $this->db->select(['id'])
+            ->from('qb_feature_items');
+
+        $result = $this->db->select('id')
+            ->from(['sub' => $inner])
+            ->useFoundRows()
+            ->limit(1)
+            ->execute();
+
+        self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover all rows of the derived table.');
+        self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
     }
 }

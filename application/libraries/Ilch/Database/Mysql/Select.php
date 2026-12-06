@@ -49,6 +49,12 @@ class Select extends QueryBuilder
     /** @var bool */
     protected $useFoundRows = false;
 
+    /** @var bool */
+    protected $forUpdate = false;
+
+    /** @var bool */
+    protected $forShare = false;
+
     /**
      * Create Select Statement Query Builder
      *
@@ -94,11 +100,30 @@ class Select extends QueryBuilder
     /**
      * Adds table to query builder.
      *
-     * @param string|array $table table without prefix (as array with alias as key)
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key). A Select instance is
+     *        used as a derived table (a subquery in the FROM clause) and
+     *        must be given as an array with an alias, e.g.
+     *        from(['alias' => $select]), because MySQL requires an alias
+     *        for derived tables.
      * @return Select
+     * @throws \InvalidArgumentException if a Select is given without an
+     *         alias
      */
     public function from($table): Select
     {
+        if ($table instanceof Select) {
+            throw new \InvalidArgumentException('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+        }
+
+        if (\is_array($table)) {
+            $tableValue = reset($table);
+            $tableAlias = key($table);
+            if ($tableValue instanceof Select && !\is_string($tableAlias)) {
+                throw new \InvalidArgumentException('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+            }
+        }
+
         $this->table = $table;
 
         return $this;
@@ -219,7 +244,9 @@ class Select extends QueryBuilder
     }
 
     /**
-     * @param string|array $table
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
      * @param string $type
      * @return Expression\Join
      */
@@ -231,7 +258,12 @@ class Select extends QueryBuilder
     /**
      * Create and add a join to the query (builder)
      *
-     * @param string|array $table
+     * The join target may also be a derived table: pass a Select as an
+     * array with an alias, e.g. join(['sub' => $select], 'sub.id = main.id').
+     *
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
      * @param string|array $conditions
      * @param string $type
      * @param array|null $fields
@@ -275,6 +307,53 @@ class Select extends QueryBuilder
     public function useFoundRows(bool $useFoundRows = true): Select
     {
         $this->useFoundRows = $useFoundRows;
+        return $this;
+    }
+
+    /**
+     * Appends the "FOR UPDATE" clause to the generated query.
+     *
+     * The selected rows are locked exclusively until the current
+     * transaction is committed or rolled back. With InnoDB the lock is
+     * taken on the rows of every table involved in the statement, so
+     * joined tables are locked as well.
+     *
+     * @return Select
+     * @throws \InvalidArgumentException if a "LOCK IN SHARE MODE" clause
+     *         was set before (the lock clauses are mutually exclusive)
+     */
+    public function forUpdate(): Select
+    {
+        if ($this->forShare) {
+            throw new \InvalidArgumentException('FOR UPDATE and LOCK IN SHARE MODE are mutually exclusive');
+        }
+
+        $this->forUpdate = true;
+        return $this;
+    }
+
+    /**
+     * Appends the "LOCK IN SHARE MODE" clause to the generated query.
+     *
+     * The selected rows are locked for reading until the current
+     * transaction is committed or rolled back. With InnoDB the lock is
+     * taken on the rows of every table involved in the statement, so
+     * joined tables are locked as well.
+     *
+     * "LOCK IN SHARE MODE" is used instead of "FOR SHARE" because the
+     * latter only exists from MySQL 8.0 / MariaDB 10.9 onwards.
+     *
+     * @return Select
+     * @throws \InvalidArgumentException if a "FOR UPDATE" clause was set
+     *         before (the lock clauses are mutually exclusive)
+     */
+    public function forShare(): Select
+    {
+        if ($this->forUpdate) {
+            throw new \InvalidArgumentException('FOR UPDATE and LOCK IN SHARE MODE are mutually exclusive');
+        }
+
+        $this->forShare = true;
         return $this;
     }
 
@@ -326,6 +405,10 @@ class Select extends QueryBuilder
      * Generate the SQL to get the total rows.
      * This is a replacement for the since MySQL 8.0.17 deprecated
      * SQL_CALC_FOUND_ROWS query modifier and FOUND_ROWS().
+     *
+     * The FOR UPDATE / LOCK IN SHARE MODE clause is intentionally not
+     * included: the found-rows query is a separate COUNT query and
+     * locking there would only be a side effect.
      *
      * @return string
      * @since 2.1.43
@@ -410,6 +493,13 @@ class Select extends QueryBuilder
             $sql .= ' LIMIT ' . implode(', ', $limitParts);
         }
 
+        // add locking clause to sql (must come last, after LIMIT)
+        if ($this->forUpdate) {
+            $sql .= ' FOR UPDATE';
+        } elseif ($this->forShare) {
+            $sql .= ' LOCK IN SHARE MODE';
+        }
+
         return $sql;
     }
 
@@ -444,11 +534,14 @@ class Select extends QueryBuilder
     }
 
     /**
-     * Create sql for a table (with optional alias)
+     * Create sql for a table (with optional alias). A Select instance is
+     * rendered as a derived table, e.g. "(SELECT ...) AS `alias`".
      *
-     * @param string|array $table
+     * @param string|array|\Ilch\Database\Mysql\Select $table
      *
      * @return string
+     * @throws \InvalidArgumentException if a Select is used without an
+     *         alias (MySQL requires an alias for derived tables)
      */
     protected function getTableSql($table): string
     {
@@ -457,6 +550,14 @@ class Select extends QueryBuilder
             $tableAlias = key($table);
         } else {
             $tableName = $table;
+        }
+
+        if ($tableName instanceof Select) {
+            if (!isset($tableAlias) || !\is_string($tableAlias)) {
+                throw new \InvalidArgumentException('a Select used as a derived table must have an alias');
+            }
+
+            return '(' . $tableName->generateSql() . ') AS ' . $this->db->quote($tableAlias, true);
         }
 
         $sql = $this->db->quote('[prefix]_' . $tableName);

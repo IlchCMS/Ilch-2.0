@@ -7,6 +7,7 @@
 
 namespace Modules\Statistic\Mappers;
 
+use Ilch\Database\Mysql\Expression\Expression;
 use Ilch\Scheduler\Scheduler;
 
 /**
@@ -39,7 +40,9 @@ use Ilch\Scheduler\Scheduler;
  *
  * Raw SQL is used throughout: unquoted [prefix]_ table names (robust under
  * both readings of Mysql::getSqlWithPrefix()), backtick-quoted columns, and
- * machine-generated, format-validated boundary literals.
+ * machine-generated, format-validated boundary literals. The one exception
+ * is saveFrontier(), which uses the insert query builder with an
+ * ON DUPLICATE KEY UPDATE clause.
  *
  * @since 2.2.22
  */
@@ -518,13 +521,16 @@ class StatisticAggregate extends \Ilch\Mapper
         $frontier = $this->assertDate($frontier);
 
         $now = (new \Ilch\Date())->format('Y-m-d H:i:s', true);
-        $this->db()->query(
-            "INSERT INTO [prefix]_visits_stats_progress (`level`, `frontier`, `updated`)
-             VALUES (\"$level\", \"$frontier\", \"$now\")
-             ON DUPLICATE KEY UPDATE
-                 `frontier` = GREATEST(`frontier`, VALUES(`frontier`)),
-                 `updated` = VALUES(`updated`)"
-        );
+        $this->db()->insert('visits_stats_progress')
+            ->values(['level' => $level, 'frontier' => $frontier, 'updated' => $now])
+            ->onDuplicateKeyUpdate([
+                'frontier' => new Expression('GREATEST(frontier, VALUES(frontier))'),
+                // VALUES(updated) keeps the exact original semantics (the
+                // PHP-side local-timezone timestamp), not NOW(), which
+                // would follow the database server's timezone.
+                'updated' => new Expression('VALUES(updated)'),
+            ])
+            ->execute();
     }
 
     /**

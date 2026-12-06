@@ -19,7 +19,7 @@ class Join
     const RIGHT = 'RIGHT';
 
     /**
-     * @var string|array
+     * @var string|array|\Ilch\Database\Mysql\Select
      */
     protected $table;
 
@@ -44,7 +44,9 @@ class Join
     protected $fields;
 
     /**
-     * @param string|array $table
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
      * @param string $type
      * @throws \InvalidArgumentException
      */
@@ -60,7 +62,7 @@ class Join
     }
 
     /**
-     * @return array|string
+     * @return array|string|\Ilch\Database\Mysql\Select
      */
     public function getTable()
     {

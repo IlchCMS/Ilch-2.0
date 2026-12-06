@@ -8,6 +8,7 @@
 namespace Ilch\Search;
 
 use Ilch\Database\Mysql;
+use Ilch\Database\Mysql\Expression\Expression;
 use Ilch\Registry;
 
 /**
@@ -59,38 +60,44 @@ class Store
      */
     public function upsert(array $doc): void
     {
-        $db = $this->db;
+        // Explicit NULLs via Expression: the builder skips plain null
+        // values (column default), but these columns must receive NULL
+        // when the doc has no parent/scope/date/meta.
+        $null = new Expression('NULL');
         $values = [
-            'module'        => $db->escape((string)($doc['module'] ?? ''), true),
-            'doc_type'      => $db->escape((string)($doc['docType'] ?? ''), true),
+            'module'        => (string)($doc['module'] ?? ''),
+            'doc_type'      => (string)($doc['docType'] ?? ''),
             'doc_id'        => (int)($doc['docId'] ?? 0),
-            'locale'        => $db->escape((string)($doc['locale'] ?? ''), true),
-            'parent_id'     => isset($doc['parentId']) && $doc['parentId'] !== null ? (int)$doc['parentId'] : 'NULL',
-            'scope_key'     => $db->escape((string)($doc['scopeKey'] ?? ''), true),
-            'scope_id'      => isset($doc['scopeId']) && $doc['scopeId'] !== null ? (int)$doc['scopeId'] : 'NULL',
-            'title'         => $db->escape((string)($doc['title'] ?? ''), true),
-            'body'          => $db->escape((string)($doc['body'] ?? ''), true),
-            'access_groups' => $db->escape((string)($doc['accessGroups'] ?? ''), true),
+            'locale'        => (string)($doc['locale'] ?? ''),
+            'parent_id'     => isset($doc['parentId']) && $doc['parentId'] !== null ? (int)$doc['parentId'] : $null,
+            'scope_key'     => (string)($doc['scopeKey'] ?? ''),
+            'scope_id'      => isset($doc['scopeId']) && $doc['scopeId'] !== null ? (int)$doc['scopeId'] : $null,
+            'title'         => (string)($doc['title'] ?? ''),
+            'body'          => (string)($doc['body'] ?? ''),
+            'access_groups' => (string)($doc['accessGroups'] ?? ''),
             'date_activity' => isset($doc['dateActivity']) && $doc['dateActivity'] !== null
-                ? $db->escape((string)$doc['dateActivity'], true) : 'NULL',
+                ? (string)$doc['dateActivity'] : $null,
             'meta'          => isset($doc['meta']) && $doc['meta'] !== null
-                ? $db->escape((string)$doc['meta'], true) : 'NULL',
-            'content_hash'  => $db->escape((string)($doc['contentHash'] ?? ''), true),
+                ? (string)$doc['meta'] : $null,
+            'content_hash'  => (string)($doc['contentHash'] ?? ''),
         ];
 
-        $sql = 'INSERT INTO ' . self::DOCUMENTS_TABLE . ' (module, doc_type, doc_id, locale, parent_id, scope_key, scope_id, title, body, access_groups, date_activity, meta, content_hash) VALUES ('
-            . implode(', ', $values) . ') ON DUPLICATE KEY UPDATE '
-            . 'parent_id = VALUES(parent_id), '
-            . 'scope_key = VALUES(scope_key), '
-            . 'scope_id = VALUES(scope_id), '
-            . 'title = VALUES(title), '
-            . 'body = VALUES(body), '
-            . 'access_groups = VALUES(access_groups), '
-            . 'date_activity = VALUES(date_activity), '
-            . 'meta = VALUES(meta), '
-            . 'content_hash = VALUES(content_hash)';
-
-        $this->db->query($sql);
+        // The unique key columns (module, doc_type, doc_id, locale) are not
+        // part of the update clause, exactly as in the previous raw SQL.
+        $this->db->insert('search_documents')
+            ->values($values)
+            ->onDuplicateKeyUpdate([
+                'parent_id'     => new Expression('VALUES(parent_id)'),
+                'scope_key'     => new Expression('VALUES(scope_key)'),
+                'scope_id'      => new Expression('VALUES(scope_id)'),
+                'title'         => new Expression('VALUES(title)'),
+                'body'          => new Expression('VALUES(body)'),
+                'access_groups' => new Expression('VALUES(access_groups)'),
+                'date_activity' => new Expression('VALUES(date_activity)'),
+                'meta'          => new Expression('VALUES(meta)'),
+                'content_hash'  => new Expression('VALUES(content_hash)'),
+            ])
+            ->execute();
     }
 
     /**
@@ -328,11 +335,13 @@ class Store
         if (!self::$progressExist) {
             return;
         }
-        $this->db->query(
-            'INSERT INTO ' . self::PROGRESS_TABLE . ' (module, frontier, updated) VALUES ('
-            . $this->db->escape($module, true) . ', ' . (int)$frontier . ', NOW())'
-            . ' ON DUPLICATE KEY UPDATE frontier = GREATEST(frontier, VALUES(frontier)), updated = NOW()'
-        );
+        $this->db->insert('search_progress')
+            ->values(['module' => $module, 'frontier' => (int)$frontier, 'updated' => new Expression('NOW()')])
+            ->onDuplicateKeyUpdate([
+                'frontier' => new Expression('GREATEST(frontier, VALUES(frontier))'),
+                'updated'  => new Expression('NOW()'),
+            ])
+            ->execute();
     }
 
     /**
