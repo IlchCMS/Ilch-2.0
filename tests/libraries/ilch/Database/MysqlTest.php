@@ -173,6 +173,73 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
         }
     }
 
+    // ---- queryMulti tests ----
+
+    /**
+     * Tests that queryMulti returns true for a single successful statement.
+     */
+    public function testQueryMultiWithSingleSuccessfulStatement()
+    {
+        self::assertTrue($this->db->queryMulti('SELECT 1'));
+    }
+
+    /**
+     * Tests that queryMulti returns true for several successful statements,
+     * including a statement without a result set at the end of the batch.
+     */
+    public function testQueryMultiWithMultipleSuccessfulStatements()
+    {
+        self::assertTrue($this->db->queryMulti('SELECT 1; SELECT 2'));
+
+        $name = 'QueryMultiTrailingInsert';
+
+        try {
+            self::assertTrue($this->db->queryMulti('SELECT 1; INSERT INTO [prefix]_groups (name) VALUES (\'' . $name . '\')'));
+            self::assertSame($name, $this->getGroupByName($name), 'The trailing INSERT statement must have been executed.');
+        } finally {
+            $this->rollBackIfActive();
+            $this->deleteGroupByName($name);
+        }
+    }
+
+    /**
+     * Tests that a failed statement in the middle of the batch fails the
+     * batch: with a non-exception mysqli report mode and the error handling
+     * in IGNORE_ERRORS mode queryMulti() must return false.
+     */
+    public function testQueryMultiReturnsFalseOnFailedStatement()
+    {
+        $previousErrorHandling = Mysql::$errorHandling;
+        mysqli_report(MYSQLI_REPORT_OFF);
+
+        try {
+            Mysql::$errorHandling = Mysql::IGNORE_ERRORS;
+
+            self::assertFalse($this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz; SELECT 2'), 'A failed statement in the middle of the batch must fail the batch.');
+        } finally {
+            Mysql::$errorHandling = $previousErrorHandling;
+            // mysqli_report() has no getter and its setter returns a success
+            // flag, so restore the default report mode explicitly.
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        }
+    }
+
+    /**
+     * Tests that a failed statement in the batch throws an exception with
+     * the default (exception) error handling.
+     */
+    public function testQueryMultiThrowsOnFailedStatement()
+    {
+        // Explicitly use the default (exception) report mode so this test
+        // does not depend on the execution order of the other tests.
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+        self::expectException(\mysqli_sql_exception::class);
+        self::expectExceptionMessage("no_such_table_xyz' doesn't exist");
+
+        $this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz');
+    }
+
     // ---- HAVING tests ----
 
     /**

@@ -657,39 +657,51 @@ class Mysql
      * Executes multiple queries given in one string within a single request.
      *
      * @param  string $sql The string with the multiple queries.
-     * @return bool false if the first statement failed. Otherwise true.
-     * @throws Exception
+     * @return bool true if all statements succeeded. A failed statement
+     *             either throws an exception (default) or, when mysqli
+     *             runs in a non-exception report mode and the error
+     *             handling is set to IGNORE_ERRORS, makes this method
+     *             return false.
+     * @throws \Exception|\mysqli_sql_exception
      */
     public function queryMulti(string $sql): bool
     {
-        $result = false;
+        $success = true;
         $sql = $this->getSqlWithPrefix($sql);
         $subNo = 1;
         /*
          * Executing multiple queries.
          */
         if ($this->conn->multi_query($sql)) {
-            while ($this->conn->more_results()) {
+            do {
                 /*
-                 * If more results are available from the multi_query call we go
-                 * to the next result and free its memory usage.
+                 * Store the result of the current statement (false for
+                 * statements without a result set) and free its memory usage.
                  */
-                $this->conn->next_result();
-
                 $result = $this->conn->store_result();
                 $subNo++;
 
-                if ($result) {
+                if ($result !== false) {
                     $result->free();
                 } elseif ($this->conn->errno !== 0) {
+                    $success = false;
                     $this->handleError($sql, $subNo);
+                    break;
                 }
-            }
+
+                $hasMore = $this->conn->more_results();
+                if ($hasMore && !$this->conn->next_result()) {
+                    $success = false;
+                    $this->handleError($sql, $subNo);
+                    break;
+                }
+            } while ($hasMore);
         } else {
+            $success = false;
             $this->handleError($sql, $subNo);
         }
 
-        return $result;
+        return $success;
     }
 
     /**
