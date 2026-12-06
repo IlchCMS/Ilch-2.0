@@ -15,8 +15,14 @@ class Update extends QueryBuilder
     protected $values;
 
     /**
+     * @var Expression\Join[]
+     */
+    protected $joins = [];
+
+    /**
      * @param \Ilch\Database\Mysql $db
-     * @param string|null $table table without prefix
+     * @param string|array|null $table table without prefix (as array with
+     *        alias as key)
      * @param array|null $values values as [name => value]
      * @param array|null $where conditions @see QueryBuilder::where()
      */
@@ -53,12 +59,42 @@ class Update extends QueryBuilder
     }
 
     /**
-     * @param $table
+     * Sets the table of the update query.
+     *
+     * The table may also be given with an alias, e.g.
+     * table(['m' => 'table']), so that the SET columns can be qualified
+     * with the alias.
+     *
+     * @param string|array $table table without prefix (as array with alias as key)
      * @return Update
      */
     public function table($table)
     {
-        $this->table = (string) $table;
+        $this->table = $table;
+        return $this;
+    }
+
+    /**
+     * Create and add a join to the query (builder)
+     *
+     * The join target may also be a derived table: pass a Select as an
+     * array with an alias, e.g. join(['sub' => $select], 'sub.id = main.id').
+     *
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
+     * @param string|array $conditions
+     * @param string $type
+     * @return Update
+     */
+    public function join($table, $conditions, string $type = Expression\Join::INNER): Update
+    {
+        $join = new Expression\Join($table, $type);
+        if (\is_string($conditions)) {
+            $conditions = [$conditions];
+        }
+        $join->setConditions($conditions);
+        $this->joins[] = $join;
         return $this;
     }
 
@@ -100,7 +136,13 @@ class Update extends QueryBuilder
             throw new \RuntimeException('HAVING is only supported for SELECT queries');
         }
 
-        $sql = 'UPDATE ' . $this->db->quote('[prefix]_' . $this->table) . ' SET ';
+        $sql = 'UPDATE ' . $this->getTableSql($this->table);
+
+        // generate sql for joins
+        $joinSql = $this->generateSqlForJoins();
+        $sql .= implode('', $joinSql);
+
+        $sql .= ' SET ';
         $up = [];
 
         if (!empty($this->values)) {
@@ -123,6 +165,62 @@ class Update extends QueryBuilder
         $sql .= implode(',', $up);
 
         $sql .= $this->generateWhereSql();
+
+        return $sql;
+    }
+
+    /**
+     * Generate sql for joins
+     *
+     * @return array
+     */
+    private function generateSqlForJoins(): array
+    {
+        $joinSql = [];
+
+        foreach ($this->joins as $join) {
+            $temp = ' ' . $join->getType() . ' JOIN ' . $this->getTableSql($join->getTable());
+            $joinCondition = $join->getConditions();
+            if (!empty($joinCondition)) {
+                $temp .= ' ON ' . $this->createCompositeExpression($joinCondition, $join->getConditionsType());
+            }
+            $joinSql[] = $temp;
+        }
+
+        return $joinSql;
+    }
+
+    /**
+     * Create sql for a table (with optional alias). A Select instance is
+     * rendered as a derived table, e.g. "(SELECT ...) AS `alias`".
+     *
+     * @param string|array|\Ilch\Database\Mysql\Select $table
+     *
+     * @return string
+     * @throws \InvalidArgumentException if a Select is used without an
+     *         alias (MySQL requires an alias for derived tables)
+     */
+    protected function getTableSql($table): string
+    {
+        if (\is_array($table)) {
+            $tableName = reset($table);
+            $tableAlias = key($table);
+        } else {
+            $tableName = $table;
+        }
+
+        if ($tableName instanceof Select) {
+            if (!isset($tableAlias) || !\is_string($tableAlias)) {
+                throw new \InvalidArgumentException('a Select used as a derived table must have an alias');
+            }
+
+            return '(' . $tableName->generateSql() . ') AS ' . $this->db->quote($tableAlias, true);
+        }
+
+        $sql = $this->db->quote('[prefix]_' . $tableName);
+        if (isset($tableAlias) && \is_string($tableAlias)) {
+            $sql .= ' AS ' . $this->db->quote($tableAlias, true);
+        }
 
         return $sql;
     }

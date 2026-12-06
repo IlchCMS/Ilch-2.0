@@ -10,6 +10,13 @@ namespace Ilch\Database\Mysql;
 class UpdateTest extends \PHPUnit\Framework\TestCase
 {
     /**
+     * Mocked database
+     *
+     * @var \Ilch\Database\Mysql
+     */
+    protected $db;
+
+    /**
      * Object under test
      *
      * @var Update
@@ -20,11 +27,11 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     {
         parent::setUp();
 
-        $db = $this->getMockBuilder('\Ilch\Database\Mysql')
+        $this->db = $this->getMockBuilder('\Ilch\Database\Mysql')
             ->disableOriginalConstructor()
             ->onlyMethods(['escape'])
             ->getMock();
-        $db->method('escape')
+        $this->db->method('escape')
             ->willReturnCallback(function ($value, $addQuotes = false) {
                 if ($addQuotes) {
                     $value = '"' . $value . '"';
@@ -32,7 +39,7 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
                 return $value;
             });
 
-        $this->out = new Update($db);
+        $this->out = new Update($this->db);
     }
 
     public function testGenerateSqlWithoutTable()
@@ -119,6 +126,112 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
             ->values(['name' => null, 'counter' => 5]);
 
         $expected = 'UPDATE `[prefix]_Test` SET `counter` = "5"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a plain INNER JOIN is rendered between the table and the
+     * SET clause.
+     */
+    public function testGenerateSqlForJoin()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->join('Table2', 'Test.id = Table2.id');
+
+        $expected = 'UPDATE `[prefix]_Test`'
+            . ' INNER JOIN `[prefix]_Table2` ON `Test`.`id` = `Table2`.`id`'
+            . ' SET `super` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a LEFT JOIN is rendered with its join type.
+     */
+    public function testGenerateSqlForLeftJoin()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->join('Table2', 'Test.id = Table2.id', Expression\Join::LEFT);
+
+        $expected = 'UPDATE `[prefix]_Test`'
+            . ' LEFT JOIN `[prefix]_Table2` ON `Test`.`id` = `Table2`.`id`'
+            . ' SET `super` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that an alias can be set on the primary table and on the
+     * joined table and that the SET columns can be qualified.
+     */
+    public function testGenerateSqlForJoinWithAliases()
+    {
+        $this->out->table(['m' => 'Test'])
+            ->values(['m.name' => 'data'])
+            ->join(['t2' => 'Table2'], 'm.id = t2.id');
+
+        $expected = 'UPDATE `[prefix]_Test` AS `m`'
+            . ' INNER JOIN `[prefix]_Table2` AS `t2` ON `m`.`id` = `t2`.`id`'
+            . ' SET `m`.`name` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a derived table can be used as a join target.
+     */
+    public function testGenerateSqlForJoinOnDerivedTable()
+    {
+        $inner = new Select($this->db, ['id', 'name'], 'Source');
+
+        $this->out->table('Test')
+            ->values(['name' => 'data'])
+            ->join(['sub' => $inner], 'Test.id = sub.id');
+
+        $expected = 'UPDATE `[prefix]_Test`'
+            . ' INNER JOIN (SELECT `id`,`name` FROM `[prefix]_Source`) AS `sub` ON `Test`.`id` = `sub`.`id`'
+            . ' SET `name` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that multiple joins are rendered in call order without
+     * duplicated whitespace.
+     */
+    public function testGenerateSqlForMoreThanOneJoin()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->join('Table2', 'Test.id = Table2.id')
+            ->join('Table3', 'Test.id = Table3.id');
+
+        $expected = 'UPDATE `[prefix]_Test`'
+            . ' INNER JOIN `[prefix]_Table2` ON `Test`.`id` = `Table2`.`id`'
+            . ' INNER JOIN `[prefix]_Table3` ON `Test`.`id` = `Table3`.`id`'
+            . ' SET `super` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a WHERE clause is rendered after the SET clause together
+     * with a join.
+     */
+    public function testGenerateSqlForJoinAndWhere()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->join('Table2', 'Test.id = Table2.id')
+            ->where(['id' => 5]);
+
+        $expected = 'UPDATE `[prefix]_Test`'
+            . ' INNER JOIN `[prefix]_Table2` ON `Test`.`id` = `Table2`.`id`'
+            . ' SET `super` = "data"'
+            . ' WHERE `id` = "5"';
 
         self::assertEquals($expected, $this->out->generateSql());
     }

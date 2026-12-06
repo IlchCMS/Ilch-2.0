@@ -553,4 +553,68 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         $this->db->commit();
     }
+
+    // ---- multi-table update ----
+
+    /**
+     * Tests that a multi-table UPDATE with a join updates the rows of the
+     * primary table where the joined table matches.
+     */
+    public function testMultiTableUpdateWithJoin()
+    {
+        // The copy row gets the next autoincrement id (1) and therefore
+        // matches the fixture row with id 1.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+
+        // In a multi-table UPDATE every column reference must be qualified,
+        // so the SET column and the expression are qualified with the
+        // primary table.
+        $affected = $this->db->update('qb_feature_items')
+            ->values(['qb_feature_items.counter' => new Expression('qb_feature_items.counter + 5')])
+            ->join('qb_feature_items_copy', 'qb_feature_items.id = qb_feature_items_copy.id')
+            ->where(['qb_feature_items.name' => 'first'])
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'Only the matching row must be updated.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('15', $counter, 'The matching row must be updated via the join.');
+    }
+
+    /**
+     * Tests that a multi-table UPDATE works with aliases on the primary
+     * and the joined table and with qualified SET columns.
+     */
+    public function testMultiTableUpdateWithAliases()
+    {
+        // The copy row gets the next autoincrement id (1); the second
+        // insert gets id 2 and therefore matches the fixture row with id 2.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'second', 'counter' => 2])
+            ->execute();
+
+        $this->db->update(['m' => 'qb_feature_items'])
+            ->values(['m.counter' => new Expression('m.counter + t2.counter')])
+            ->join(['t2' => 'qb_feature_items_copy'], 'm.id = t2.id')
+            ->where(['m.name' => 'second'])
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('22', $counter, 'The matching row must be updated via the aliased join.');
+    }
 }
