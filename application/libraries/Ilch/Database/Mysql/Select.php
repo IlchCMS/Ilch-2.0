@@ -100,11 +100,30 @@ class Select extends QueryBuilder
     /**
      * Adds table to query builder.
      *
-     * @param string|array $table table without prefix (as array with alias as key)
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key). A Select instance is
+     *        used as a derived table (a subquery in the FROM clause) and
+     *        must be given as an array with an alias, e.g.
+     *        from(['alias' => $select]), because MySQL requires an alias
+     *        for derived tables.
      * @return Select
+     * @throws \InvalidArgumentException if a Select is given without an
+     *         alias
      */
     public function from($table): Select
     {
+        if ($table instanceof Select) {
+            throw new \InvalidArgumentException('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+        }
+
+        if (\is_array($table)) {
+            $tableValue = reset($table);
+            $tableAlias = key($table);
+            if ($tableValue instanceof Select && !\is_string($tableAlias)) {
+                throw new \InvalidArgumentException('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+            }
+        }
+
         $this->table = $table;
 
         return $this;
@@ -225,7 +244,9 @@ class Select extends QueryBuilder
     }
 
     /**
-     * @param string|array $table
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
      * @param string $type
      * @return Expression\Join
      */
@@ -237,7 +258,12 @@ class Select extends QueryBuilder
     /**
      * Create and add a join to the query (builder)
      *
-     * @param string|array $table
+     * The join target may also be a derived table: pass a Select as an
+     * array with an alias, e.g. join(['sub' => $select], 'sub.id = main.id').
+     *
+     * @param string|array|\Ilch\Database\Mysql\Select $table table without
+     *        prefix (as array with alias as key); a Select instance is
+     *        used as a derived table
      * @param string|array $conditions
      * @param string $type
      * @param array|null $fields
@@ -508,11 +534,14 @@ class Select extends QueryBuilder
     }
 
     /**
-     * Create sql for a table (with optional alias)
+     * Create sql for a table (with optional alias). A Select instance is
+     * rendered as a derived table, e.g. "(SELECT ...) AS `alias`".
      *
-     * @param string|array $table
+     * @param string|array|\Ilch\Database\Mysql\Select $table
      *
      * @return string
+     * @throws \InvalidArgumentException if a Select is used without an
+     *         alias (MySQL requires an alias for derived tables)
      */
     protected function getTableSql($table): string
     {
@@ -521,6 +550,14 @@ class Select extends QueryBuilder
             $tableAlias = key($table);
         } else {
             $tableName = $table;
+        }
+
+        if ($tableName instanceof Select) {
+            if (!isset($tableAlias) || !\is_string($tableAlias)) {
+                throw new \InvalidArgumentException('a Select used as a derived table must have an alias');
+            }
+
+            return '(' . $tableName->generateSql() . ') AS ' . $this->db->quote($tableAlias, true);
         }
 
         $sql = $this->db->quote('[prefix]_' . $tableName);

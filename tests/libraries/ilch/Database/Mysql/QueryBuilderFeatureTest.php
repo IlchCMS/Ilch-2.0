@@ -421,4 +421,44 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals('2', $count, 'The colliding rows must be skipped by INSERT IGNORE.');
     }
+
+    // ---- derived tables ----
+
+    /**
+     * Tests that a derived table can be filtered with a WHERE condition
+     * that references the derived table's alias.
+     */
+    public function testDerivedTableWithWhere()
+    {
+        $inner = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items');
+
+        $row = $this->db->select('COUNT(*) AS total')
+            ->from(['sub' => $inner])
+            ->where(['sub.counter >' => 15])
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertEquals('1', $row['total'], 'Only the row with counter 20 must match.');
+    }
+
+    /**
+     * Tests that useFoundRows() works with a derived main table: the found
+     * row count covers all rows of the derived table, while the limited
+     * result only returns the limited rows.
+     */
+    public function testDerivedTableWithUseFoundRows()
+    {
+        $inner = $this->db->select(['id'])
+            ->from('qb_feature_items');
+
+        $result = $this->db->select('id')
+            ->from(['sub' => $inner])
+            ->useFoundRows()
+            ->limit(1)
+            ->execute();
+
+        self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover all rows of the derived table.');
+        self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
+    }
 }

@@ -852,6 +852,98 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         self::assertEquals('SELECT COUNT(*) FROM `[prefix]_Test`', $forShare->generateSqlFoundRows());
     }
 
+    // ---- derived tables ----
+
+    /**
+     * Tests that from() accepts a Select in an array with an alias and
+     * renders it as a derived table.
+     */
+    public function testGenerateSqlForDerivedTable()
+    {
+        $inner = new Select($this->db, ['id', 'name'], 'Source');
+
+        $this->out->from(['sub' => $inner]);
+
+        $expected = 'SELECT * FROM (SELECT `id`,`name` FROM `[prefix]_Source`) AS `sub`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a bare Select passed to from() is rejected, because MySQL
+     * requires an alias for derived tables.
+     */
+    public function testFromRejectsBareSelect()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+
+        $this->out->from($inner);
+    }
+
+    /**
+     * Tests that a Select in an array without a string alias is rejected.
+     */
+    public function testFromRejectsSelectWithoutStringAlias()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('a Select used as a derived table must be passed as an array with an alias, e.g. from(["alias" => $select])');
+
+        $this->out->from([0 => $inner]);
+    }
+
+    /**
+     * Tests that WHERE conditions can reference the derived table's alias.
+     */
+    public function testGenerateSqlForDerivedTableWithWhere()
+    {
+        $inner = new Select($this->db, ['id', 'counter'], 'Source');
+
+        $this->out->from(['sub' => $inner])
+            ->where(['sub.counter >' => 5]);
+
+        $expected = 'SELECT * FROM (SELECT `id`,`counter` FROM `[prefix]_Source`) AS `sub`'
+            . ' WHERE `sub`.`counter` > "5"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that generateSqlFoundRows() works unchanged with a derived
+     * main table.
+     */
+    public function testGenerateSqlFoundRowsWithDerivedTable()
+    {
+        $inner = new Select($this->db, ['id'], 'Source');
+
+        $this->out->from(['sub' => $inner])
+            ->useFoundRows();
+
+        $expected = 'SELECT COUNT(*) FROM (SELECT `id` FROM `[prefix]_Source`) AS `sub`';
+
+        self::assertEquals($expected, $this->out->generateSqlFoundRows());
+    }
+
+    /**
+     * Tests that a derived table can be used as a join target.
+     */
+    public function testGenerateSqlForJoinOnDerivedTable()
+    {
+        $inner = new Select($this->db, ['id', 'name'], 'Source');
+
+        $this->out->from(['a' => 'Test'])
+            ->join(['sub' => $inner], 'a.id = sub.id');
+
+        $expected = 'SELECT * FROM `[prefix]_Test` AS `a`'
+            . ' INNER JOIN (SELECT `id`,`name` FROM `[prefix]_Source`) AS `sub` ON `a`.`id` = `sub`.`id`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     /**
      * @dataProvider dpForTestGenerateSqlWithGroup
      *
