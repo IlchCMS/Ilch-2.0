@@ -107,6 +107,38 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertFalse($this->db->ifForeignKeyConstraintExists('[prefix]_menu_items', 'wrongConstraintName'), 'Returning false for a clearly wrong contraint name failed.');
     }
 
+    // ---- Table and column existence tests ----
+
+    /**
+     * Tests that ifColumnExists reports existing and missing columns.
+     */
+    public function testIfColumnExists()
+    {
+        self::assertTrue($this->db->ifColumnExists('groups', 'name'), 'An existing column must be reported.');
+        self::assertTrue($this->db->ifColumnExists('[prefix]_groups', 'id'), 'An existing column must be reported when the table is given with the [prefix]_ token.');
+        self::assertFalse($this->db->ifColumnExists('groups', 'no_such_column_xyz'), 'A missing column must not be reported.');
+        self::assertFalse($this->db->ifColumnExists('no_such_table_xyz', 'name'), 'A column in a missing table must not be reported.');
+    }
+
+    /**
+     * Tests that ifColumnExists only looks at the current database: a
+     * column that only exists in a table of the same name in another
+     * database must not be reported.
+     */
+    public function testIfColumnExistsIsLimitedToTheCurrentDatabase()
+    {
+        $this->db->query('DROP DATABASE IF EXISTS ilch2test_other_schema');
+        $this->db->query('CREATE DATABASE ilch2test_other_schema');
+
+        try {
+            $this->db->query('CREATE TABLE ilch2test_other_schema.groups (id INT, only_in_other_db VARCHAR(10))');
+
+            self::assertFalse($this->db->ifColumnExists('groups', 'only_in_other_db'), 'A column that only exists in another database must not be reported.');
+        } finally {
+            $this->db->query('DROP DATABASE IF EXISTS ilch2test_other_schema');
+        }
+    }
+
     // ---- HAVING tests ----
 
     /**

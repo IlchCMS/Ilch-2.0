@@ -376,7 +376,11 @@ class Mysql
     public function ifColumnExists(string $table, string $column): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        $sql = 'SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE COLUMN_NAME = \'' . $column . '\' AND TABLE_NAME = \'[prefix]_' . $table . '\'';
+        // Filter by TABLE_SCHEMA so a column in a table of another database
+        // with the same name does not cause a false positive
+        $sql = 'SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = \'' . $this->escape($this->getDatabaseName())
+            . '\' AND COLUMN_NAME = \'' . $this->escape($column)
+            . '\' AND TABLE_NAME = \'[prefix]_' . $this->escape($table) . '\'';
         $result = $this->query($sql);
 
         return \mysqli_num_rows($result) > 0;
