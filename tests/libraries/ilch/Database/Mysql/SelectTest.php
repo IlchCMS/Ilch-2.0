@@ -751,6 +751,14 @@ class SelectTest extends \PHPUnit\Framework\TestCase
                 'groupByFields' => ['GROUP_CONCAT(field1)'],
                 'expectedSqlPart' => 'GROUP_CONCAT(field1)'
             ],
+            'average function in group by' => [
+                'groupByFields' => ['AVG(id)'],
+                'expectedSqlPart' => 'AVG(id)'
+            ],
+            'column containing an opening parenthesis is quoted' => [
+                'groupByFields' => ['a(b'],
+                'expectedSqlPart' => '`a(b`'
+            ],
             'multiple fields with table and aggregate function in group by' => [
                 'groupByFields' => ['GROUP_CONCAT(field1)', 'GROUP_CONCAT(table.field2)'],
                 'expectedSqlPart' => 'GROUP_CONCAT(field1),GROUP_CONCAT(table.field2)'

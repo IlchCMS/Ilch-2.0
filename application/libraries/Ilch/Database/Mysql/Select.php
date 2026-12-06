@@ -496,7 +496,7 @@ class Select extends QueryBuilder
             foreach ($this->groupByFields as $key => $value) {
                 if (\is_int($key)) {
                     // Regular expression to detect a function call like AVG().
-                    if (preg_match('([a-zA-Z_]+\(.*\))', $value) === 1) {
+                    if (preg_match('/^[A-Za-z_]+\(.+\)$/', $value) === 1) {
                         $fields[] = $value;
                     } else {
                         $fields[] = $this->db->quote($value);
