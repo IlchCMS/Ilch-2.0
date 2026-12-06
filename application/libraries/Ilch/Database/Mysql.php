@@ -320,21 +320,26 @@ class Mysql
      */
     public function getSqlWithPrefix(string $sql): string
     {
+        // Escape the preg_replace replacement metacharacters so a prefix
+        // containing e.g. "$" or "\" is inserted literally and not
+        // interpreted as a backreference
+        $prefix = \str_replace(['\\', '$'], ['\\\\', '\\$'], $this->prefix);
+
         if (\preg_match('/^UPDATE `?\[prefix\]_\S+`?\s+SET/is', $sql)) {
             $sql = \preg_replace(
                 '/^UPDATE `?\[prefix\]_(\S+?)`?([\s\.,]|$)/i',
-                'UPDATE `' . $this->prefix . "\\1`\\2",
+                'UPDATE `' . $prefix . "\\1`\\2",
                 $sql
             );
         } elseif (\preg_match('/^INSERT INTO `?\[prefix\]_\S+`?\s+[a-z0-9\s,\)\(]*?VALUES/is', $sql)) {
             $sql = \preg_replace(
                 '/^INSERT INTO `?\[prefix\]_(\S+?)`?([\s\.,]|$)/i',
-                'INSERT INTO `' . $this->prefix . "\\1`\\2",
+                'INSERT INTO `' . $prefix . "\\1`\\2",
                 $sql
             );
         } else {
             while (\preg_match('/\[prefix\]_(\S+?)([\s\.,]|$)/', $sql)) {
-                $sql = \preg_replace('/\[prefix\]_(\S+?)([\s\.,]|$)/', $this->prefix . "\\1\\2", $sql);
+                $sql = \preg_replace('/\[prefix\]_(\S+?)([\s\.,]|$)/', $prefix . "\\1\\2", $sql);
             }
         }
 

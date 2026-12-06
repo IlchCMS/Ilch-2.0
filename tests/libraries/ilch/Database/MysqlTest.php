@@ -240,6 +240,27 @@ class MysqlTest extends \PHPUnit\Ilch\DatabaseTestCase
         $this->db->queryMulti('SELECT 1; SELECT * FROM [prefix]_no_such_table_xyz');
     }
 
+    // ---- Prefix and connection tests ----
+
+    /**
+     * Tests that a prefix containing preg_replace() replacement
+     * metacharacters is inserted literally by getSqlWithPrefix().
+     */
+    public function testGetSqlWithPrefixInsertsPrefixLiterally()
+    {
+        $originalPrefix = $this->db->getPrefix();
+
+        try {
+            $this->db->setPrefix('a$1b');
+            self::assertSame('SELECT * FROM a$1bgroups', $this->db->getSqlWithPrefix('SELECT * FROM [prefix]_groups'), 'A $ sign in the prefix must not be interpreted as a backreference.');
+
+            $this->db->setPrefix('a\\b');
+            self::assertSame('SELECT * FROM a\bgroups', $this->db->getSqlWithPrefix('SELECT * FROM [prefix]_groups'), 'A backslash in the prefix must be inserted literally.');
+        } finally {
+            $this->db->setPrefix($originalPrefix);
+        }
+    }
+
     /**
      * Tests that a failed connection throws a RuntimeException containing
      * the server error message.
