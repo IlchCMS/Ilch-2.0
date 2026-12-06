@@ -53,6 +53,7 @@ import {
     TableCellProperties,
     TableColumnResize,
     TableProperties,
+    TableRowResize,
     TableToolbar,
     TextTransformation,
     Underline,
@@ -64,7 +65,7 @@ import { Ilchmedia } from 'Ilchmedia';
 
 // Define reusable base + named configs
 const baseConfig = {
-  plugins: [
+    plugins: [
         Alignment,
         Autoformat,
         AutoImage,
@@ -121,11 +122,12 @@ const baseConfig = {
         TableCellProperties,
         TableColumnResize,
         TableProperties,
+        TableRowResize,
         TableToolbar,
         TextTransformation,
         Underline,
         Undo
-        ],
+    ],
   toolbar: [ 'undo', 'redo', '|', 'bold', 'italic' ],
   licenseKey: 'GPL'
 };
