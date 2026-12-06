@@ -401,7 +401,12 @@ class Mysql
     public function ifForeignKeyConstraintExists(string $table, string $constraintName): bool
     {
         $table = \str_replace('[prefix]_', '', $table);
-        return $this->queryCell("SELECT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema='" . $this->getDatabaseName() . "' AND table_name='" . '[prefix]_' . $table . "' AND constraint_name='" . $constraintName . "');");
+        $sql = 'SELECT EXISTS (SELECT 1 FROM information_schema.table_constraints '
+            . 'WHERE table_schema = \'' . $this->escape($this->getDatabaseName()) . '\' '
+            . 'AND table_name = \'[prefix]_' . $this->escape($table) . '\' '
+            . 'AND constraint_name = \'' . $this->escape($constraintName) . '\');';
+
+        return $this->queryCell($sql);
     }
 
     /**
