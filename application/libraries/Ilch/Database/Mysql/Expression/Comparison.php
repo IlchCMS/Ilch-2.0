@@ -41,6 +41,12 @@ class Comparison implements CompositePart
      */
     public function __toString()
     {
+        // an empty left side (f.e. EXISTS subqueries) must not render a
+        // leading space inside composite expressions
+        if ($this->left === '') {
+            return $this->operator . ' ' . $this->right;
+        }
+
         return $this->left . ' ' . $this->operator . ' ' . $this->right;
     }
 }

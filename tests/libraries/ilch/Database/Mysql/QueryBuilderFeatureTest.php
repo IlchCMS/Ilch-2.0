@@ -779,4 +779,65 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
         self::assertCount(1, $rows, 'Only the row with a matching counter must match.');
         self::assertEquals('first', $rows[0]['name'], 'The row with the matching counter must be returned.');
     }
+
+    /**
+     * Tests that an EXISTS condition with a correlated subquery returns
+     * only the rows with a matching child row.
+     */
+    public function testExistsComparisonOverFixtureData()
+    {
+        // Add one copy row matching the fixture row with id 1 ("first").
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+
+        $exists = $this->db->select('qb_feature_items_copy.id')
+            ->from('qb_feature_items_copy')
+            ->where(['qb_feature_items_copy.id = qb_feature_items.id']);
+
+        $rows = $this->db->select('qb_feature_items.name')
+            ->from('qb_feature_items')
+            ->where(['EXISTS' => $exists])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row with a matching child row must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row with the matching child row must be returned.');
+    }
+
+    /**
+     * Tests that a NOT EXISTS condition returns only the rows without a
+     * matching child row.
+     */
+    public function testNotExistsComparisonOverFixtureData()
+    {
+        // The copy table is empty before the test, so no fixture row has a
+        // matching child row.
+        $notExists = $this->db->select('qb_feature_items_copy.id')
+            ->from('qb_feature_items_copy')
+            ->where(['qb_feature_items_copy.id = qb_feature_items.id']);
+
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['NOT EXISTS' => $notExists])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'Both fixture rows must match without any child row.');
+    }
+
+    /**
+     * Tests that a REGEXP condition filters by regular expression.
+     */
+    public function testRegexpComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['name REGEXP' => '^f.*t$'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row matching the expression must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row matching the expression must be returned.');
+    }
 }

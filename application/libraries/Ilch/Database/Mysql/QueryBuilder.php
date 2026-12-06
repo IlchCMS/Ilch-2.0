@@ -123,6 +123,8 @@ abstract class QueryBuilder
      *    $qb->comp('id IN', $select);         // id IN (SELECT ...)
      *    $qb->comp('price =', $select);       // price = (SELECT ...) - the
      *                                          // subquery must return at most one row
+     *    $qb->comp('EXISTS', $select);        // EXISTS (SELECT ...)
+     *    $qb->comp('name REGEXP', '^a.*z$');  // name REGEXP '^a.*z$'
      * ```
      *
      * @param string $fieldAndOperator field optionally followed by the operator
@@ -363,7 +365,7 @@ abstract class QueryBuilder
      */
     protected function createComparisonExpression($key, $value)
     {
-        $singleComparisonOperators =  ['=', '<=', '>=', '<', '>', '!=', '<>', 'LIKE', 'NOT LIKE', 'IS', 'IS NOT'];
+        $singleComparisonOperators =  ['=', '<=', '>=', '<', '>', '!=', '<>', 'LIKE', 'NOT LIKE', 'IS', 'IS NOT', 'REGEXP', 'NOT REGEXP'];
 
         // expect comparison of 2 fields -> don't escape (f.e. join conditions)
         if (\is_int($key)) {
@@ -388,6 +390,11 @@ abstract class QueryBuilder
             }
         } else {
             // string key -> comparison with value(s)
+            $keyUpper = \strtoupper($key);
+            if (\in_array($keyUpper, ['EXISTS', 'NOT EXISTS'], true) && $value instanceof Select) {
+                return new Expression\Comparison('', $keyUpper, '(' . $value->generateSql() . ')');
+            }
+
             $keyParts = explode(' ', $key);
             $left = $this->quoteExpressionPart(array_shift($keyParts));
             if (!empty($keyParts)) {

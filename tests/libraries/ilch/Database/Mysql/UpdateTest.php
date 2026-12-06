@@ -456,6 +456,83 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that EXISTS renders without a left side.
+     */
+    public function testCompForExists()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $comparison = $this->out->comp('EXISTS', $sub);
+
+        self::assertEquals('EXISTS (SELECT `id` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that NOT EXISTS renders without a left side.
+     */
+    public function testCompForNotExists()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $comparison = $this->out->comp('NOT EXISTS', $sub);
+
+        self::assertEquals('NOT EXISTS (SELECT `id` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that the EXISTS key is case-insensitive.
+     */
+    public function testCompForExistsIsCaseInsensitive()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $comparison = $this->out->comp('exists', $sub);
+
+        self::assertEquals('EXISTS (SELECT `id` FROM `[prefix]_Source`)', (string) $comparison);
+    }
+
+    /**
+     * Tests that an EXISTS condition inside a composite expression does
+     * not render a leading space.
+     */
+    public function testGenerateSqlForExistsInCompositeWhere()
+    {
+        $sub = new Select($this->db, ['id'], 'Source');
+
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->where([
+                $this->out->comp('EXISTS', $sub),
+                'id' => 5,
+            ]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `super` = "data"'
+            . ' WHERE (EXISTS (SELECT `id` FROM `[prefix]_Source`) AND `id` = "5")';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that REGEXP renders with its escaped pattern.
+     */
+    public function testCompForRegexp()
+    {
+        $comparison = $this->out->comp('name REGEXP', '^a.*z$');
+
+        self::assertEquals('`name` REGEXP "^a.*z$"', (string) $comparison);
+    }
+
+    /**
+     * Tests that NOT REGEXP renders with its operator.
+     */
+    public function testCompForNotRegexp()
+    {
+        $comparison = $this->out->comp('name NOT REGEXP', '^a');
+
+        self::assertEquals('`name` NOT REGEXP "^a"', (string) $comparison);
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */
