@@ -36,7 +36,14 @@ class Insert extends QueryBuilder
     }
 
     /**
-     * @param array $values values as [name => value]
+     * Sets the values of the insert query.
+     *
+     * @param array $values values as [name => value]; each value may be a
+     *                      scalar or a \Ilch\Database\Mysql\Expression\Expression
+     *                      object that is inserted as raw SQL (e.g. "NOW()").
+     *                      A plain null value is skipped, so the column
+     *                      default applies; to store an explicit NULL use
+     *                      new \Ilch\Database\Mysql\Expression\Expression('NULL')
      * @return Insert
      */
     public function values(array $values)
@@ -107,17 +114,23 @@ class Insert extends QueryBuilder
             if (empty($this->columns)) {
                 $this->multipleRows = false;
                 foreach ($this->values as $key => $value) {
+                    // plain null keeps the current skip behaviour; use
+                    // new Expression\Expression('NULL') to store an explicit NULL
                     if ($value === null) {
                         continue;
                     }
 
                     $sqlFields[] = $this->db->quote($key);
-                    $sqlValues[] = $this->db->escape($value, true);
+                    $sqlValues[] = $value instanceof Expression\Expression
+                        ? (string) $value
+                        : $this->db->escape($value, true);
                 }
             } else {
                 $this->multipleRows = true;
                 $escapeFunc = function ($value) {
-                    return $this->db->escape($value, true);
+                    return $value instanceof Expression\Expression
+                        ? (string) $value
+                        : $this->db->escape($value, true);
                 };
                 $countOfColumns = \count($this->columns);
                 $countOfRows = \count($this->values);
@@ -144,7 +157,7 @@ class Insert extends QueryBuilder
                     if ($rowWithMultipleValues) {
                         $sqlValues[] = '(' . implode(',', array_map($escapeFunc, $value)) . ')';
                     } else {
-                        $sqlValues[] = '(' . $this->db->escape($value, true) . ')';
+                        $sqlValues[] = '(' . $escapeFunc($value) . ')';
                     }
                 }
             }

@@ -1,0 +1,12 @@
+qb_feature_items:
+  -
+    id: 1
+    name: "first"
+    counter: 10
+    created: "2026-01-01 00:00:00"
+
+  -
+    id: 2
+    name: "second"
+    counter: 20
+    created: "2026-01-02 00:00:00"

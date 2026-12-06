@@ -77,6 +77,53 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that Expression values are used as raw SQL and never passed to
+     * escape() - observable here because the mocked escape() wraps every
+     * value in double quotes.
+     */
+    public function testGenerateSqlForExpressionValues()
+    {
+        $this->out->table('Test')
+            ->values([
+                'counter' => new Expression\Expression('counter + 1'),
+                'updated' => new Expression\Expression('NOW()'),
+                'name' => 'data',
+            ]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET '
+            . '`counter` = counter + 1,`updated` = NOW(),`name` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that an explicit NULL can be stored via Expression('NULL').
+     */
+    public function testGenerateSqlForNullExpression()
+    {
+        $this->out->table('Test')
+            ->values(['name' => new Expression\Expression('NULL')]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `name` = NULL';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a plain null value keeps the current skip behaviour, so
+     * the existing column value is not overwritten.
+     */
+    public function testGenerateSqlSkipsPlainNullValues()
+    {
+        $this->out->table('Test')
+            ->values(['name' => null, 'counter' => 5]);
+
+        $expected = 'UPDATE `[prefix]_Test` SET `counter` = "5"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */
