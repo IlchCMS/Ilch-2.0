@@ -16,27 +16,34 @@ class InsertTest extends \PHPUnit\Framework\TestCase
      */
     protected $out;
 
+    /**
+     * Mocked database adapter
+     *
+     * @var \Ilch\Database\Mysql
+     */
+    protected $db;
+
     protected $lastInsetId = 5;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $db = $this->getMockBuilder('\Ilch\Database\Mysql')
+        $this->db = $this->getMockBuilder('\Ilch\Database\Mysql')
             ->disableOriginalConstructor()
             ->onlyMethods(['escape', 'getLastInsertId'])
             ->getMock();
-        $db->method('escape')
+        $this->db->method('escape')
             ->willReturnCallback(function ($value, $addQuotes = false) {
                 if ($addQuotes) {
                     $value = '"' . $value . '"';
                 }
                 return $value;
             });
-        $db->method('getLastInsertId')
+        $this->db->method('getLastInsertId')
             ->willReturn($this->lastInsetId);
 
-        $this->out = new Insert($db);
+        $this->out = new Insert($this->db);
     }
 
     public function testGenerateSqlWithoutTable()
@@ -345,6 +352,127 @@ class InsertTest extends \PHPUnit\Framework\TestCase
             'onDuplicateKeyUpdate first' => [true],
             'replace first' => [false],
         ];
+    }
+
+    // ---- fromSelect (INSERT ... SELECT) ----
+
+    /**
+     * Tests that fromSelect() with a Select builder generates an
+     * INSERT ... SELECT statement without a column list.
+     */
+    public function testGenerateSqlForFromSelect()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->out->into('Test')
+            ->fromSelect($inner);
+
+        $expected = 'INSERT INTO `[prefix]_Test` SELECT * FROM `[prefix]_Source`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that fromSelect() can be combined with columns() to limit the
+     * target columns.
+     */
+    public function testGenerateSqlForFromSelectWithColumns()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->out->into('Test')
+            ->columns(['name', 'counter'])
+            ->fromSelect($inner);
+
+        $expected = 'INSERT INTO `[prefix]_Test` (`name`,`counter`) SELECT * FROM `[prefix]_Source`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that fromSelect() with a string uses the given select sql
+     * verbatim.
+     */
+    public function testGenerateSqlForFromSelectWithRawSql()
+    {
+        $this->out->into('Test')
+            ->fromSelect('SELECT * FROM `[prefix]_Source` WHERE `id` > 0');
+
+        $expected = 'INSERT INTO `[prefix]_Test` SELECT * FROM `[prefix]_Source` WHERE `id` > 0';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that ignore() and replace() compose with fromSelect().
+     */
+    public function testGenerateSqlForFromSelectWithIgnoreAndReplace()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->out->into('Test')
+            ->ignore()
+            ->fromSelect($inner);
+
+        $expected = 'INSERT IGNORE INTO `[prefix]_Test` SELECT * FROM `[prefix]_Source`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+
+        $replace = new Insert($this->db);
+        $replace->into('Test')
+            ->replace()
+            ->fromSelect($inner);
+
+        $expected = 'REPLACE INTO `[prefix]_Test` SELECT * FROM `[prefix]_Source`';
+
+        self::assertEquals($expected, $replace->generateSql());
+    }
+
+    /**
+     * Tests that onDuplicateKeyUpdate() composes with fromSelect().
+     */
+    public function testGenerateSqlForFromSelectWithOnDuplicateKeyUpdate()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->out->into('Test')
+            ->fromSelect($inner)
+            ->onDuplicateKeyUpdate(['counter' => new Expression\Expression('counter + 1')]);
+
+        $expected = 'INSERT INTO `[prefix]_Test` SELECT * FROM `[prefix]_Source`'
+            . ' ON DUPLICATE KEY UPDATE `counter` = counter + 1';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that values() and fromSelect() are mutually exclusive.
+     */
+    public function testGenerateSqlForFromSelectWithValuesThrows()
+    {
+        $inner = new Select($this->db, null, 'Source');
+
+        $this->out->into('Test')
+            ->values(['name' => 'x'])
+            ->fromSelect($inner);
+
+        $this->expectException('RuntimeException');
+        $this->expectExceptionMessage('values and fromSelect are mutually exclusive');
+
+        $this->out->generateSql();
+    }
+
+    /**
+     * Tests that fromSelect() rejects anything that is neither a Select
+     * nor a string.
+     */
+    public function testFromSelectRejectsInvalidType()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('fromSelect() expects a Select or a raw select sql string');
+
+        $this->out->into('Test')
+            ->fromSelect(42);
     }
 
     /**

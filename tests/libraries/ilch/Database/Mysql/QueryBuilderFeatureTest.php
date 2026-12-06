@@ -40,7 +40,19 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
     protected static function getSchemaSQLQueries(): string
     {
+        // The copy table is the target of the INSERT ... SELECT tests. It
+        // has no fixture rows: the tests copy rows into it, and the
+        // per-test restoration brings it back to the empty state.
         return 'CREATE TABLE `[prefix]_qb_feature_items` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `name` VARCHAR(255) NOT NULL,
+                `counter` INT(11) NOT NULL DEFAULT \'0\',
+                `created` DATETIME NULL DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `name` (`name`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+            CREATE TABLE `[prefix]_qb_feature_items_copy` (
                 `id` INT(11) NOT NULL AUTO_INCREMENT,
                 `name` VARCHAR(255) NOT NULL,
                 `counter` INT(11) NOT NULL DEFAULT \'0\',
@@ -339,5 +351,74 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertArrayHasKey('counter', $row, 'The LOCK IN SHARE MODE read must return the row.');
         self::assertEquals('20', $row['counter']);
+    }
+
+    // ---- INSERT ... SELECT ----
+
+    /**
+     * Tests that an insert via fromSelect() copies the rows of a select
+     * into another table and returns the number of inserted rows.
+     */
+    public function testInsertFromSelectCopiesRows()
+    {
+        $inner = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $inserted = $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->fromSelect($inner)
+            ->execute();
+
+        self::assertEquals(2, (int) $inserted, 'Both fixture rows must be copied.');
+
+        $rows = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items_copy')
+            ->order(['name' => 'ASC'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'The copy table must contain exactly the copied rows.');
+        self::assertEquals('first', $rows[0]['name']);
+        self::assertEquals('10', $rows[0]['counter']);
+        self::assertEquals('second', $rows[1]['name']);
+        self::assertEquals('20', $rows[1]['counter']);
+    }
+
+    /**
+     * Tests that INSERT IGNORE ... SELECT skips colliding rows instead of
+     * failing, when the target table carries a unique key.
+     */
+    public function testInsertIgnoreFromSelectSkipsConflictingRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->ignore()
+            ->fromSelect($select)
+            ->execute();
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('2', $count, 'Both rows must be inserted on the first run.');
+
+        // The second run collides with the unique name key of the rows the
+        // first run inserted and must be skipped completely.
+        $this->db->insert('qb_feature_items_copy')
+            ->columns(['name', 'counter'])
+            ->ignore()
+            ->fromSelect($select)
+            ->execute();
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('2', $count, 'The colliding rows must be skipped by INSERT IGNORE.');
     }
 }

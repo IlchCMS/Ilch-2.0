@@ -23,6 +23,8 @@ class Insert extends QueryBuilder
     private $ignore = false;
     /** @var bool */
     private $replace = false;
+    /** @var Select|string|null */
+    private $fromSelect;
 
     /**
      * @param \Ilch\Database\Mysql $db
@@ -75,6 +77,34 @@ class Insert extends QueryBuilder
     public function columns(array $columns)
     {
         $this->columns = $columns;
+        return $this;
+    }
+
+    /**
+     * Sets the source of the inserted rows to a SELECT query, generating
+     * an "INSERT ... SELECT" statement, e.g.
+     * "INSERT INTO `[prefix]_target` SELECT ... FROM ...".
+     *
+     * A Select instance is converted to its generated SQL; a string is
+     * used verbatim (raw SQL, same trust level as a raw query() call).
+     *
+     * May be combined with columns() to limit the target columns
+     * ("INSERT INTO target (a, b) SELECT ...") and with ignore(),
+     * replace() and onDuplicateKeyUpdate(). It is mutually exclusive with
+     * values(); generateSql() throws if both are set.
+     *
+     * @param Select|string $select select builder or raw select sql
+     * @return Insert
+     * @throws \InvalidArgumentException if $select is neither a Select nor
+     *         a string
+     */
+    public function fromSelect($select): Insert
+    {
+        if (!$select instanceof Select && !\is_string($select)) {
+            throw new \InvalidArgumentException('fromSelect() expects a Select or a raw select sql string');
+        }
+
+        $this->fromSelect = $select;
         return $this;
     }
 
@@ -145,7 +175,9 @@ class Insert extends QueryBuilder
      *             inserts; the number of affected rows for multi-row
      *             inserts. For multi-row inserts the autoincrement primary
      *             key of the first inserted row equals lastInsertId() if
-     *             a caller needs it.
+     *             a caller needs it. The same applies to an insert via
+     *             fromSelect() (INSERT ... SELECT): the number of inserted
+     *             rows is returned.
      *
      *             For a single-row upsert (ON DUPLICATE KEY UPDATE) the
      *             return value is lastInsertId(): on the insert path (a
@@ -193,74 +225,97 @@ class Insert extends QueryBuilder
             $prefix = 'REPLACE';
         }
 
-        $sql = $prefix . ' INTO ' . $this->db->quote('[prefix]_' . $this->table) . ' (';
-        $sqlValues = [];
-        $sqlFields = $sqlValues;
+        $sql = $prefix . ' INTO ' . $this->db->quote('[prefix]_' . $this->table);
 
-        if (!empty($this->values)) {
-            if (empty($this->columns)) {
-                $this->multipleRows = false;
-                foreach ($this->values as $key => $value) {
-                    // plain null keeps the current skip behaviour; use
-                    // new Expression\Expression('NULL') to store an explicit NULL
-                    if ($value === null) {
-                        continue;
-                    }
+        if ($this->fromSelect !== null) {
+            if (isset($this->values)) {
+                throw new \RuntimeException('values and fromSelect are mutually exclusive');
+            }
 
-                    $sqlFields[] = $this->db->quote($key);
-                    $sqlValues[] = $value instanceof Expression\Expression
-                        ? (string) $value
-                        : $this->db->escape($value, true);
-                }
-            } else {
-                $this->multipleRows = true;
-                $escapeFunc = function ($value) {
-                    return $value instanceof Expression\Expression
-                        ? (string) $value
-                        : $this->db->escape($value, true);
-                };
-                $countOfColumns = \count($this->columns);
-                $countOfRows = \count($this->values);
+            // INSERT ... SELECT always inserts multiple rows.
+            $this->multipleRows = true;
 
+            if (!empty($this->columns)) {
+                $sqlColumns = [];
                 foreach ($this->columns as $column) {
-                    $sqlFields[] = $this->db->quote($column);
+                    $sqlColumns[] = $this->db->quote($column);
                 }
+                $sql .= ' (' . implode(',', $sqlColumns) . ')';
+            }
 
-                foreach ($this->values as $value) {
-                    $rowWithMultipleValues = \is_array($value);
+            $sql .= ' ' . ($this->fromSelect instanceof Select
+                ? $this->fromSelect->generateSql()
+                : $this->fromSelect);
+        } else {
+            $sql .= ' (';
+            $sqlValues = [];
+            $sqlFields = $sqlValues;
 
-                    if (!$rowWithMultipleValues && $countOfColumns !== 1) {
-                        throw new \RuntimeException('no valid values for insert');
+            if (!empty($this->values)) {
+                if (empty($this->columns)) {
+                    $this->multipleRows = false;
+                    foreach ($this->values as $key => $value) {
+                        // plain null keeps the current skip behaviour; use
+                        // new Expression\Expression('NULL') to store an explicit NULL
+                        if ($value === null) {
+                            continue;
+                        }
+
+                        $sqlFields[] = $this->db->quote($key);
+                        $sqlValues[] = $value instanceof Expression\Expression
+                            ? (string) $value
+                            : $this->db->escape($value, true);
+                    }
+                } else {
+                    $this->multipleRows = true;
+                    $escapeFunc = function ($value) {
+                        return $value instanceof Expression\Expression
+                            ? (string) $value
+                            : $this->db->escape($value, true);
+                    };
+                    $countOfColumns = \count($this->columns);
+                    $countOfRows = \count($this->values);
+
+                    foreach ($this->columns as $column) {
+                        $sqlFields[] = $this->db->quote($column);
                     }
 
-                    if ($rowWithMultipleValues && ($countOfColumns !== \count($value))) {
-                        throw new \RuntimeException('count of values does not fit the count of columns');
-                    }
+                    foreach ($this->values as $value) {
+                        $rowWithMultipleValues = \is_array($value);
 
-                    if ($countOfRows > 1000) {
-                        throw new \RuntimeException('not more than 1000 rows allowed');
-                    }
+                        if (!$rowWithMultipleValues && $countOfColumns !== 1) {
+                            throw new \RuntimeException('no valid values for insert');
+                        }
 
-                    if ($rowWithMultipleValues) {
-                        $sqlValues[] = '(' . implode(',', array_map($escapeFunc, $value)) . ')';
-                    } else {
-                        $sqlValues[] = '(' . $escapeFunc($value) . ')';
+                        if ($rowWithMultipleValues && ($countOfColumns !== \count($value))) {
+                            throw new \RuntimeException('count of values does not fit the count of columns');
+                        }
+
+                        if ($countOfRows > 1000) {
+                            throw new \RuntimeException('not more than 1000 rows allowed');
+                        }
+
+                        if ($rowWithMultipleValues) {
+                            $sqlValues[] = '(' . implode(',', array_map($escapeFunc, $value)) . ')';
+                        } else {
+                            $sqlValues[] = '(' . $escapeFunc($value) . ')';
+                        }
                     }
                 }
             }
-        }
 
-        if (empty($sqlFields)) {
-            throw new \RuntimeException('no valid values for insert');
-        }
+            if (empty($sqlFields)) {
+                throw new \RuntimeException('no valid values for insert');
+            }
 
-        $sql .= implode(',', $sqlFields);
-        $sql .= ') VALUES ';
+            $sql .= implode(',', $sqlFields);
+            $sql .= ') VALUES ';
 
-        if ($this->multipleRows) {
-            $sql .= implode(',', $sqlValues);
-        } else {
-            $sql .= '(' . implode(',', $sqlValues) . ')';
+            if ($this->multipleRows) {
+                $sql .= implode(',', $sqlValues);
+            } else {
+                $sql .= '(' . implode(',', $sqlValues) . ')';
+            }
         }
 
         if (!empty($this->onDuplicateKeyUpdate)) {
