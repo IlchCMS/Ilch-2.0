@@ -617,4 +617,44 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals('22', $counter, 'The matching row must be updated via the aliased join.');
     }
+
+    // ---- multi-table delete ----
+
+    /**
+     * Tests that a multi-table DELETE with a join deletes the rows of the
+     * primary table where the joined table matches, and leaves the other
+     * rows untouched.
+     */
+    public function testMultiTableDeleteWithJoin()
+    {
+        // The copy rows get the autoincrement ids 1 and 2 and therefore
+        // match both fixture rows by id.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'second', 'counter' => 99])
+            ->execute();
+
+        $affected = $this->db->delete('qb_feature_items')
+            ->join('qb_feature_items_copy', 'qb_feature_items.id = qb_feature_items_copy.id')
+            ->where(['qb_feature_items.name' => 'second'])
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'Only the matching row must be deleted.');
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('1', $count, 'Only the non-matching fixture row must remain.');
+
+        $name = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('first', $name, 'The non-matching row must still be there.');
+    }
 }
