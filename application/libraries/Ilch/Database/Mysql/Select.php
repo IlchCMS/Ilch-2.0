@@ -49,6 +49,12 @@ class Select extends QueryBuilder
     /** @var bool */
     protected $useFoundRows = false;
 
+    /** @var bool */
+    protected $forUpdate = false;
+
+    /** @var bool */
+    protected $forShare = false;
+
     /**
      * Create Select Statement Query Builder
      *
@@ -279,6 +285,53 @@ class Select extends QueryBuilder
     }
 
     /**
+     * Appends the "FOR UPDATE" clause to the generated query.
+     *
+     * The selected rows are locked exclusively until the current
+     * transaction is committed or rolled back. With InnoDB the lock is
+     * taken on the rows of every table involved in the statement, so
+     * joined tables are locked as well.
+     *
+     * @return Select
+     * @throws \InvalidArgumentException if a "LOCK IN SHARE MODE" clause
+     *         was set before (the lock clauses are mutually exclusive)
+     */
+    public function forUpdate(): Select
+    {
+        if ($this->forShare) {
+            throw new \InvalidArgumentException('FOR UPDATE and LOCK IN SHARE MODE are mutually exclusive');
+        }
+
+        $this->forUpdate = true;
+        return $this;
+    }
+
+    /**
+     * Appends the "LOCK IN SHARE MODE" clause to the generated query.
+     *
+     * The selected rows are locked for reading until the current
+     * transaction is committed or rolled back. With InnoDB the lock is
+     * taken on the rows of every table involved in the statement, so
+     * joined tables are locked as well.
+     *
+     * "LOCK IN SHARE MODE" is used instead of "FOR SHARE" because the
+     * latter only exists from MySQL 8.0 / MariaDB 10.9 onwards.
+     *
+     * @return Select
+     * @throws \InvalidArgumentException if a "FOR UPDATE" clause was set
+     *         before (the lock clauses are mutually exclusive)
+     */
+    public function forShare(): Select
+    {
+        if ($this->forUpdate) {
+            throw new \InvalidArgumentException('FOR UPDATE and LOCK IN SHARE MODE are mutually exclusive');
+        }
+
+        $this->forShare = true;
+        return $this;
+    }
+
+    /**
      * Execute the generated query
      *
      * @return Result
@@ -326,6 +379,10 @@ class Select extends QueryBuilder
      * Generate the SQL to get the total rows.
      * This is a replacement for the since MySQL 8.0.17 deprecated
      * SQL_CALC_FOUND_ROWS query modifier and FOUND_ROWS().
+     *
+     * The FOR UPDATE / LOCK IN SHARE MODE clause is intentionally not
+     * included: the found-rows query is a separate COUNT query and
+     * locking there would only be a side effect.
      *
      * @return string
      * @since 2.1.43
@@ -408,6 +465,13 @@ class Select extends QueryBuilder
                 array_unshift($limitParts, max($this->page - 1, 0) * $limit);
             }
             $sql .= ' LIMIT ' . implode(', ', $limitParts);
+        }
+
+        // add locking clause to sql (must come last, after LIMIT)
+        if ($this->forUpdate) {
+            $sql .= ' FOR UPDATE';
+        } elseif ($this->forShare) {
+            $sql .= ' LOCK IN SHARE MODE';
         }
 
         return $sql;
