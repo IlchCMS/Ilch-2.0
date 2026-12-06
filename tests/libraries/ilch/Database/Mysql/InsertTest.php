@@ -192,6 +192,162 @@ class InsertTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that onDuplicateKeyUpdate() appends the ON DUPLICATE KEY
+     * UPDATE clause with quoted scalar values.
+     */
+    public function testGenerateSqlForOnDuplicateKeyUpdate()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1])
+            ->onDuplicateKeyUpdate(['counter' => 2]);
+
+        $expected = 'INSERT INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("x","1")'
+            . ' ON DUPLICATE KEY UPDATE `counter` = "2"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that onDuplicateKeyUpdate() accepts mixed scalar and
+     * Expression values, the latter used as raw SQL and never passed to
+     * escape() - observable here because the mocked escape() wraps every
+     * value in double quotes.
+     */
+    public function testGenerateSqlForOnDuplicateKeyUpdateWithExpressions()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1])
+            ->onDuplicateKeyUpdate([
+                'name' => new Expression\Expression('VALUES(name)'),
+                'counter' => new Expression\Expression('counter + 1'),
+            ]);
+
+        $expected = 'INSERT INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("x","1")'
+            . ' ON DUPLICATE KEY UPDATE `name` = VALUES(name),`counter` = counter + 1';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a plain null value in onDuplicateKeyUpdate() keeps the
+     * current skip behaviour, so the existing value is kept.
+     */
+    public function testGenerateSqlSkipsPlainNullValuesInOnDuplicateKeyUpdate()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1])
+            ->onDuplicateKeyUpdate(['name' => null, 'counter' => 2]);
+
+        $expected = 'INSERT INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("x","1")'
+            . ' ON DUPLICATE KEY UPDATE `counter` = "2"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that the ON DUPLICATE KEY UPDATE clause composes with
+     * multi-row VALUES lists.
+     */
+    public function testGenerateSqlForMultipleRowsWithOnDuplicateKeyUpdate()
+    {
+        $this->out->into('Test')
+            ->columns(['name', 'counter'])
+            ->values([['a', 1], ['b', 2]])
+            ->onDuplicateKeyUpdate(['counter' => new Expression\Expression('counter + 1')]);
+
+        $expected = 'INSERT INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("a","1"),("b","2")'
+            . ' ON DUPLICATE KEY UPDATE `counter` = counter + 1';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that ignore() generates an INSERT IGNORE statement.
+     */
+    public function testGenerateSqlForIgnore()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x'])
+            ->ignore();
+
+        $expected = 'INSERT IGNORE INTO `[prefix]_Test` '
+            . '(`name`) VALUES ("x")';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that INSERT IGNORE and ON DUPLICATE KEY UPDATE compose (valid
+     * SQL: ignored rows are skipped, colliding rows are updated).
+     */
+    public function testGenerateSqlForIgnoreWithOnDuplicateKeyUpdate()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1])
+            ->ignore()
+            ->onDuplicateKeyUpdate(['counter' => 2]);
+
+        $expected = 'INSERT IGNORE INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("x","1")'
+            . ' ON DUPLICATE KEY UPDATE `counter` = "2"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that replace() generates a REPLACE statement.
+     */
+    public function testGenerateSqlForReplace()
+    {
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1])
+            ->replace();
+
+        $expected = 'REPLACE INTO `[prefix]_Test` '
+            . '(`name`,`counter`) VALUES ("x","1")';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that REPLACE and ON DUPLICATE KEY UPDATE are rejected in both
+     * calling orders, because the combination is invalid SQL.
+     *
+     * @dataProvider dpReplaceRejectsOnDuplicateKeyUpdate
+     */
+    public function testReplaceRejectsOnDuplicateKeyUpdate(bool $odkuFirst)
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('REPLACE does not support ON DUPLICATE KEY UPDATE');
+
+        $this->out->into('Test')
+            ->values(['name' => 'x', 'counter' => 1]);
+
+        if ($odkuFirst) {
+            $this->out->onDuplicateKeyUpdate(['counter' => 2]);
+            $this->out->replace();
+        } else {
+            $this->out->replace();
+            $this->out->onDuplicateKeyUpdate(['counter' => 2]);
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public static function dpReplaceRejectsOnDuplicateKeyUpdate(): array
+    {
+        return [
+            'onDuplicateKeyUpdate first' => [true],
+            'replace first' => [false],
+        ];
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in INSERT statements.
      */
