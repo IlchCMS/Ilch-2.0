@@ -68,7 +68,11 @@ class Insert extends QueryBuilder
     /**
      * Execute the query builder.
      *
-     * @return int generated autoincrement primary key
+     * @return int generated autoincrement primary key for single-row
+     *             inserts; the number of affected rows for multi-row
+     *             inserts. For multi-row inserts the autoincrement primary
+     *             key of the first inserted row equals lastInsertId() if
+     *             a caller needs it.
      */
     public function execute()
     {
