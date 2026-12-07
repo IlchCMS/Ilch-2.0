@@ -843,6 +843,24 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
     }
 
     /**
+     * Tests that getField() reads the same row twice without advancing
+     * the result pointer.
+     */
+    public function testGetFieldOnLiveResult()
+    {
+        $result = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->order(['counter' => 'ASC'])
+            ->execute();
+
+        self::assertSame('first', $result->getField('name'));
+        self::assertSame('10', $result->getField('counter'));
+        self::assertSame('first', $result->getField('name'), 'The same row must be read again.');
+        self::assertSame('first', $result->fetchCell('name'), 'The same row must be consumed by the next fetch.');
+        self::assertSame('second', $result->fetchCell('name'), 'The next row must be read afterwards.');
+    }
+
+    /**
      * Tests that a CROSS JOIN returns the full cross product of both tables.
      */
     public function testCrossJoinOverFixtureData()

@@ -28,6 +28,13 @@ class Result
     protected $foundRows;
 
     /**
+     * Number of consumed rows, i.e. the position of the row pointer.
+     *
+     * @var int
+     */
+    protected int $rowCounter = 0;
+
+    /**
      * @param \mysqli_result $dbResult
      * @param \Ilch\Database\Mysql $db
      */
@@ -39,6 +46,12 @@ class Result
 
     /**
      * Returns mysqli_result f.e. to use the Iterator interface
+     *
+     * Do not mix the direct mysqli_result usage (f.e. the Iterator
+     * interface) with the Result fetch methods: the internal row counter
+     * tracks Result fetches only, so raw fetches would desynchronize the
+     * pointer and break getField().
+     *
      * @return \mysqli_result
      */
     public function getMysqliResult()
@@ -53,7 +66,8 @@ class Result
      * row pointer, so calling fetchCell() twice reads two *different*
      * rows, not the same row twice. To read several columns of the same
      * row, use fetchRow(), fetchArray() or fetchAssoc() and index into
-     * the returned row instead.
+     * the returned row instead, or use getField(), which reads one
+     * column of the current row without consuming it.
      *
      * @param int|string|null $name name or number of field
      * @return string|false|null value of field; false if the field is not in the result, null if no more rows in the result
@@ -69,6 +83,8 @@ class Result
                     return null;
                 }
 
+                $this->rowCounter++;
+
                 return $row[$name] ?? false;
             }
         } else {
@@ -79,7 +95,49 @@ class Result
             return null;
         }
 
+        $this->rowCounter++;
+
         return $row[$fieldNumber] ?? false;
+    }
+
+    /**
+     * Fetches one field of the current result row without consuming it.
+     *
+     * Unlike fetchCell(), the internal row pointer is restored after the
+     * read, so the next fetch (fetchCell(), fetchRow(), ...) reads the
+     * same row again. This closes the documented forward-only pitfall of
+     * fetchCell(): several columns of the same row can be read one after
+     * another.
+     *
+     * Do not mix the direct getMysqliResult() (Iterator) usage with the
+     * Result fetch methods: the internal row counter tracks Result fetches
+     * only.
+     *
+     * @param int|string|null $name name or number of field
+     * @return string|false|null value of field; false if the field is not
+     *         in the result, null if no more rows in the result (the row
+     *         counter is unchanged in that case)
+     */
+    public function getField($name = null)
+    {
+        if (!isset($name) || \is_int($name)) {
+            $row = $this->dbResult->fetch_row();
+        } else {
+            $row = $this->dbResult->fetch_assoc();
+        }
+        if (!isset($row)) {
+            return null;
+        }
+
+        // restore the pointer to the current row, so that the next fetch
+        // reads the same row again
+        $this->dbResult->data_seek($this->rowCounter);
+
+        if (isset($name)) {
+            return $row[$name] ?? false;
+        }
+
+        return $row[0] ?? false;
     }
 
     /**
@@ -89,7 +147,12 @@ class Result
      */
     public function fetchArray($type = self::BOTH)
     {
-        return $this->dbResult->fetch_array($type);
+        $row = $this->dbResult->fetch_array($type);
+        if ($row !== null) {
+            $this->rowCounter++;
+        }
+
+        return $row;
     }
 
     /**
@@ -98,7 +161,12 @@ class Result
      */
     public function fetchRow()
     {
-        return $this->dbResult->fetch_row();
+        $row = $this->dbResult->fetch_row();
+        if ($row !== null) {
+            $this->rowCounter++;
+        }
+
+        return $row;
     }
 
     /**
@@ -107,7 +175,12 @@ class Result
      */
     public function fetchAssoc()
     {
-        return $this->dbResult->fetch_assoc();
+        $row = $this->dbResult->fetch_assoc();
+        if ($row !== null) {
+            $this->rowCounter++;
+        }
+
+        return $row;
     }
 
     /**
@@ -118,7 +191,12 @@ class Result
      */
     public function fetchObject($className = null, ?array $params = null)
     {
-        return $this->dbResult->fetch_object($className, $params);
+        $row = $this->dbResult->fetch_object($className, $params);
+        if ($row !== null) {
+            $this->rowCounter++;
+        }
+
+        return $row;
     }
 
     /**
@@ -199,7 +277,24 @@ class Result
      */
     public function setCurrentRow($position)
     {
+        $this->rowCounter = $position;
+
         return $this->dbResult->data_seek($position);
+    }
+
+    /**
+     * Returns the names of the result fields in result order.
+     *
+     * @return string[]
+     */
+    public function getFieldNames(): array
+    {
+        $names = [];
+        foreach ($this->dbResult->fetch_fields() as $field) {
+            $names[] = $field->name;
+        }
+
+        return $names;
     }
 
     /**
