@@ -10,6 +10,7 @@ namespace Ilch\Database\Mysql;
 use Ilch\Database\Factory;
 use Ilch\Database\Mysql as DB;
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Database\Mysql\Expression\Join;
 use Ilch\Registry;
 use PHPUnit\Ilch\PhpunitDataset;
 
@@ -839,5 +840,41 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertCount(1, $rows, 'Only the row matching the expression must match.');
         self::assertEquals('first', $rows[0]['name'], 'The row matching the expression must be returned.');
+    }
+
+    /**
+     * Tests that a CROSS JOIN returns the full cross product of both tables.
+     */
+    public function testCrossJoinOverFixtureData()
+    {
+        // Add two rows to the copy table so the cross product has a
+        // deterministic shape (2 x 2 = 4 rows).
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'alpha', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'beta', 'counter' => 2])
+            ->execute();
+
+        $rows = $this->db->select([
+            'item_name' => 'a.name',
+            'copy_name' => 'b.name',
+        ])
+            ->from(['a' => 'qb_feature_items'])
+            ->join(['b' => 'qb_feature_items_copy'], [], Join::CROSS)
+            ->execute()
+            ->fetchRows();
+
+        $combinations = [];
+        foreach ($rows as $row) {
+            $combinations[] = $row['item_name'] . '|' . $row['copy_name'];
+        }
+        sort($combinations);
+
+        self::assertEquals(
+            ['first|alpha', 'first|beta', 'second|alpha', 'second|beta'],
+            $combinations,
+            'The cross product must contain every combination of both tables.'
+        );
     }
 }

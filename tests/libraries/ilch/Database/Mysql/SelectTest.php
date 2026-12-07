@@ -8,6 +8,7 @@
 namespace Ilch\Database\Mysql;
 
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Database\Mysql\Expression\Join;
 
 class SelectTest extends \PHPUnit\Framework\TestCase
 {
@@ -1055,6 +1056,48 @@ class SelectTest extends \PHPUnit\Framework\TestCase
             . ' INNER JOIN `[prefix]_Table3` AS `c` ON `a`.`field1` = `c`.`field2`';
 
         self::assertEquals($expectedSql, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a CROSS JOIN renders without an ON clause.
+     */
+    public function testGenerateSqlForCrossJoin()
+    {
+        $this->out->from(['a' => 'Test']);
+        $this->out->join(['b' => 'Table2'], [], Join::CROSS);
+
+        $expectedSql = 'SELECT * FROM `[prefix]_Test` AS `a`'
+            . ' CROSS JOIN `[prefix]_Table2` AS `b`';
+
+        self::assertEquals($expectedSql, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a CROSS JOIN can also be created via createJoin().
+     */
+    public function testGenerateSqlForCrossJoinViaCreateJoin()
+    {
+        $join = $this->out->createJoin('Table2', Join::CROSS);
+
+        $this->out->from('Test');
+        $this->out->addJoin($join);
+
+        $expectedSql = 'SELECT * FROM `[prefix]_Test`'
+            . ' CROSS JOIN `[prefix]_Table2`';
+
+        self::assertEquals($expectedSql, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a CROSS JOIN with non-empty conditions is rejected.
+     */
+    public function testCrossJoinWithConditionsThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('CROSS JOIN does not accept conditions');
+
+        $this->out->from(['a' => 'Test']);
+        $this->out->join(['b' => 'Table2'], 'a.field1 = b.field2', Join::CROSS);
     }
 
     public function testExpectedExceptionGroupBySortOrder()
