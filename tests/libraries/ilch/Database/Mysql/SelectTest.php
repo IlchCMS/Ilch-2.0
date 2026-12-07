@@ -763,6 +763,27 @@ class SelectTest extends \PHPUnit\Framework\TestCase
             ->limit([-1, 10]);
     }
 
+    public function testOffsetRejectsNegativeOffset()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('offset must not be negative');
+
+        $this->out->from('Test')
+            ->offset(-1);
+    }
+
+    public function testOffsetAcceptsZeroOffset()
+    {
+        $this->out->from('Test')
+            ->limit(10)
+            ->offset(0);
+
+        $expected = 'SELECT * FROM `[prefix]_Test`'
+            . ' LIMIT 0, 10';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
     public function testLimitAcceptsZeroLimit()
     {
         $this->out->from('Test')
