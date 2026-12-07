@@ -29,6 +29,9 @@ class Update extends QueryBuilder
      */
     protected $limit;
 
+    /** @var bool */
+    private $ignore = false;
+
     /**
      * @param \Ilch\Database\Mysql $db
      * @param string|array|null $table table without prefix (as array with
@@ -136,6 +139,18 @@ class Update extends QueryBuilder
     }
 
     /**
+     * Generates an "UPDATE IGNORE" statement: rows that would violate a
+     * unique key are skipped instead of raising an error.
+     *
+     * @return Update
+     */
+    public function ignore()
+    {
+        $this->ignore = true;
+        return $this;
+    }
+
+    /**
      * @todo remove after updating modules
      * @deprecated
      * @param array $values
@@ -173,7 +188,7 @@ class Update extends QueryBuilder
             throw new \RuntimeException('HAVING is only supported for SELECT queries');
         }
 
-        $sql = 'UPDATE ' . $this->getTableSql($this->table);
+        $sql = 'UPDATE' . ($this->ignore ? ' IGNORE' : '') . ' ' . $this->getTableSql($this->table);
 
         // generate sql for joins
         $joinSql = $this->generateSqlForJoins();

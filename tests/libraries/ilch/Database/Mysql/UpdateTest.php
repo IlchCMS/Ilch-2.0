@@ -533,6 +533,43 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that ignore() renders an UPDATE IGNORE statement.
+     */
+    public function testGenerateSqlForIgnore()
+    {
+        $this->out->table('Test')
+            ->values(['super' => 'data'])
+            ->ignore();
+
+        $expected = 'UPDATE IGNORE `[prefix]_Test` SET `super` = "data"';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that ignore() combines with joins, WHERE, ORDER BY and LIMIT.
+     */
+    public function testGenerateSqlForIgnoreWithJoinsAndLimit()
+    {
+        $this->out->table(['t' => 'Test'])
+            ->join(['u' => 'Table2'], 't.field1 = u.field2')
+            ->values(['t.super' => 'data'])
+            ->where(['t.field1 >' => '3'])
+            ->orderBy(['t.field1' => 'ASC'])
+            ->limit(1)
+            ->ignore();
+
+        $expected = 'UPDATE IGNORE `[prefix]_Test` AS `t`'
+            . ' INNER JOIN `[prefix]_Table2` AS `u` ON `t`.`field1` = `u`.`field2`'
+            . ' SET `t`.`super` = "data"'
+            . ' WHERE `t`.`field1` > "3"'
+            . ' ORDER BY `t`.`field1` ASC'
+            . ' LIMIT 1';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
      * HAVING is only valid for SELECT queries and must not be silently
      * ignored in UPDATE statements.
      */
