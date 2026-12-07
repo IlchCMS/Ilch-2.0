@@ -119,11 +119,20 @@ abstract class QueryBuilder
      *    $qb->comp('field', 5);      // field = 5
      *    $qb->comp('field >', 6);    // field > 6
      *    $qb->comp('field', [5, 6]); // field IN (5, 6)
+     *    $qb->comp('field BETWEEN', [5, 10]); // field BETWEEN 5 AND 10
+     *    $qb->comp('id IN', $select);         // id IN (SELECT ...)
+     *    $qb->comp('price =', $select);       // price = (SELECT ...) - the
+     *                                          // subquery must return at most one row
+     *    $qb->comp('EXISTS', $select);        // EXISTS (SELECT ...)
+     *    $qb->comp('name REGEXP', '^a.*z$');  // name REGEXP '^a.*z$'
      * ```
      *
      * @param string $fieldAndOperator field optionally followed by the operator
-     * @param mixed $value
+     *        ('BETWEEN'/'NOT BETWEEN' expect a value array of exactly two scalars)
+     * @param mixed $value a scalar, an array of scalars, or a Select instance
+     *        (used as a subquery, rendered as `(SELECT ...)` on the right side)
      * @return Expression\Comparison
+     * @throws \InvalidArgumentException for invalid operators or values
      */
     public function comp($fieldAndOperator, $value)
     {
@@ -356,7 +365,7 @@ abstract class QueryBuilder
      */
     protected function createComparisonExpression($key, $value)
     {
-        $singleComparisonOperators =  ['=', '<=', '>=', '<', '>', '!=', '<>', 'LIKE', 'NOT LIKE', 'IS', 'IS NOT'];
+        $singleComparisonOperators =  ['=', '<=', '>=', '<', '>', '!=', '<>', 'LIKE', 'NOT LIKE', 'IS', 'IS NOT', 'REGEXP', 'NOT REGEXP'];
 
         // expect comparison of 2 fields -> don't escape (f.e. join conditions)
         if (\is_int($key)) {
@@ -381,6 +390,11 @@ abstract class QueryBuilder
             }
         } else {
             // string key -> comparison with value(s)
+            $keyUpper = \strtoupper($key);
+            if (\in_array($keyUpper, ['EXISTS', 'NOT EXISTS'], true) && $value instanceof Select) {
+                return new Expression\Comparison('', $keyUpper, '(' . $value->generateSql() . ')');
+            }
+
             $keyParts = explode(' ', $key);
             $left = $this->quoteExpressionPart(array_shift($keyParts));
             if (!empty($keyParts)) {
@@ -389,16 +403,28 @@ abstract class QueryBuilder
                 $operator = '=';
             }
 
-            if (\is_array($value)) {
-                if ($operator === '=') {
-                    $operator = 'IN';
-                } elseif (\in_array($operator, ['!=', '<>'])) {
-                    $operator = 'NOT IN';
+            if ($value instanceof Select) {
+                if (!\in_array($operator, ['=', '<>', '!=', '>', '<', '>=', '<=', 'IN', 'NOT IN'])) {
+                    throw new \InvalidArgumentException('invalid operator for subquery comparison');
                 }
-                if (!\in_array($operator, ['IN', 'NOT IN'])) {
-                    throw new \InvalidArgumentException('invalid operator for multiple value comparison');
+                $right = '(' . $value->generateSql() . ')';
+            } elseif (\is_array($value)) {
+                if (\in_array($operator, ['BETWEEN', 'NOT BETWEEN'])) {
+                    if (\count($value) !== 2 || !\is_scalar($value[0]) || !\is_scalar($value[1])) {
+                        throw new \InvalidArgumentException('BETWEEN requires an array of exactly two scalar values');
+                    }
+                    $right = $this->db->escape($value[0], true) . ' AND ' . $this->db->escape($value[1], true);
+                } else {
+                    if ($operator === '=') {
+                        $operator = 'IN';
+                    } elseif (\in_array($operator, ['!=', '<>'])) {
+                        $operator = 'NOT IN';
+                    }
+                    if (!\in_array($operator, ['IN', 'NOT IN'])) {
+                        throw new \InvalidArgumentException('invalid operator for multiple value comparison');
+                    }
+                    $right = '(' . implode(', ', $this->db->escapeArray($value, true)) . ')';
                 }
-                $right = '(' . implode(', ', $this->db->escapeArray($value, true)) . ')';
             } else {
                 if (!\in_array($operator, $singleComparisonOperators)) {
                     throw new \InvalidArgumentException('invalid operator for single value comparison');

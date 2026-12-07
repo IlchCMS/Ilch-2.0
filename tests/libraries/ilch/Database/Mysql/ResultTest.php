@@ -365,6 +365,108 @@ class ResultTest extends DatabaseTestCase
         self::assertSame('Guest', $result->fetchCell());
     }
 
+    /**
+     * Tests that getField() reads the current row without consuming it:
+     * a subsequent fetchCell() reads the same row again.
+     */
+    public function testGetFieldDoesNotConsumeTheRow()
+    {
+        $result = $this->db->select(['id', 'name'], 'groups')
+            ->limit(2)
+            ->execute();
+
+        self::assertSame('1', $result->getField('id'));
+        self::assertSame('Admin', $result->getField('name'));
+        self::assertSame('1', $result->fetchCell('id'), 'The same row must still be current.');
+        self::assertSame('Guest', $result->fetchCell('name'), 'The next row must be read afterwards.');
+    }
+
+    /**
+     * Tests that getField() works with positional names and the default
+     * (first field).
+     */
+    public function testGetFieldWithPositionalNames()
+    {
+        $result = $this->db->select(['id', 'name'], 'groups')
+            ->limit(1)
+            ->execute();
+
+        self::assertSame('1', $result->getField(0));
+        self::assertSame('Admin', $result->getField(1));
+        self::assertSame('1', $result->getField(), 'The default must be the first field.');
+    }
+
+    /**
+     * Tests that getField() returns null when the result is exhausted.
+     */
+    public function testGetFieldReturnsNullAtEnd()
+    {
+        $result = $this->db->select(['name'], 'groups')
+            ->limit(2)
+            ->execute();
+
+        self::assertSame('Admin', $result->fetchCell('name'));
+        self::assertSame('Guest', $result->fetchCell('name'));
+        self::assertSame(null, $result->getField('name'));
+        self::assertSame(null, $result->getField(0));
+    }
+
+    /**
+     * Tests that getField() keeps the row counter consistent when mixed
+     * with the regular fetch methods.
+     */
+    public function testGetFieldWithMixedFetches()
+    {
+        $result = $this->db->select(['id', 'name'], 'groups')
+            ->limit(4)
+            ->execute();
+
+        self::assertSame('1', $result->fetchCell('id'));           // consumes row 0
+        self::assertSame('Guest', $result->getField('name'));     // row 1, not consumed
+        self::assertSame(['2', 'Guest'], $result->fetchRow());    // consumes row 1
+        self::assertSame('3', $result->getField('id'));           // row 2, not consumed
+        self::assertSame(['id' => '3', 'name' => 'Moderator'], $result->fetchAssoc()); // consumes row 2
+        self::assertSame('4', $result->fetchCell());              // row 3, first field
+        self::assertSame(null, $result->getField('id'));          // exhausted
+    }
+
+    /**
+     * Tests that getField() works after setCurrentRow().
+     */
+    public function testGetFieldAfterSetCurrentRow()
+    {
+        $result = $this->db->select(['id', 'name'], 'groups')
+            ->limit(4)
+            ->execute();
+
+        $result->setCurrentRow(2);
+
+        self::assertSame('3', $result->getField('id'));
+        self::assertSame('Moderator', $result->getField('name'));
+        self::assertSame('3', $result->fetchCell('id'), 'The same row must be read again.');
+    }
+
+    /**
+     * Tests that getFieldNames() returns the column names in result
+     * order.
+     */
+    public function testGetFieldNames()
+    {
+        $result = $this->db->select(['name', 'id'], 'groups')->execute();
+
+        self::assertSame(['name', 'id'], $result->getFieldNames());
+    }
+
+    /**
+     * Tests that getFieldNames() returns all columns for SELECT *.
+     */
+    public function testGetFieldNamesForStar()
+    {
+        $result = $this->db->select(null, 'groups')->execute();
+
+        self::assertSame(['id', 'name'], $result->getFieldNames());
+    }
+
     public function testGetMysqliResult()
     {
         $result = $this->db->select(['name'], 'groups')

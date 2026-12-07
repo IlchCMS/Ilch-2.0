@@ -127,7 +127,8 @@ class TrackingDatabase extends Mysql
     /**
      * Returns a new update builder and records the target table as written.
      *
-     * @param string|null $table table to update (with or without prefix)
+     * @param string|array|null $table table to update (with or without
+     *        prefix, as array with alias as key)
      * @param array|null $values optional column => value map to set
      * @param array|null $where optional where condition
      * @return Mysql\Update
@@ -247,13 +248,18 @@ class TrackingDatabase extends Mysql
     /**
      * Reduces a table name (with optional "[prefix]_" marker and/or the real
      * table prefix) to the plain name used by the query builders and the
-     * YAML fixtures.
+     * YAML fixtures. An aliased [alias => table] array is reduced to the
+     * table name.
      *
-     * @param string|null $table
+     * @param string|array|null $table
      * @return string|null
      */
-    private function normalizeTable(?string $table): ?string
+    private function normalizeTable($table): ?string
     {
+        if (\is_array($table)) {
+            $table = reset($table);
+        }
+
         if ($table === null || $table === '') {
             return null;
         }

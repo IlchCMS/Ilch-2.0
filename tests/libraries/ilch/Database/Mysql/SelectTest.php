@@ -8,6 +8,7 @@
 namespace Ilch\Database\Mysql;
 
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Database\Mysql\Expression\Join;
 
 class SelectTest extends \PHPUnit\Framework\TestCase
 {
@@ -164,6 +165,34 @@ class SelectTest extends \PHPUnit\Framework\TestCase
             ->fields(['field2'], true);
 
         $expected = 'SELECT `field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that distinct() renders the field list with the DISTINCT
+     * keyword.
+     */
+    public function testGenerateSqlForDistinct()
+    {
+        $this->out->from('Test')
+            ->fields(['field1', 'field2'])
+            ->distinct();
+
+        $expected = 'SELECT DISTINCT `field1`,`field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that distinct() works with the implicit field list (*).
+     */
+    public function testGenerateSqlForDistinctWithStar()
+    {
+        $this->out->from('Test')
+            ->distinct();
+
+        $expected = 'SELECT DISTINCT * FROM `[prefix]_Test`';
 
         self::assertEquals($expected, $this->out->generateSql());
     }
@@ -1057,12 +1086,275 @@ class SelectTest extends \PHPUnit\Framework\TestCase
         self::assertEquals($expectedSql, $this->out->generateSql());
     }
 
+    /**
+     * Tests that a CROSS JOIN renders without an ON clause.
+     */
+    public function testGenerateSqlForCrossJoin()
+    {
+        $this->out->from(['a' => 'Test']);
+        $this->out->join(['b' => 'Table2'], [], Join::CROSS);
+
+        $expectedSql = 'SELECT * FROM `[prefix]_Test` AS `a`'
+            . ' CROSS JOIN `[prefix]_Table2` AS `b`';
+
+        self::assertEquals($expectedSql, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a CROSS JOIN can also be created via createJoin().
+     */
+    public function testGenerateSqlForCrossJoinViaCreateJoin()
+    {
+        $join = $this->out->createJoin('Table2', Join::CROSS);
+
+        $this->out->from('Test');
+        $this->out->addJoin($join);
+
+        $expectedSql = 'SELECT * FROM `[prefix]_Test`'
+            . ' CROSS JOIN `[prefix]_Table2`';
+
+        self::assertEquals($expectedSql, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a CROSS JOIN with non-empty conditions is rejected.
+     */
+    public function testCrossJoinWithConditionsThrows()
+    {
+        $this->expectException('InvalidArgumentException');
+        $this->expectExceptionMessage('CROSS JOIN does not accept conditions');
+
+        $this->out->from(['a' => 'Test']);
+        $this->out->join(['b' => 'Table2'], 'a.field1 = b.field2', Join::CROSS);
+    }
+
     public function testExpectedExceptionGroupBySortOrder()
     {
         $this->out->from('Test')
             ->group(['table.field1' => 'DESC']);
         self::expectException(\InvalidArgumentException::class);
         self::expectExceptionMessage('Invalid GROUP BY option: DESC');
+        $this->out->generateSql();
+    }
+
+    // ---- union ----
+
+    /**
+     * Tests that a plain union renders both operands wrapped in parentheses.
+     */
+    public function testGenerateSqlForUnion()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+
+        $this->out->from('Test')
+            ->union($other);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2`))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that union($other, true) renders UNION ALL.
+     */
+    public function testGenerateSqlForUnionAll()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+
+        $this->out->from('Test')
+            ->union($other, true);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ALL ((SELECT `id` FROM `[prefix]_Table2`))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that chained unions render all operands in call order.
+     */
+    public function testGenerateSqlForChainedUnion()
+    {
+        $b = new Select($this->db, ['id'], 'Table2');
+        $c = new Select($this->db, ['id'], 'Table3');
+
+        $this->out->from('Test')
+            ->union($b)
+            ->union($c, true);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2`))'
+            . ' UNION ALL ((SELECT `id` FROM `[prefix]_Table3`))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that an operand's own ORDER BY and LIMIT stay inside its
+     * parentheses.
+     */
+    public function testGenerateSqlForUnionWithOperandOrderAndLimit()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+        $other->order(['id' => 'ASC'])
+            ->limit(5);
+
+        $this->out->from('Test')
+            ->union($other);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2` ORDER BY `id` ASC LIMIT 5))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that the receiving select's own ORDER BY, LIMIT and offset are
+     * applied after the last operand.
+     */
+    public function testGenerateSqlForUnionWithOuterOrderAndLimit()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+
+        $this->out->from('Test')
+            ->order(['id' => 'ASC'])
+            ->limit(10)
+            ->offset(5)
+            ->union($other);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2`))'
+            . ' ORDER BY `id` ASC LIMIT 5, 10';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that the receiving select's page is applied after the union.
+     */
+    public function testGenerateSqlForUnionWithOuterPage()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+
+        $this->out->from('Test')
+            ->page(2)
+            ->limit(10)
+            ->union($other);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2`))'
+            . ' LIMIT 10, 10';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a lock clause is rendered inside its own operand's
+     * parentheses (per-operand locking).
+     *
+     * @dataProvider dpForUnionPerOperandLock
+     */
+    public function testGenerateSqlForUnionWithPerOperandLock(string $method)
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+        $this->out->from('Test')->$method();
+        $other->$method();
+
+        $this->out->union($other);
+
+        $lock = $method === 'forUpdate' ? ' FOR UPDATE' : ' LOCK IN SHARE MODE';
+
+        $expected = '((SELECT * FROM `[prefix]_Test`' . $lock . '))'
+            . ' UNION ((SELECT `id` FROM `[prefix]_Table2`' . $lock . '))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * @return array
+     */
+    public static function dpForUnionPerOperandLock(): array
+    {
+        return [
+            'forUpdate' => ['forUpdate'],
+            'forShare' => ['forShare'],
+        ];
+    }
+
+    /**
+     * Tests that generateSqlFoundRows() wraps the whole union in a derived
+     * table and omits the locking clauses.
+     */
+    public function testGenerateSqlForUnionFoundRows()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+        $other->forUpdate();
+        $this->out->from('Test')->fields(['id'])->forUpdate();
+
+        $this->out->union($other);
+
+        $expected = 'SELECT COUNT(*) FROM ('
+            . '(SELECT `id` FROM `[prefix]_Test`) '
+            . 'UNION (SELECT `id` FROM `[prefix]_Table2`)) '
+            . 'AS countOfRows';
+
+        self::assertEquals($expected, $this->out->generateSqlFoundRows());
+    }
+
+    /**
+     * Tests that a grouped union operand renders one row per group in the
+     * found-rows query (COUNT(*) per group).
+     */
+    public function testGenerateSqlForUnionFoundRowsWithGroupByOperand()
+    {
+        $other = new Select($this->db, ['id'], 'Table2');
+        $other->group(['id']);
+
+        $this->out->from('Test')->fields(['id']);
+
+        $this->out->union($other);
+
+        $expected = 'SELECT COUNT(*) FROM ('
+            . '(SELECT `id` FROM `[prefix]_Test`) '
+            . 'UNION (SELECT COUNT(*) FROM `[prefix]_Table2` GROUP BY `id`)) '
+            . 'AS countOfRows';
+
+        self::assertEquals($expected, $this->out->generateSqlFoundRows());
+    }
+
+    /**
+     * Tests that a derived table can be used as a union operand.
+     */
+    public function testGenerateSqlForUnionWithDerivedTableOperand()
+    {
+        $inner = new Select($this->db, ['id'], 'Source');
+        $other = (new Select($this->db, ['id']))
+            ->from(['sub' => $inner]);
+
+        $this->out->from('Test')
+            ->union($other);
+
+        $expected = '((SELECT * FROM `[prefix]_Test`))'
+            . ' UNION ((SELECT `id` FROM (SELECT `id` FROM `[prefix]_Source`) AS `sub`))';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that a select without a table still cannot be generated as a
+     * union operand.
+     */
+    public function testUnionOperandWithoutTableThrows()
+    {
+        $other = new Select($this->db);
+
+        $this->out->from('Test')
+            ->union($other);
+
+        self::expectException(\RuntimeException::class);
+        self::expectExceptionMessage('table must be set');
+
         $this->out->generateSql();
     }
 }

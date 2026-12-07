@@ -10,6 +10,7 @@ namespace Ilch\Database\Mysql;
 use Ilch\Database\Factory;
 use Ilch\Database\Mysql as DB;
 use Ilch\Database\Mysql\Expression\Expression;
+use Ilch\Database\Mysql\Expression\Join;
 use Ilch\Registry;
 use PHPUnit\Ilch\PhpunitDataset;
 
@@ -460,5 +461,462 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
 
         self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover all rows of the derived table.');
         self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
+    }
+
+    // ---- union ----
+
+    /**
+     * Tests that a UNION over real fixture data returns the distinct rows
+     * of both operands.
+     */
+    public function testUnionOverFixtureData()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['counter >' => 5]);
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->where(['counter >' => 15]);
+
+        $rows = $select->union($other)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'UNION must return the distinct rows of both operands.');
+    }
+
+    /**
+     * Tests that UNION ALL keeps the rows of both operands without
+     * deduplication.
+     */
+    public function testUnionAllKeepsDuplicateRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $rows = $select->union($other, true)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(4, $rows, 'UNION ALL must keep the rows of both operands.');
+    }
+
+    /**
+     * Tests that useFoundRows() works with a union: the found row count
+     * covers the whole union while the limited result only returns the
+     * limited rows.
+     */
+    public function testUnionWithUseFoundRows()
+    {
+        $select = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+        $other = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items');
+
+        $result = $select->union($other)
+            ->limit(1)
+            ->useFoundRows()
+            ->execute();
+
+        self::assertEquals(2, (int) $result->getFoundRows(), 'The found row count must cover the whole union.');
+        self::assertCount(1, $result->fetchRows(), 'The limited query must return only one row.');
+    }
+
+    /**
+     * Tests that a union with a per-operand FOR UPDATE clause parses and
+     * returns the rows of both operands against a real database.
+     */
+    public function testUnionWithPerOperandForUpdate()
+    {
+        $other = (new Select($this->db, ['id', 'counter'], 'qb_feature_items'))
+            ->forUpdate();
+
+        // The per-test isolation transaction was started with a raw
+        // START TRANSACTION by the base class, so the Mysql class's own
+        // tracking does not know about it and this BEGIN is sent as a real
+        // BEGIN. MySQL implicitly commits an active transaction when a new
+        // BEGIN is issued, so the FOR UPDATE locks below are held in the
+        // new transaction and one commit() releases them. The committed
+        // fixture state is identical to the uncommitted one, so the
+        // per-test isolation stays intact.
+        $this->db->beginTransaction();
+
+        $rows = $this->db->select(['id', 'counter'])
+            ->from('qb_feature_items')
+            ->forUpdate()
+            ->union($other)
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'The per-operand FOR UPDATE union must return the rows of both operands.');
+
+        $this->db->commit();
+    }
+
+    // ---- multi-table update ----
+
+    /**
+     * Tests that a multi-table UPDATE with a join updates the rows of the
+     * primary table where the joined table matches.
+     */
+    public function testMultiTableUpdateWithJoin()
+    {
+        // The copy row gets the next autoincrement id (1) and therefore
+        // matches the fixture row with id 1.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+
+        // In a multi-table UPDATE every column reference must be qualified,
+        // so the SET column and the expression are qualified with the
+        // primary table.
+        $affected = $this->db->update('qb_feature_items')
+            ->values(['qb_feature_items.counter' => new Expression('qb_feature_items.counter + 5')])
+            ->join('qb_feature_items_copy', 'qb_feature_items.id = qb_feature_items_copy.id')
+            ->where(['qb_feature_items.name' => 'first'])
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'Only the matching row must be updated.');
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('15', $counter, 'The matching row must be updated via the join.');
+    }
+
+    /**
+     * Tests that a multi-table UPDATE works with aliases on the primary
+     * and the joined table and with qualified SET columns.
+     */
+    public function testMultiTableUpdateWithAliases()
+    {
+        // The copy row gets the next autoincrement id (1); the second
+        // insert gets id 2 and therefore matches the fixture row with id 2.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'second', 'counter' => 2])
+            ->execute();
+
+        $this->db->update(['m' => 'qb_feature_items'])
+            ->values(['m.counter' => new Expression('m.counter + t2.counter')])
+            ->join(['t2' => 'qb_feature_items_copy'], 'm.id = t2.id')
+            ->where(['m.name' => 'second'])
+            ->execute();
+
+        $counter = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('22', $counter, 'The matching row must be updated via the aliased join.');
+    }
+
+    // ---- multi-table delete ----
+
+    /**
+     * Tests that a multi-table DELETE with a join deletes the rows of the
+     * primary table where the joined table matches, and leaves the other
+     * rows untouched.
+     */
+    public function testMultiTableDeleteWithJoin()
+    {
+        // The copy rows get the autoincrement ids 1 and 2 and therefore
+        // match both fixture rows by id.
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'second', 'counter' => 99])
+            ->execute();
+
+        $affected = $this->db->delete('qb_feature_items')
+            ->join('qb_feature_items_copy', 'qb_feature_items.id = qb_feature_items_copy.id')
+            ->where(['qb_feature_items.name' => 'second'])
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'Only the matching row must be deleted.');
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('1', $count, 'Only the non-matching fixture row must remain.');
+
+        $name = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('first', $name, 'The non-matching row must still be there.');
+    }
+
+    // ---- bounded update ----
+
+    /**
+     * Tests that an UPDATE with ORDER BY and LIMIT updates only the
+     * limited rows of the table.
+     */
+    public function testUpdateWithLimitUpdatesOnlyLimitedRows()
+    {
+        // Bring both rows to a known base value.
+        $this->db->update('qb_feature_items')
+            ->values(['counter' => 100])
+            ->execute();
+
+        $affected = $this->db->update('qb_feature_items')
+            ->values(['counter' => new Expression('counter + 1')])
+            ->orderBy(['id' => 'ASC'])
+            ->limit(1)
+            ->execute();
+
+        self::assertEquals(1, (int) $affected, 'The bounded update must touch exactly one row.');
+
+        $first = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('101', $first, 'The first row (ordered by id) must be the updated one.');
+
+        $second = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'second'])
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('100', $second, 'The second row must not be updated.');
+    }
+
+    // ---- bounded delete ----
+
+    /**
+     * Tests that a single-table DELETE with LIMIT deletes only the
+     * limited rows of the table.
+     */
+    public function testDeleteWithLimitDeletesOnlyLimitedRows()
+    {
+        // The copy table is empty before the test; add three rows so a
+        // bounded delete leaves exactly one row behind.
+        foreach (['first', 'second', 'third'] as $name) {
+            $this->db->insert('qb_feature_items_copy')
+                ->values(['name' => $name, 'counter' => 1])
+                ->execute();
+        }
+
+        $affected = $this->db->delete('qb_feature_items_copy')
+            ->limit(2)
+            ->execute();
+
+        self::assertEquals(2, (int) $affected, 'The bounded delete must touch exactly two rows.');
+
+        $count = $this->db->select('COUNT(*)')
+            ->from('qb_feature_items_copy')
+            ->execute()
+            ->fetchCell();
+
+        self::assertEquals('1', $count, 'Exactly one row must remain after the bounded delete.');
+    }
+
+    // ---- comparisons ----
+
+    /**
+     * Tests that a BETWEEN condition matches only the rows inside the
+     * range.
+     */
+    public function testBetweenComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter BETWEEN' => [10, 15]])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row inside the range must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row inside the range must be returned.');
+    }
+
+    /**
+     * Tests that a NOT BETWEEN condition matches only the rows outside
+     * the range.
+     */
+    public function testNotBetweenComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter NOT BETWEEN' => [10, 15]])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row outside the range must match.');
+        self::assertEquals('second', $rows[0]['name'], 'The row outside the range must be returned.');
+    }
+
+    /**
+     * Tests that an IN (SELECT ...) subquery condition works against real
+     * fixture data.
+     */
+    public function testInSubqueryOverFixtureData()
+    {
+        $sub = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->where(['name' => 'first']);
+
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['counter IN' => $sub])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row with a matching counter must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row with the matching counter must be returned.');
+    }
+
+    /**
+     * Tests that an EXISTS condition with a correlated subquery returns
+     * only the rows with a matching child row.
+     */
+    public function testExistsComparisonOverFixtureData()
+    {
+        // Add one copy row matching the fixture row with id 1 ("first").
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'first', 'counter' => 1])
+            ->execute();
+
+        $exists = $this->db->select('qb_feature_items_copy.id')
+            ->from('qb_feature_items_copy')
+            ->where(['qb_feature_items_copy.id = qb_feature_items.id']);
+
+        $rows = $this->db->select('qb_feature_items.name')
+            ->from('qb_feature_items')
+            ->where(['EXISTS' => $exists])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row with a matching child row must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row with the matching child row must be returned.');
+    }
+
+    /**
+     * Tests that a NOT EXISTS condition returns only the rows without a
+     * matching child row.
+     */
+    public function testNotExistsComparisonOverFixtureData()
+    {
+        // The copy table is empty before the test, so no fixture row has a
+        // matching child row.
+        $notExists = $this->db->select('qb_feature_items_copy.id')
+            ->from('qb_feature_items_copy')
+            ->where(['qb_feature_items_copy.id = qb_feature_items.id']);
+
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['NOT EXISTS' => $notExists])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(2, $rows, 'Both fixture rows must match without any child row.');
+    }
+
+    /**
+     * Tests that a REGEXP condition filters by regular expression.
+     */
+    public function testRegexpComparisonOverFixtureData()
+    {
+        $rows = $this->db->select('name')
+            ->from('qb_feature_items')
+            ->where(['name REGEXP' => '^f.*t$'])
+            ->execute()
+            ->fetchRows();
+
+        self::assertCount(1, $rows, 'Only the row matching the expression must match.');
+        self::assertEquals('first', $rows[0]['name'], 'The row matching the expression must be returned.');
+    }
+
+    /**
+     * Tests that getField() reads the same row twice without advancing
+     * the result pointer.
+     */
+    public function testGetFieldOnLiveResult()
+    {
+        $result = $this->db->select(['name', 'counter'])
+            ->from('qb_feature_items')
+            ->order(['counter' => 'ASC'])
+            ->execute();
+
+        self::assertSame('first', $result->getField('name'));
+        self::assertSame('10', $result->getField('counter'));
+        self::assertSame('first', $result->getField('name'), 'The same row must be read again.');
+        self::assertSame('first', $result->fetchCell('name'), 'The same row must be consumed by the next fetch.');
+        self::assertSame('second', $result->fetchCell('name'), 'The next row must be read afterwards.');
+    }
+
+    /**
+     * Tests that a CROSS JOIN returns the full cross product of both tables.
+     */
+    public function testCrossJoinOverFixtureData()
+    {
+        // Add two rows to the copy table so the cross product has a
+        // deterministic shape (2 x 2 = 4 rows).
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'alpha', 'counter' => 1])
+            ->execute();
+        $this->db->insert('qb_feature_items_copy')
+            ->values(['name' => 'beta', 'counter' => 2])
+            ->execute();
+
+        $rows = $this->db->select([
+            'item_name' => 'a.name',
+            'copy_name' => 'b.name',
+        ])
+            ->from(['a' => 'qb_feature_items'])
+            ->join(['b' => 'qb_feature_items_copy'], [], Join::CROSS)
+            ->execute()
+            ->fetchRows();
+
+        $combinations = [];
+        foreach ($rows as $row) {
+            $combinations[] = $row['item_name'] . '|' . $row['copy_name'];
+        }
+        sort($combinations);
+
+        self::assertEquals(
+            ['first|alpha', 'first|beta', 'second|alpha', 'second|beta'],
+            $combinations,
+            'The cross product must contain every combination of both tables.'
+        );
+    }
+
+    /**
+     * Tests that distinct() removes duplicate values in a live query.
+     */
+    public function testDistinctOverFixtureData()
+    {
+        // Insert a third row with a duplicate counter value.
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'distinctDup', 'counter' => 10])
+            ->execute();
+
+        $counters = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->distinct()
+            ->order(['counter' => 'ASC'])
+            ->execute()
+            ->fetchList('counter');
+
+        self::assertEquals(
+            ['10', '20'],
+            $counters,
+            'The distinct query must collapse the duplicate counter value.'
+        );
     }
 }

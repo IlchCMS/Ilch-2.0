@@ -510,7 +510,8 @@ class Mysql
     /**
      * Create Update Query Builder
      *
-     * @param string|null $table table without prefix
+     * @param string|array|null $table table without prefix (as array with
+     *        alias as key)
      * @param array|null $values values as [name => value]
      * @param array|null $where conditions @see QueryBuilder::where()
      *

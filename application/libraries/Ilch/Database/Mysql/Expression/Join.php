@@ -18,6 +18,9 @@ class Join
     /** @var string */
     const RIGHT = 'RIGHT';
 
+    /** @var string */
+    const CROSS = 'CROSS';
+
     /**
      * @var string|array|\Ilch\Database\Mysql\Select
      */
@@ -52,7 +55,7 @@ class Join
      */
     public function __construct($table, $type)
     {
-        $allowedTypes = [self::INNER, self::LEFT, self::RIGHT];
+        $allowedTypes = [self::INNER, self::LEFT, self::RIGHT, self::CROSS];
         if (!\in_array($type, $allowedTypes)) {
             throw new \InvalidArgumentException('invalid type, allowed: ' . implode(', ', $allowedTypes));
         }
@@ -102,6 +105,10 @@ class Join
      */
     public function setConditions(array $conditions, $type = null)
     {
+        if ($this->type === self::CROSS && !empty($conditions)) {
+            throw new \InvalidArgumentException('CROSS JOIN does not accept conditions');
+        }
+
         $this->conditions = $conditions;
         if (isset($type) && \in_array($type, ['and', 'or'])) {
             $this->conditionsType = $type;
