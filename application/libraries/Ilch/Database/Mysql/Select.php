@@ -207,8 +207,10 @@ class Select extends QueryBuilder
     /**
      * Adds limit to query builder.
      *
-     * @param array|int $limit if array -> [offset, limit]
+     * @param array|int $limit if array -> [offset, limit]; an offset given
+     *        here (or via offset()) takes precedence over page()
      * @return Select
+     * @throws \InvalidArgumentException if the limit or offset is negative
      */
     public function limit($limit): Select
     {
@@ -247,12 +249,15 @@ class Select extends QueryBuilder
     /**
      * Sets offset for query builder
      *
+     * An explicit offset takes precedence over page().
+     *
      * @param int $offset
      * @return Select
+     * @throws \InvalidArgumentException if $offset is negative
      */
     public function offset(int $offset): Select
     {
-        $this->offset = $offset;
+        $this->offset = $this->validateLimitValue($offset, 'offset');
         return $this;
     }
 
