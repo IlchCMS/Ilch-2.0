@@ -55,6 +55,9 @@ class Select extends QueryBuilder
     /** @var bool */
     protected $forShare = false;
 
+    /** @var bool */
+    protected $distinct = false;
+
     /**
      * @var array<array{0: Select, 1: bool}>
      */
@@ -156,6 +159,23 @@ class Select extends QueryBuilder
         } else {
             $this->fields = array_merge($this->fields, $fields);
         }
+
+        return $this;
+    }
+
+    /**
+     * Sets whether the field list is rendered with the DISTINCT keyword.
+     *
+     * Must not be combined with a field string that already contains
+     * DISTINCT (f.e. fields('DISTINCT id, name')), because the keyword
+     * would be doubled.
+     *
+     * @param bool $distinct [default: true]
+     * @return Select
+     */
+    public function distinct(bool $distinct = true): Select
+    {
+        $this->distinct = $distinct;
 
         return $this;
     }
@@ -637,8 +657,10 @@ class Select extends QueryBuilder
      */
     protected function getFieldsSql(array $fields): string
     {
+        $prefix = $this->distinct ? 'DISTINCT ' : '';
+
         if (empty($fields)) {
-            return '*';
+            return $prefix . '*';
         }
 
         $sqlFields = [];
@@ -656,7 +678,7 @@ class Select extends QueryBuilder
             $sqlFields[] = $value;
         }
 
-        return implode(',', $sqlFields);
+        return $prefix . implode(',', $sqlFields);
     }
 
     /**

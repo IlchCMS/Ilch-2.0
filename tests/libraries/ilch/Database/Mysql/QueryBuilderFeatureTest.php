@@ -895,4 +895,28 @@ class QueryBuilderFeatureTest extends \PHPUnit\Ilch\DatabaseTestCase
             'The cross product must contain every combination of both tables.'
         );
     }
+
+    /**
+     * Tests that distinct() removes duplicate values in a live query.
+     */
+    public function testDistinctOverFixtureData()
+    {
+        // Insert a third row with a duplicate counter value.
+        $this->db->insert('qb_feature_items')
+            ->values(['name' => 'distinctDup', 'counter' => 10])
+            ->execute();
+
+        $counters = $this->db->select('counter')
+            ->from('qb_feature_items')
+            ->distinct()
+            ->order(['counter' => 'ASC'])
+            ->execute()
+            ->fetchList('counter');
+
+        self::assertEquals(
+            ['10', '20'],
+            $counters,
+            'The distinct query must collapse the duplicate counter value.'
+        );
+    }
 }

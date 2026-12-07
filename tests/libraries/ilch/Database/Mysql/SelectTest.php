@@ -170,6 +170,34 @@ class SelectTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Tests that distinct() renders the field list with the DISTINCT
+     * keyword.
+     */
+    public function testGenerateSqlForDistinct()
+    {
+        $this->out->from('Test')
+            ->fields(['field1', 'field2'])
+            ->distinct();
+
+        $expected = 'SELECT DISTINCT `field1`,`field2` FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
+     * Tests that distinct() works with the implicit field list (*).
+     */
+    public function testGenerateSqlForDistinctWithStar()
+    {
+        $this->out->from('Test')
+            ->distinct();
+
+        $expected = 'SELECT DISTINCT * FROM `[prefix]_Test`';
+
+        self::assertEquals($expected, $this->out->generateSql());
+    }
+
+    /**
      * @dataProvider dpForWhere
      *
      * @param array|callable $where
