@@ -32,13 +32,13 @@ class Url extends Base
     {
         $value = $this->getValue();
 
-        if (empty($value)) {
+        if ($value === '') {
             $this->setIsValid(true);
 
             return $this;
         }
 
-        $this->setIsValid((bool) preg_match(static::getRegExp(), $value));
+        $this->setIsValid((bool) preg_match(static::getRegExp(), (string) $value));
 
         return $this;
     }
@@ -55,6 +55,13 @@ class Url extends Base
     protected static function getRegExp(): string
     {
         if (!isset(static::$regExp)) {
+            // The current hostname is only offered as an alternative when it is known,
+            // so the validation does not depend on a possibly unset server variable.
+            $hostAlternative = '';
+            if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] !== '') {
+                $hostAlternative = preg_quote($_SERVER['HTTP_HOST'], '_') . '|';
+            }
+
             static::$regExp = '_^'
                 // protocol identifier
                 . '(?:(?:https?|ftp)://)'
@@ -62,8 +69,7 @@ class Url extends Base
                 . '(?:\S+(?::\S*)?@)?'
                 . '(?:'
                 // ADDED: current hostname
-                . preg_quote($_SERVER['HTTP_HOST'], '_')
-                . '|'
+                . $hostAlternative
                 // IP address exclusion
                 // private & local networks
                 . '(?!(?:10|127)(?:\.\d{1,3}){3})'

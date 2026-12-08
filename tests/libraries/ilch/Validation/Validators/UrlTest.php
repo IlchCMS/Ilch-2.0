@@ -8,6 +8,7 @@
 namespace Ilch\Validation\Validators;
 
 use PHPUnit\Ilch\TestCase;
+use ReflectionProperty;
 use stdClass;
 
 /**
@@ -76,7 +77,52 @@ class UrlTest extends TestCase
                 'data'                    => UrlTest::createData(''),
                 'expectedIsValid'         => true
             ],
+            'zero string' => [
+                'data'                    => UrlTest::createData('0'),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.url.noValidUrl'
+            ],
         ];
+    }
+
+    /**
+     * Tests the validator when no HTTP_HOST is known.
+     *
+     * @return void
+     */
+    public function testValidatorWithoutKnownHost()
+    {
+        $regExp = new ReflectionProperty(Url::class, 'regExp');
+        $regExp->setAccessible(true);
+        $cachedRegExp = $regExp->getValue(null);
+        $host = $_SERVER['HTTP_HOST'] ?? null;
+
+        $this->addTearDownCallback(
+            function () use ($regExp, $cachedRegExp, $host) {
+                $regExp->setValue(null, $cachedRegExp);
+
+                if ($host === null) {
+                    unset($_SERVER['HTTP_HOST']);
+                } else {
+                    $_SERVER['HTTP_HOST'] = $host;
+                }
+            }
+        );
+
+        $regExp->setValue(null, null);
+        unset($_SERVER['HTTP_HOST']);
+
+        $validator = new Url(UrlTest::createDataWithoutHost('https://www.ilch.de'));
+        $validator->run();
+        self::assertTrue($validator->isValid());
+
+        $validator = new Url(UrlTest::createDataWithoutHost('https://user:pass@'));
+        $validator->run();
+        self::assertFalse($validator->isValid());
+
+        $validator = new Url(UrlTest::createDataWithoutHost('https://127.0.0.1/admin'));
+        $validator->run();
+        self::assertFalse($validator->isValid());
     }
 
     /**
@@ -92,6 +138,21 @@ class UrlTest extends TestCase
         $data->parameters = [''];
         $data->input = ['fieldName' => $value];
         $_SERVER['HTTP_HOST'] = '127.0.0.1';
+        return $data;
+    }
+
+    /**
+     * Helper function for creating data object without setting HTTP_HOST
+     *
+     * @param string $value
+     * @return stdClass
+     */
+    private static function createDataWithoutHost(string $value): stdClass
+    {
+        $data = new stdClass();
+        $data->field = 'fieldName';
+        $data->parameters = [''];
+        $data->input = ['fieldName' => $value];
         return $data;
     }
 }

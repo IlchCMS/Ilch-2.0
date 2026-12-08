@@ -8,6 +8,10 @@ namespace Ilch\Validation\Validators;
 
 /**
  * Same validation class.
+ *
+ * Compares the current field with another field, e.g. same:password. The
+ * comparison is loose by default; a second parameter enables strict
+ * comparison, e.g. same:password,strict.
  */
 class Same extends Base
 {
@@ -48,12 +52,14 @@ class Same extends Base
      */
     public function run(): Same
     {
-        $strict = $this->getParameter(1);
+        $otherValue = array_dot($this->getInput(), $this->getParameter(0));
 
-        $result = $this->getValue() === array_dot($this->getInput(), $this->getParameter(0));
-
-        if ($strict === null) {
-            $result = $this->getValue() == array_dot($this->getInput(), $this->getParameter(0));
+        // Loose comparison by default; a second parameter enables strict
+        // comparison, e.g. same:password,strict.
+        if ($this->getParameter(1) !== null) {
+            $result = $this->getValue() === $otherValue;
+        } else {
+            $result = $this->getValue() == $otherValue;
         }
 
         $this->setIsValid($result);

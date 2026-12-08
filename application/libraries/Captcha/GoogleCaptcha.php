@@ -259,14 +259,15 @@ class GoogleCaptcha
             return false;
         }
 
-        $recaptcha = file_get_contents('https://www.google.com/recaptcha/api/siteverify?secret=' . urlencode($this->getSecret()) . '&response=' . urlencode($token));
+        $context = stream_context_create(['http' => ['timeout' => 5]]);
+        $recaptcha = file_get_contents('https://www.google.com/recaptcha/api/siteverify?secret=' . urlencode($this->getSecret()) . '&response=' . urlencode($token), false, $context);
         $recaptcha = json_decode($recaptcha);
         if (!$recaptcha) {
             return false;
         }
 
         if ($this->getVersion() === 3) {
-            return ($recaptcha->success && $recaptcha->score >= $score && (($action && $recaptcha->action == $action) || !$action));
+            return ($recaptcha->success && $recaptcha->score >= $score && (($action && $recaptcha->action === $action) || !$action));
         } elseif ($this->getVersion() === 2) {
             return $recaptcha->success;
         }

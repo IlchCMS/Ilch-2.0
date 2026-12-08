@@ -61,7 +61,7 @@ abstract class Base
     /**
      * Defines whether logic can be negated.
      *
-     * @var string
+     * @var bool
      * @since 2.1.43
      */
     protected $hasInvertLogic = false;
@@ -251,6 +251,17 @@ abstract class Base
         $this->invertResult = $invertResult;
 
         return $this;
+    }
+
+    /**
+     * Get whether the logic of this validator can be negated.
+     *
+     * @return bool
+     * @since 2.2.23
+     */
+    public function hasInvertLogic(): bool
+    {
+        return $this->hasInvertLogic;
     }
 
     /**

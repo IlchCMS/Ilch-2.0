@@ -98,6 +98,47 @@ class DateTest extends TestCase
                 'expectedErrorKey'        => 'validation.errors.date.mustBeDate',
                 'expectedErrorParameters' => ['Y-m-d']
             ],
+            // min/max range validations
+            'date within range' => [
+                'data'                    => DateTest::createData('2020-08-01', ['Y-m-d', 'min=2020-01-01', 'max=2020-12-31']),
+                'expectedIsValid'         => true
+            ],
+            'date equal to min' => [
+                'data'                    => DateTest::createData('2020-01-01', ['Y-m-d', 'min=2020-01-01']),
+                'expectedIsValid'         => true
+            ],
+            'date equal to max' => [
+                'data'                    => DateTest::createData('2020-12-31', ['Y-m-d', 'max=2020-12-31']),
+                'expectedIsValid'         => true
+            ],
+            'date earlier than min' => [
+                'data'                    => DateTest::createData('2019-12-31', ['Y-m-d', 'min=2020-01-01']),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.date.tooEarly',
+                'expectedErrorParameters' => ['2020-01-01']
+            ],
+            'date later than max' => [
+                'data'                    => DateTest::createData('2021-01-01', ['Y-m-d', 'max=2020-12-31']),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.date.tooLate',
+                'expectedErrorParameters' => ['2020-12-31']
+            ],
+            'date before min and after max, min reported first' => [
+                'data'                    => DateTest::createData('2019-01-01', ['Y-m-d', 'min=2020-01-01', 'max=2019-06-01']),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.date.tooEarly',
+                'expectedErrorParameters' => ['2020-01-01']
+            ],
+            'invalid date with min' => [
+                'data'                    => DateTest::createData('abcd', ['Y-m-d', 'min=2020-01-01']),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.date.mustBeDate',
+                'expectedErrorParameters' => ['Y-m-d']
+            ],
+            'invalid min boundary is ignored' => [
+                'data'                    => DateTest::createData('2019-01-01', ['Y-m-d', 'min=not-a-date']),
+                'expectedIsValid'         => true
+            ],
         ];
     }
 
@@ -105,14 +146,14 @@ class DateTest extends TestCase
      * Helper function for creating data object
      *
      * @param string|null $value
-     * @param string $parameter
+     * @param string|array $parameters
      * @return stdClass
      */
-    private static function createData(?string $value, string $parameter = 'Y-m-d'): stdClass
+    private static function createData(?string $value, string|array $parameters = 'Y-m-d'): stdClass
     {
         $data = new stdClass();
         $data->field = 'fieldName';
-        $data->parameters = [$parameter];
+        $data->parameters = is_array($parameters) ? $parameters : [$parameters];
         $data->input = ['fieldName' => $value];
         return $data;
     }

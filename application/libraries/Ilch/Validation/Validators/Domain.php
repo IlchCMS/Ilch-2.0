@@ -25,7 +25,7 @@ class Domain extends Base
      */
     public function run(): self
     {
-        $validateAsHostname = $this->getParameter(1) === 'hostname';
+        $validateAsHostname = $this->getParameter(0) === 'hostname' || $this->getParameter(1) === 'hostname';
         $this->setIsValid($this->getValue() === '' || filter_var($this->getValue(), FILTER_VALIDATE_DOMAIN, ($validateAsHostname ? FILTER_FLAG_HOSTNAME : 0)) !== false);
 
         return $this;

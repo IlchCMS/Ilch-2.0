@@ -25,7 +25,7 @@ class Timezone extends Base
      */
     public function run(): self
     {
-        $includeOutdated = $this->getParameter(1) === 'backwardsCompatible';
+        $includeOutdated = $this->getParameter(0) === 'backwardsCompatible' || $this->getParameter(1) === 'backwardsCompatible';
 
         $this->setIsValid($this->getValue() === '' || in_array($this->getValue(), \DateTimeZone::listIdentifiers($includeOutdated ? \DateTimeZone::ALL_WITH_BC : \DateTimeZone::ALL)) !== false);
 
