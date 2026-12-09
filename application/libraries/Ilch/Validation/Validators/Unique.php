@@ -8,9 +8,10 @@ namespace Ilch\Validation\Validators;
 
 use Ilch\Database\Mysql\Expression\Comparison;
 use Ilch\Registry;
+use InvalidArgumentException;
 
 /**
- * Email validation class.
+ * Unique validation class.
  */
 class Unique extends Base
 {
@@ -59,9 +60,31 @@ class Unique extends Base
         $ignoreId = $this->getParameter(2);
         $ignoreIdColumn = $this->getParameter(3) ?? 'id';
 
+        if ($table === null) {
+            throw new InvalidArgumentException('The unique validator requires a table parameter');
+        }
+
+        $value = $this->getValue();
+
+        $this->setErrorParameters([$value]);
+
+        // An empty value cannot collide with an existing one.
+        if ($value === '') {
+            $this->setIsValid(true);
+
+            return $this;
+        }
+
+        // An array value cannot be compared with a single column value.
+        if (is_array($value)) {
+            $this->setIsValid(false);
+
+            return $this;
+        }
+
         $whereLeft = 'LOWER(`' . $column . '`)';
         $whereMiddle = '=';
-        $whereRight = $db->escape(strtolower($this->getValue()), true);
+        $whereRight = $db->escape(strtolower($value), true);
 
         $where = new Comparison($whereLeft, $whereMiddle, $whereRight);
 
@@ -76,7 +99,6 @@ class Unique extends Base
         $result = $result->execute();
 
         $this->setIsValid($result->getNumRows() === 0);
-        $this->setErrorParameters([$this->getValue()]);
 
         return $this;
     }

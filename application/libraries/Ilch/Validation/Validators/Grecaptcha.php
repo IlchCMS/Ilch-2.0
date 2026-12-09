@@ -12,6 +12,9 @@ use Ilch\Registry;
 
 /**
  * Captcha validation class.
+ *
+ * Accepts the action as first parameter and an optional minimum score,
+ * e.g. grecaptcha:submit_form,score=0.7.
  */
 class Grecaptcha extends Base
 {
@@ -31,8 +34,18 @@ class Grecaptcha extends Base
     {
         $config = Registry::get('config');
 
+        $score = null;
+
+        foreach ($this->getParameters() ?? [] as $parameter) {
+            if (is_string($parameter) && str_starts_with($parameter, 'score=')) {
+                $score = (float) substr($parameter, 6);
+
+                break;
+            }
+        }
+
         $googlecaptcha = new GoogleCaptcha($config->get('captcha_apikey'), $config->get('captcha_seckey'), (int)$config->get('captcha'));
-        $this->setIsValid($googlecaptcha->validate($this->getValue(), $this->getParameter(0)));
+        $this->setIsValid($googlecaptcha->validate((string) $this->getValue(), $this->getParameter(0), $score ?? 0.5));
 
         return $this;
     }

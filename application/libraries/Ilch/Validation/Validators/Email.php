@@ -27,7 +27,7 @@ class Email extends Base
     {
         $value = $this->getValue();
 
-        if (empty($value)) {
+        if ($value === '') {
             $this->setIsValid(true);
 
             return $this;

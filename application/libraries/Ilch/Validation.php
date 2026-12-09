@@ -8,21 +8,26 @@ namespace Ilch;
 
 use Closure;
 use Ilch\Validation\Validators\Base;
+use Ilch\Validation\Validators\Boolean;
 use Ilch\Validation\Validators\Captcha;
 use Ilch\Validation\Validators\Domain;
 use Ilch\Validation\Validators\Grecaptcha;
 use Ilch\Validation\Validators\Date;
 use Ilch\Validation\Validators\Email;
+use Ilch\Validation\Validators\In;
 use Ilch\Validation\Validators\Integer;
+use Ilch\Validation\Validators\Ip;
 use Ilch\Validation\Validators\Max;
 use Ilch\Validation\Validators\Min;
 use Ilch\Validation\Validators\Numeric;
 use Ilch\Validation\Validators\Required;
+use Ilch\Validation\Validators\RequiredIf;
 use Ilch\Validation\Validators\Same;
 use Ilch\Validation\Validators\Size;
 use Ilch\Validation\Validators\Timezone;
 use Ilch\Validation\Validators\Unique;
 use Ilch\Validation\Validators\Url;
+use Ilch\Validation\Validators\Uuid;
 use Ilch\Validation\Validators\Exists;
 use InvalidArgumentException;
 use stdClass;
@@ -55,6 +60,11 @@ class Validation
         'url' => Url::class,
         'domain' => Domain::class,
         'timezone' => Timezone::class,
+        'ip' => Ip::class,
+        'in' => In::class,
+        'boolean' => Boolean::class,
+        'uuid' => Uuid::class,
+        'required_if' => RequiredIf::class,
     ];
 
     /**
@@ -93,7 +103,8 @@ class Validation
     protected $rules;
 
     /**
-     * Stop validation for field on error.
+     * If a parameter set of a validator fails, the remaining parameter sets of
+     * that validator are skipped, while the following validators still run.
      *
      * @var bool
      */
@@ -202,10 +213,6 @@ class Validation
                     $data->input = $this->input;
 
                     $data->invertResult = false;
-                    if (strtolower(substr($validator, 0, 3)) === 'not') {
-                        $validator = substr($validator, 3);
-                        $data->invertResult = true;
-                    }
 
                     $result = $this->checkResult($this->validate($validator, $data));
 
@@ -274,16 +281,30 @@ class Validation
     /**
      * Performs a validation.
      *
-     * @param string $validator An alias of an existing validator
+     * @param string $validator An alias of an existing validator, optionally
+     *        prefixed with NOT to invert the result
      * @param stdClass $data A Data-Object with validation data
+     *
+     * @throws InvalidArgumentException If the validator is unknown or does
+     *         not support the NOT prefix
      *
      * @return Base
      */
     protected function validate(string $validator, stdClass $data)
     {
+        if (strtolower(substr($validator, 0, 3)) === 'not') {
+            $validator = substr($validator, 3);
+            $data->invertResult = true;
+        }
+
         $validatorClass = $this->getValidator($validator);
         /** @var Base $validator */
         $validator = new $validatorClass($data);
+
+        if ($data->invertResult && !$validator->hasInvertLogic()) {
+            throw new InvalidArgumentException(sprintf('The validator "%s" does not support the NOT prefix', $validator->getName()));
+        }
+
         $validator->run();
 
         return $validator;
@@ -302,8 +323,19 @@ class Validation
     /**
      * Creates a new validation instance.
      *
+     * Rules are given per field as pipe separated rule strings, e.g.
+     * ['email' => 'required|email', 'age' => 'min:18']. Rule parameters are
+     * comma separated and some validators also accept named options, e.g.
+     * 'date:Y-m-d,min=2020-01-01'. A rule can be negated with the NOT prefix
+     * if the validator supports inversion, e.g. 'NOTunique:Email,table,email'.
+     *
      * @param array $input An array with inputs (e.g. user inputs)
      * @param array $rules An array with validation rules
+     *
+     * @throws InvalidArgumentException If a rule references an unknown validator
+     *         or applies the NOT prefix to a validator without invertible
+     *         logic. Thrown during create() with auto run enabled (default),
+     *         otherwise during run().
      *
      * @return Validation A new Validation Object
      */
@@ -414,7 +446,7 @@ class Validation
     }
 
     /**
-     * Set the value of Stop validation for field on error.
+     * Set whether the remaining parameter sets of a failing validator are skipped.
      *
      * @param bool $breakChain
      */

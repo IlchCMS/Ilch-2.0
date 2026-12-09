@@ -7,6 +7,7 @@
 
 namespace Ilch;
 
+use InvalidArgumentException;
 use PHPUnit\Ilch\TestCase;
 
 /**
@@ -125,6 +126,14 @@ class ValidationTest extends TestCase
                 'expected'       => false,
                 'expectedErrors' => [
                     'testField' => ['validation.errors.max.numeric', 'validation.errors.same.fieldsDontMatch']
+                ]
+            ],
+            'duplicate validator chained - 2nd not run' => [
+                'validatorRules' => 'min:5|min:3',
+                'params'         => ['testField' => 2],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.min.numeric']
                 ]
             ],
         ];
@@ -267,11 +276,67 @@ class ValidationTest extends TestCase
                     'testField' => ['validation.errors.date.mustBeDate']
                 ]
             ],
+            'date validator with min and max - within range' => [
+                'validatorRules' => 'date:Y-m-d,min=2020-01-01,max=2020-12-31',
+                'params'         => ['testField' => '2020-08-01'],
+                'expected'       => true
+            ],
+            'date validator with min - earlier than min' => [
+                'validatorRules' => 'date:Y-m-d,min=2020-01-01',
+                'params'         => ['testField' => '2019-12-31'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.date.tooEarly']
+                ]
+            ],
+            'date validator with max - later than max' => [
+                'validatorRules' => 'date:Y-m-d,max=2020-12-31',
+                'params'         => ['testField' => '2021-01-01'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.date.tooLate']
+                ]
+            ],
+            // Domain validator
+            'domain validator - valid' => [
+                'validatorRules' => 'domain',
+                'params'         => ['testField' => 'www.ilch.de'],
+                'expected'       => true
+            ],
+            'domain validator - not valid' => [
+                'validatorRules' => 'domain',
+                'params'         => ['testField' => 'ab..cc.dd'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.domain.noValidDomain']
+                ]
+            ],
+            'domain validator - hostname option' => [
+                'validatorRules' => 'domain:hostname',
+                'params'         => ['testField' => 'www.ilch.de'],
+                'expected'       => true
+            ],
+            'domain validator - hostname option rejects underscore' => [
+                'validatorRules' => 'domain:hostname',
+                'params'         => ['testField' => 'a_b.com'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.domain.noValidDomain']
+                ]
+            ],
             // Email validator
             'Email validator - empty valid' => [
                 'validatorRules' => 'email',
                 'params'         => ['testField' => ''],
                 'expected'       => true
+            ],
+            'Email validator - zero string not valid' => [
+                'validatorRules' => 'email',
+                'params'         => ['testField' => '0'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.email.noValidEmail']
+                ]
             ],
             'Required and Email validator - not valid' => [
                 'validatorRules' => 'required|email',
@@ -418,6 +483,19 @@ class ValidationTest extends TestCase
                     'testField' => ['validation.errors.min.string']
                 ]
             ],
+            'Min validator - extra colon parameter ignored' => [
+                'validatorRules' => 'min:3:extra',
+                'params'         => ['testField' => 4],
+                'expected'       => true
+            ],
+            'Min validator - empty parameter shifted left' => [
+                'validatorRules' => 'min:5,,string',
+                'params'         => ['testField' => 99],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.min.string']
+                ]
+            ],
             // Numeric validator
             'Numeric validator - empty valid' => [
                 'validatorRules' => 'numeric',
@@ -521,6 +599,14 @@ class ValidationTest extends TestCase
                 'params'         => ['password' => 1, 'testField' => '1'],
                 'expected'       => true
             ],
+            'Same validator - strict mixed not valid' => [
+                'validatorRules' => 'same:password,strict',
+                'params'         => ['password' => 1, 'testField' => '1'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.same.fieldsDontMatch']
+                ]
+            ],
             'Same validator - not valid' => [
                 'validatorRules' => 'same:password',
                 'params'         => ['password' => 'a', 'testField' => 'b'],
@@ -613,11 +699,38 @@ class ValidationTest extends TestCase
                     'testField' => ['validation.errors.size.string']
                 ]
             ],
+            // Timezone validator
+            'timezone validator - valid' => [
+                'validatorRules' => 'timezone',
+                'params'         => ['testField' => 'Europe/Berlin'],
+                'expected'       => true
+            ],
+            'timezone validator - not valid' => [
+                'validatorRules' => 'timezone',
+                'params'         => ['testField' => 'test'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.timezone.notAValidTimezone']
+                ]
+            ],
+            'timezone validator - backwardsCompatible option' => [
+                'validatorRules' => 'timezone:backwardsCompatible',
+                'params'         => ['testField' => 'America/Shiprock'],
+                'expected'       => true
+            ],
             // Url validator
             'Url validator - empty valid' => [
                 'validatorRules' => 'url',
                 'params'         => ['testField' => ''],
                 'expected'       => true
+            ],
+            'Url validator - zero string not valid' => [
+                'validatorRules' => 'url',
+                'params'         => ['testField' => '0'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.url.noValidUrl']
+                ]
             ],
             'Required and Url validator - not valid' => [
                 'validatorRules' => 'required|url',
@@ -673,6 +786,158 @@ class ValidationTest extends TestCase
                 'expectedErrors' => [
                     'testField' => ['validation.errors.url.noValidUrl']
                 ]
+            ],
+            // Ip validator
+            'Ip validator - valid ipv4' => [
+                'validatorRules' => 'ip',
+                'params'         => ['testField' => '127.0.0.1'],
+                'expected'       => true
+            ],
+            'Ip validator - valid ipv6' => [
+                'validatorRules' => 'ip',
+                'params'         => ['testField' => '2001:db8::1'],
+                'expected'       => true
+            ],
+            'Ip validator - empty string valid' => [
+                'validatorRules' => 'ip',
+                'params'         => ['testField' => ''],
+                'expected'       => true
+            ],
+            'Ip validator - not valid' => [
+                'validatorRules' => 'ip',
+                'params'         => ['testField' => '999.999.999.999'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.ip.noValidIp']
+                ]
+            ],
+            'Ip validator ipv4 only - ipv6 not valid' => [
+                'validatorRules' => 'ip:ipv4',
+                'params'         => ['testField' => '2001:db8::1'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.ip.noValidIp']
+                ]
+            ],
+            // In validator
+            'In validator - value in list' => [
+                'validatorRules' => 'in:foo,bar',
+                'params'         => ['testField' => 'foo'],
+                'expected'       => true
+            ],
+            'In validator - empty string valid' => [
+                'validatorRules' => 'in:foo,bar',
+                'params'         => ['testField' => ''],
+                'expected'       => true
+            ],
+            'In validator - integer in numeric list' => [
+                'validatorRules' => 'in:1,2',
+                'params'         => ['testField' => 1],
+                'expected'       => true
+            ],
+            'In validator - value not in list' => [
+                'validatorRules' => 'in:foo,bar',
+                'params'         => ['testField' => 'baz'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.in.notInList']
+                ]
+            ],
+            // Boolean validator
+            'Boolean validator - valid' => [
+                'validatorRules' => 'boolean',
+                'params'         => ['testField' => '1'],
+                'expected'       => true
+            ],
+            'Boolean validator - empty string valid' => [
+                'validatorRules' => 'boolean',
+                'params'         => ['testField' => ''],
+                'expected'       => true
+            ],
+            'Boolean validator - not valid' => [
+                'validatorRules' => 'boolean',
+                'params'         => ['testField' => 'maybe'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.boolean.notBoolean']
+                ]
+            ],
+            // Uuid validator
+            'Uuid validator - valid' => [
+                'validatorRules' => 'uuid',
+                'params'         => ['testField' => '123e4567-e89b-42d3-a456-426614174000'],
+                'expected'       => true
+            ],
+            'Uuid validator - empty string valid' => [
+                'validatorRules' => 'uuid',
+                'params'         => ['testField' => ''],
+                'expected'       => true
+            ],
+            'Uuid validator - not valid' => [
+                'validatorRules' => 'uuid',
+                'params'         => ['testField' => 'not-a-uuid'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.uuid.noValidUuid']
+                ]
+            ],
+            // RequiredIf validator
+            'RequiredIf validator - condition met, value filled' => [
+                'validatorRules' => 'required_if:status,on',
+                'params'         => ['testField' => 'a', 'status' => 'on'],
+                'expected'       => true
+            ],
+            'RequiredIf validator - condition not met, value empty' => [
+                'validatorRules' => 'required_if:status,on',
+                'params'         => ['testField' => '', 'status' => 'off'],
+                'expected'       => true
+            ],
+            'RequiredIf validator - condition met, value empty' => [
+                'validatorRules' => 'required_if:status,on',
+                'params'         => ['testField' => '', 'status' => 'on'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.required.fieldIsRequired']
+                ]
+            ],
+            'NOT RequiredIf validator - condition met, value filled' => [
+                'validatorRules' => 'NOTrequired_if:status,on',
+                'params'         => ['testField' => 'a', 'status' => 'on'],
+                'expected'       => false,
+                'expectedErrors' => [
+                    'testField' => ['validation.errors.required.fieldIsNotRequired']
+                ]
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider dpForTestValidationWithNotOnNonInvertibleValidator
+     *
+     * @param string $validatorRules
+     * @param array $params
+     */
+    public function testValidationWithNotOnNonInvertibleValidator(string $validatorRules, array $params)
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $validation = Validation::create($params, ['testField' => $validatorRules]);
+        $validation->isValid();
+    }
+
+    /**
+     * @return array
+     */
+    public static function dpForTestValidationWithNotOnNonInvertibleValidator(): array
+    {
+        return [
+            'NOT domain' => [
+                'validatorRules' => 'NOTdomain',
+                'params'         => ['testField' => 'ab..cc.dd']
+            ],
+            'NOT min' => [
+                'validatorRules' => 'NOTmin:3',
+                'params'         => ['testField' => 2]
             ],
         ];
     }

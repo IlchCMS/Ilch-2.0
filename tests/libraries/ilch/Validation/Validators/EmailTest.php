@@ -49,6 +49,11 @@ class EmailTest extends TestCase
                 'data'                    => EmailTest::createData(''),
                 'expectedIsValid'         => true
             ],
+            'zero string email not valid' => [
+                'data'                    => EmailTest::createData('0'),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.email.noValidEmail'
+            ],
             'email invalid' => [
                 'data'                    => EmailTest::createData('test'),
                 'expectedIsValid'         => false,

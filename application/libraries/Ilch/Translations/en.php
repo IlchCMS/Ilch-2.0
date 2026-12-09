@@ -35,6 +35,12 @@ return [
     'validation.errors.timezone.notAValidTimezone' => '%s is not a valid timezone.',
     'validation.errors.exists.resourceNotFound' => '%s was not found.',
     'validation.errors.exists.resourceFound' => '%s was found.',
+    'validation.errors.date.tooEarly' => '%s must not be earlier than %s.',
+    'validation.errors.date.tooLate' => '%s must not be later than %s.',
+    'validation.errors.ip.noValidIp' => '%s must be a valid IP address.',
+    'validation.errors.in.notInList' => '%s must be one of the following values: %s.',
+    'validation.errors.boolean.notBoolean' => '%s must be a valid boolean value.',
+    'validation.errors.uuid.noValidUuid' => '%s must be a valid UUID.',
 
     // general
     'saveSuccess' => 'Saved successfully',

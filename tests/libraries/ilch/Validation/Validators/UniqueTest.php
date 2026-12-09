@@ -7,6 +7,7 @@
 
 namespace Ilch\Validation\Validators;
 
+use InvalidArgumentException;
 use PHPUnit\Ilch\DatabaseTestCase;
 use PHPUnit\Ilch\PhpunitDataset;
 use stdClass;
@@ -18,7 +19,7 @@ use stdClass;
  */
 class UniqueTest extends DatabaseTestCase
 {
-    protected static array $fixtureFiles = [__DIR__ . '/../_files/mysql_database.yml'];
+    protected static array $fixtureFiles = [__DIR__ . '/../_files/mysql_database_unique.yml'];
 
     protected $phpunitDataset;
 
@@ -94,7 +95,55 @@ class UniqueTest extends DatabaseTestCase
                 'expectedErrorKey'        => 'validation.errors.unique.valueExists',
                 'expectedErrorParameters' => ['moderator']
             ],
+            'empty value' => [
+                'data'                    => UniqueTest::createData(['groups'], ''),
+                'expectedIsValid'         => true
+            ],
+            'empty value inverted' => [
+                'data'                    => UniqueTest::createData(['groups'], '', true),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.unique.valueExists',
+                'expectedErrorParameters' => ['']
+            ],
         ];
+    }
+
+    /**
+     * Tests that an array value results in a clean validation error.
+     *
+     * @return void
+     */
+    public function testValidatorWithArrayValue()
+    {
+        $data = new stdClass();
+        $data->field = 'name';
+        $data->parameters = ['groups'];
+        $data->input = ['name' => ['a']];
+        $data->invertResult = false;
+
+        $validator = new Unique($data);
+        $validator->run();
+        self::assertFalse($validator->isValid());
+        self::assertSame('validation.errors.unique.valueExists', $validator->getErrorKey());
+        self::assertSame([['a']], $validator->getErrorParameters());
+    }
+
+    /**
+     * Tests that a missing table parameter fails with an InvalidArgumentException.
+     *
+     * @return void
+     */
+    public function testValidatorWithoutTableParameter()
+    {
+        $data = new stdClass();
+        $data->field = 'name';
+        $data->parameters = null;
+        $data->input = ['name' => 'moderator'];
+        $data->invertResult = false;
+
+        $validator = new Unique($data);
+        $this->expectException(InvalidArgumentException::class);
+        $validator->run();
     }
 
     /**

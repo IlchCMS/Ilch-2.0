@@ -404,7 +404,7 @@ class Index extends \Ilch\Controller\Frontend
                 'domain' => 'domain',
                 'adminName' => 'required',
                 'adminPassword' => 'required|min:6,string|max:30,string',
-                'adminPassword2' => 'required|same:adminPassword|min:6,string|max:30,string',
+                'adminPassword2' => 'required|same:adminPassword,strict|min:6,string|max:30,string',
                 'adminEmail' => 'required|email',
             ]);
 

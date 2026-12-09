@@ -56,6 +56,20 @@ class SameTest extends TestCase
                 'expectedErrorKey'        => 'validation.errors.same.fieldsDontMatch',
                 'expectedErrorParameters' => ['password_confirm']
             ],
+            'passwords are the same mixed strings' => [
+                'data'                    => SameTest::createData('password', '1', 'password_confirm', '1'),
+                'expectedIsValid'         => true
+            ],
+            'loose comparison treats 1 and 01 as the same' => [
+                'data'                    => SameTest::createData('password', '1', 'password_confirm', '01'),
+                'expectedIsValid'         => true
+            ],
+            'strict mode rejects leading zero mismatch' => [
+                'data'                    => SameTest::createData('password', '1', 'password_confirm', '01', true),
+                'expectedIsValid'         => false,
+                'expectedErrorKey'        => 'validation.errors.same.fieldsDontMatch',
+                'expectedErrorParameters' => ['password_confirm']
+            ],
             'passwords are the same inverted' => [
                 'data'                    => SameTest::createData('password', 'god', 'password_confirm', 'god', null, true),
                 'expectedIsValid'         => false,

@@ -90,7 +90,7 @@ class Regist extends \Ilch\Controller\Frontend
             $validationRules = [
                 'name' => 'required|unique:users,name',
                 'password' => 'required|min:6,string|max:30,string',
-                'password2' => 'required|same:password|min:6,string|max:30,string',
+                'password2' => 'required|same:password,strict|min:6,string|max:30,string',
                 'email' => 'required|email|unique:users,email'
             ];
 
