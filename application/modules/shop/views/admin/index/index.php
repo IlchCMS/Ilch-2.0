@@ -66,7 +66,7 @@ $countDoneOrders = count($this->get('orders')->getOrders(['status' => '3']));
             </div>
         </div>
     </div>
-    <?php if ($this->get('settings')->getIfSampleData() == 1) : ?>
+    <?php if ($this->get('settings') && $this->get('settings')->getIfSampleData() == 1) : ?>
     <div class="col-lg-12" style="text-align:right">
         <form id="delSamplaDataForm" method="POST" action="">
             <?=$this->getTokenField() ?>

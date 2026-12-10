@@ -84,13 +84,13 @@ class Orders extends Mapper
             $orderModel->setDeliveryAddress($addressModel);
 
             $orderModel->setEmail($orderRow['email']);
-            $orderModel->setOrderdetails($orderdetailsAssoc[$orderRow['id']]);
-            $orderModel->setInvoiceFilename($orderRow['invoicefilename']);
-            $orderModel->setDatetimeInvoiceSent($orderRow['datetimeInvoiceSent']);
-            $orderModel->setWillCollect($orderRow['willCollect']);
+            $orderModel->setOrderdetails($orderdetailsAssoc[$orderRow['id']] ?? []);
+            $orderModel->setInvoiceFilename($orderRow['invoicefilename'] ?? '');
+            $orderModel->setDatetimeInvoiceSent($orderRow['datetimeInvoiceSent'] ?? '');
+            $orderModel->setWillCollect((int)($orderRow['willCollect'] ?? 0));
             $orderModel->setSelector($orderRow['selector'] ?? '');
             $orderModel->setConfirmCode($orderRow['confirmCode'] ?? '');
-            $orderModel->setStatus($orderRow['status']);
+            $orderModel->setStatus((int)($orderRow['status'] ?? 0));
 
             $orders[] = $orderModel;
         }
