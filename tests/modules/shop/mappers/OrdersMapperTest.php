@@ -167,6 +167,52 @@ class OrdersMapperTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getOrders() maps an order without order details and with
+     * NULL invoice, selector, confirm code, willCollect and status columns
+     * (e.g. legacy rows) without raising an error: details become an empty
+     * array, string fields become empty strings and numeric fields become 0.
+     */
+    public function testGetOrdersWithoutDetailsAndWithNullFields()
+    {
+        // Raw insert with explicit NULLs, as the Insert builder skips null
+        // values and the Order model cannot hold them.
+        $this->db->query("INSERT INTO `[prefix]_shop_orders`
+            (`id`, `datetime`, `currencyId`, `customerId`, `invoiceAddressId`, `deliveryAddressId`,
+             `invoicefilename`, `datetimeInvoiceSent`, `willCollect`, `selector`, `confirmCode`, `status`)
+            VALUES
+            (100, '2020-04-27 12:00:00', 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL)");
+
+        $orders = $this->out->getOrders();
+
+        self::assertIsArray($orders);
+        self::assertCount(5, $orders);
+        // NULL status sorts first (ASC), then by id DESC.
+        self::assertSame([100, 4, 3, 2, 1], $this->getOrderIds($orders));
+
+        $order = $orders[0];
+
+        self::assertInstanceOf(OrderModel::class, $order);
+        self::assertEquals(100, $order->getId());
+        self::assertEquals('2020-04-27 12:00:00', $order->getDatetime());
+        self::assertEquals(1, $order->getCurrencyId());
+        self::assertEquals(1, $order->getCustomerId());
+        self::assertEquals('max@mustermann.de', $order->getEmail());
+
+        self::assertIsArray($order->getOrderdetails());
+        self::assertCount(0, $order->getOrderdetails());
+
+        self::assertSame('', $order->getInvoiceFilename());
+        self::assertSame('', $order->getDatetimeInvoiceSent());
+        self::assertSame('', $order->getSelector());
+        self::assertSame('', $order->getConfirmCode());
+        self::assertSame(0, $order->getWillCollect());
+        self::assertSame(0, $order->getStatus());
+
+        self::assertInstanceOf(AddressModel::class, $order->getInvoiceAddress());
+        self::assertInstanceOf(AddressModel::class, $order->getDeliveryAddress());
+    }
+
+    /**
      * Tests that getOrderById() returns the correct order.
      */
     public function testGetOrderById()

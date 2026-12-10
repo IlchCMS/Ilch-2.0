@@ -84,7 +84,14 @@ class Customers extends Admin
     public function indexAction(): void
     {
         $customerMapper = new CustomerMapper();
-        $retentionYears = (new SettingsMapper())->getSettings()->getRetentionYears();
+        $settings = (new SettingsMapper())->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
+
+        $retentionYears = $settings->getRetentionYears();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -151,7 +158,14 @@ class Customers extends Admin
     {
         if ($this->getRequest()->isSecure() && $this->getRequest()->getParam('id') && is_numeric($this->getRequest()->getParam('id'))) {
             $customerMapper = new CustomerMapper();
-            $retentionYears = (new SettingsMapper())->getSettings()->getRetentionYears();
+            $settings = (new SettingsMapper())->getSettings();
+
+            if ($settings === null) {
+                $this->addMessage('shopSettingsMissing', 'danger');
+                $this->redirect(['controller' => 'index', 'action' => 'index']);
+            }
+
+            $retentionYears = $settings->getRetentionYears();
             $customerId = (int) $this->getRequest()->getParam('id');
 
             if (!$customerMapper->getCustomerById($customerId)) {

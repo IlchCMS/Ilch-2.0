@@ -124,7 +124,7 @@ class Index extends Frontend
         $this->getView()->set('categories', $categories);
         $this->getView()->set('countAllItems', $countAllItems);
         $this->getView()->set('countCats', $countCats);
-        $this->getView()->set('currency', $currency->getName());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
         $this->getView()->set('itemsMapper', $itemsMapper);
         $this->getView()->set('shopItems', $shopItems);
     }
@@ -135,6 +135,12 @@ class Index extends Frontend
         $itemsMapper = new ItemsMapper();
         $settingsMapper = new SettingsMapper();
         $currency = $currencyMapper->getCurrencyById($this->getConfig()->get('shop_currency'));
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect()->to(['action' => 'index']);
+        }
 
         $this->getLayout()->header()->css('static/css/style_front.css');
         $this->getLayout()->getTitle()
@@ -144,9 +150,9 @@ class Index extends Frontend
             ->add($this->getTranslator()->trans('menuShops'), ['action' => 'index'])
             ->add($this->getTranslator()->trans('menuCart'), ['action' => 'cart']);
 
-        $this->getView()->set('currency', $currency->getName());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
         $this->getView()->set('itemsMapper', $itemsMapper);
-        $this->getView()->set('allowWillCollect', $settingsMapper->getSettings()->getAllowWillCollect());
+        $this->getView()->set('allowWillCollect', $settings->getAllowWillCollect());
     }
 
     public function agbAction(): void
@@ -161,7 +167,14 @@ class Index extends Frontend
             ->add($this->getTranslator()->trans('menuShops'), ['action' => 'index'])
             ->add($this->getTranslator()->trans('menuAGB'), ['action' => 'agb']);
 
-        $this->getView()->set('shopSettings', $settingsMapper->getSettings());
+        $shopSettings = $settingsMapper->getSettings();
+
+        if ($shopSettings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect()->to(['action' => 'index']);
+        }
+
+        $this->getView()->set('shopSettings', $shopSettings);
     }
 
     public function orderAction(): void
@@ -178,6 +191,18 @@ class Index extends Frontend
         $ilchDate = new Date();
         $captchaNeeded = captchaNeeded();
         $currency = $currencyMapper->getCurrencyById($this->getConfig()->get('shop_currency'));
+        $settings = $settingsMapper->getSettings();
+
+        if ($currency === null) {
+            $this->addMessage('shopCurrencyMissing', 'danger');
+            $this->redirect()->to(['action' => 'cart']);
+        }
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect()->to(['action' => 'cart']);
+        }
+
         $addresses = [];
         $customer = null;
 
@@ -213,6 +238,15 @@ class Index extends Frontend
         }
 
         if ($this->getRequest()->getPost('saveOrder')) {
+            // The checkout form is only rendered to logged-in users, so a POST without
+            // a session user is a crafted request. Reject it before touching user data.
+            if (!$this->getUser()) {
+                $this->addMessage('orderLoginRequired', 'danger');
+                $this->redirect()
+                    ->withInput()
+                    ->to(['action' => 'order']);
+            }
+
             // Accepting the terms (AGB), a valid email address and the will-collect
             // flag are ALWAYS required - also when a stored address is selected.
             $validationRules = [
@@ -251,7 +285,7 @@ class Index extends Frontend
 
             $validation = Validation::create($this->getRequest()->getPost(), $validationRules);
             if ($validation->isValid()) {
-                if (!$settingsMapper->getSettings()->getAllowWillCollect() && $this->getRequest()->getPost('willCollect')) {
+                if (!$settings->getAllowWillCollect() && $this->getRequest()->getPost('willCollect')) {
                     // Either the will collect feature got disabled between the order view and the customers click on "complete purchase"
                     // or we are dealing with malicious intent. Redirect with error.
                     $this->addMessage('InvalidOrderWillCollectDisabled', 'danger');
@@ -503,7 +537,7 @@ class Index extends Frontend
                     }
                     $messageReplace = [
                         '{content}' => $this->getLayout()->purify($mailContent->getText()),
-                        '{shopname}' => $this->getLayout()->escape($settingsMapper->getSettings()->getShopName()),
+                        '{shopname}' => $this->getLayout()->escape($settings->getShopName()),
                         '{date}' => $date->format('l, d. F Y', true),
                         '{name}' => $name,
                         '{footer}' => $this->getTranslator()->trans('noReplyMailFooter')
@@ -539,7 +573,7 @@ class Index extends Frontend
         $this->getView()->set('captchaNeeded', $captchaNeeded);
         $this->getView()->set('currency', $currency->getName());
         $this->getView()->set('itemsMapper', $itemsMapper);
-        $this->getView()->set('allowWillCollect', $settingsMapper->getSettings()->getAllowWillCollect());
+        $this->getView()->set('allowWillCollect', $settings->getAllowWillCollect());
         $this->getView()->set('regist_accept', $this->getConfig()->get('regist_accept'));
     }
 
@@ -683,6 +717,6 @@ class Index extends Frontend
 
         $this->getView()->set('shopItem', $shopItem);
         $this->getView()->set('variants', $variants);
-        $this->getView()->set('currency', $currency->getName());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
     }
 }

@@ -318,4 +318,8 @@ return [
     'hasVariants' => 'There are other variants of this product.',
     'toProduct' => 'To the product.',
     'translationAlreadyExisting' => 'There can only be one translation per language.',
+    'orderNotFound' => 'Order not found.',
+    'orderLoginRequired' => 'You need to be logged in to place an order.',
+    'shopCurrencyMissing' => 'The currency of the shop is missing or invalid.',
+    'shopSettingsMissing' => 'The shop settings are missing or incomplete.',
 ];

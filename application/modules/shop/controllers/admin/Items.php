@@ -139,7 +139,7 @@ class Items extends Admin
         }
 
         $this->getView()->set('categoryMapper', $categoryMapper);
-        $this->getView()->set('currency', $currency->getName());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
         $this->getView()->set('shopItems', $itemsMapper->getShopItems());
     }
 
@@ -233,23 +233,23 @@ class Items extends Admin
                 $model = new ItemsModel();
                 $model->setCatId($this->getRequest()->getPost('catId'));
                 $model->setName($this->getRequest()->getPost('name'));
-                $model->setItemnumber($this->getRequest()->getPost('itemnumber'));
+                $model->setItemnumber($this->getRequest()->getPost('itemnumber') ?? '');
                 $model->setStock($this->getRequest()->getPost('stock'));
-                $model->setUnitName($this->getRequest()->getPost('unitName'));
-                $model->setCordon($this->getRequest()->getPost('cordon'));
-                $model->setCordonText($this->getRequest()->getPost('cordonText'));
+                $model->setUnitName($this->getRequest()->getPost('unitName') ?? '');
+                $model->setCordon((int) $this->getRequest()->getPost('cordon'));
+                $model->setCordonText($this->getRequest()->getPost('cordonText') ?? '');
                 $model->setCordonColor($this->getRequest()->getPost('cordonColor'));
                 $model->setPrice($this->getRequest()->getPost('price'));
-                $model->setTax($this->getRequest()->getPost('tax'));
+                $model->setTax((int) $this->getRequest()->getPost('tax'));
                 $model->setShippingCosts($this->getRequest()->getPost('shippingCosts'));
                 $model->setShippingTime($this->getRequest()->getPost('shippingTime'));
-                $model->setImage($this->getRequest()->getPost('image'));
-                $model->setImage1($this->getRequest()->getPost('image1'));
-                $model->setImage2($this->getRequest()->getPost('image2'));
-                $model->setImage3($this->getRequest()->getPost('image3'));
-                $model->setInfo($this->getRequest()->getPost('info'));
-                $model->setDesc($this->getRequest()->getPost('desc'));
-                $model->setStatus($this->getRequest()->getPost('status'));
+                $model->setImage($this->getRequest()->getPost('image') ?? '');
+                $model->setImage1($this->getRequest()->getPost('image1') ?? '');
+                $model->setImage2($this->getRequest()->getPost('image2') ?? '');
+                $model->setImage3($this->getRequest()->getPost('image3') ?? '');
+                $model->setInfo($this->getRequest()->getPost('info') ?? '');
+                $model->setDesc($this->getRequest()->getPost('desc') ?? '');
+                $model->setStatus((int) $this->getRequest()->getPost('status'));
 
                 $variantModel = null;
                 if ($this->getRequest()->getPost('valueCheckbox')) {
@@ -267,6 +267,13 @@ class Items extends Admin
                 }
 
                 foreach ($this->getRequest()->getPost('valueCheckbox') ?? [] as $propertyValue) {
+                    if (!is_numeric($propertyValue) || !isset($propertiesValues[$propertyValue])) {
+                        // Unknown value id, e.g. from a tampered request. Skip it.
+                        continue;
+                    }
+
+                    $propertyValue = (int) $propertyValue;
+
                     if (!isset($usedValueIds[$propertyValue])) {
                         // Variant doesn't already exist. Save the variant as a new product.
                         // Set initial values suitable for a variant of a product.
@@ -297,10 +304,17 @@ class Items extends Admin
             }
         }
 
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['action' => 'index']);
+        }
+
         $this->getView()->set('categories', $categoryMapper->getCategories());
         $this->getView()->set('categoryMapper', $categoryMapper);
-        $this->getView()->set('currency', $currency->getName());
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
+        $this->getView()->set('settings', $settings);
         $this->getView()->set('properties', $properties);
         $this->getView()->set('propertiesTranslations', $propertyTranslationAssoc);
         $this->getView()->set('propertiesValues', $propertiesValues);

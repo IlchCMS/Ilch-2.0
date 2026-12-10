@@ -87,7 +87,14 @@ class Orders extends Admin
     public function indexAction(): void
     {
         $ordersMapper = new OrdersMapper();
-        $retentionYears = (new SettingsMapper())->getSettings()->getRetentionYears();
+        $settings = (new SettingsMapper())->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
+
+        $retentionYears = $settings->getRetentionYears();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -132,7 +139,14 @@ class Orders extends Admin
         $itemsMapper = new ItemsMapper();
         $ordersMapper = new OrdersMapper();
         $settingsMapper = new SettingsMapper();
-        $retentionYears = $settingsMapper->getSettings()->getRetentionYears();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
+
+        $retentionYears = $settings->getRetentionYears();
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -143,10 +157,16 @@ class Orders extends Admin
 
         if ($this->getRequest()->getParam('id') && is_numeric($this->getRequest()->getParam('id'))) {
             $order = $ordersMapper->getOrderById($this->getRequest()->getParam('id'));
+
+            if (!$order) {
+                $this->addMessage('orderNotFound', 'danger');
+                $this->redirect(['action' => 'index']);
+            }
+
             // Get the currency from the order as you don't want a currency change for existing orders.
             $currency = $currencyMapper->getCurrencyById($order->getCurrencyId());
             $this->getView()->set('order', $order);
-            $this->getView()->set('currency', $currency->getName());
+            $this->getView()->set('currency', $currency?->getName() ?? '');
             $this->getView()->set('itemsMapper', $itemsMapper);
             $this->getView()->set('ordersMapper', $ordersMapper);
             $this->getView()->set('settingsMapper', $settingsMapper);
@@ -157,6 +177,11 @@ class Orders extends Admin
             $stockSufficient = true;
 
             if ($this->getRequest()->getPost('status') != '') {
+                if (!$order) {
+                    $this->addMessage('orderNotFound', 'danger');
+                    $this->redirect(['action' => 'index']);
+                }
+
                 $items = $order->getOrderdetails();
 
                 if ($this->getRequest()->getPost('status') == 2 && $this->getRequest()->getPost('confirmTransferBackToStock') === 'true') {
@@ -177,8 +202,8 @@ class Orders extends Admin
                 }
 
                 if ($stockSufficient) {
-                    $model->setId($this->getRequest()->getPost('id'));
-                    $model->setStatus($this->getRequest()->getPost('status'));
+                    $model->setId((int) $this->getRequest()->getPost('id'));
+                    $model->setStatus((int) $this->getRequest()->getPost('status'));
                     $ordersMapper->updateStatus($model);
                 }
 
@@ -233,10 +258,11 @@ class Orders extends Admin
                         $buffer = fread($fd, 2048);
                         echo $buffer;
                     }
+
+                    fclose($fd);
                 } else {
                     $this->addMessage('invoiceNotFound', 'danger');
                 }
-                fclose($fd);
             }
         } else {
             $this->addMessage('invoiceNotFound', 'danger');
@@ -256,15 +282,38 @@ class Orders extends Admin
         $settingsMapper = new SettingsMapper();
 
         $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['action' => 'index']);
+        }
+
         $id = $this->getRequest()->getParam('id');
-        $order = $orderMapper->getOrderById($id);
+
+        if (empty($id) || !is_numeric($id)) {
+            $this->addMessage('orderNotFound', 'danger');
+            $this->redirect(['action' => 'index']);
+        }
+
+        $order = $orderMapper->getOrderById((int) $id);
+
+        if (!$order) {
+            $this->addMessage('orderNotFound', 'danger');
+            $this->redirect(['action' => 'index']);
+        }
 
         // Generate selector and confirm code for the payment link.
         $order->setSelector(bin2hex(random_bytes(9)));
         $order->setConfirmCode(bin2hex(random_bytes(32)));
 
         $shopInvoicePath = '/application/modules/shop/static/invoice/';
-        $pathInvoice = ROOT_PATH . $shopInvoicePath . $order->getInvoiceFilename() . '.pdf';
+        $pathInvoice = ROOT_PATH . $shopInvoicePath . ($order->getInvoiceFilename() ?? '') . '.pdf';
+
+        if (!file_exists($pathInvoice)) {
+            $this->addMessage('invoiceNotFound', 'danger');
+            $this->redirect(['action' => 'treat', 'id' => $id]);
+        }
+
         $path_parts = pathinfo($pathInvoice);
         $publicFileNameInvoice = preg_replace('/_[^_.]*\./', '.', $path_parts['basename']);
 
@@ -323,7 +372,14 @@ class Orders extends Admin
     {
         if ($this->getRequest()->isSecure()) {
             $ordersMapper = new OrdersMapper();
-            $retentionYears = (new SettingsMapper())->getSettings()->getRetentionYears();
+            $settings = (new SettingsMapper())->getSettings();
+
+            if ($settings === null) {
+                $this->addMessage('shopSettingsMissing', 'danger');
+                $this->redirect(['action' => 'index']);
+            }
+
+            $retentionYears = $settings->getRetentionYears();
             $order = $ordersMapper->getOrderById((int) $this->getRequest()->getParam('id'));
 
             if (!$order || $order->getStatus() == 0 || $order->getStatus() == 1) {

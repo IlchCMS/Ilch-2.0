@@ -62,15 +62,27 @@ class Payment extends Frontend
 
         $settings = $settingsMapper->getSettings();
 
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
+
         // Outcomment the check for 'test' for testing purposes of the PayPal payment method.
         if ((!$settings->getClientID() || $settings->getClientID() === 'test') && !$settings->getPayPalMe()) {
             $this->addMessage('paypalNotConfigured', 'danger');
             $this->redirect(['controller' => 'index', 'action' => 'index']);
         }
 
+        $currency = $currencyMapper->getCurrencyById($order->getCurrencyId());
+
+        if ($currency === null) {
+            $this->addMessage('shopCurrencyMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
+
         $this->getView()->set('itemsMapper', $itemsMapper);
         $this->getView()->set('order', $order);
         $this->getView()->set('settings', $settings);
-        $this->getView()->set('currency', $currencyMapper->getCurrencyById($order->getCurrencyId()));
+        $this->getView()->set('currency', $currency);
     }
 }

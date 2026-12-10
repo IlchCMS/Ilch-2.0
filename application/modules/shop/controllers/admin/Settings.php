@@ -83,6 +83,12 @@ class Settings extends Admin
     public function indexAction(): void
     {
         $settingsMapper = new SettingsMapper();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -107,9 +113,9 @@ class Settings extends Admin
                 $model->setShopStreet($this->getRequest()->getPost('shopStreet'));
                 $model->setShopPlz($this->getRequest()->getPost('shopPlz'));
                 $model->setShopCity($this->getRequest()->getPost('shopCity'));
-                $model->setShopLogo($this->getRequest()->getPost('shopLogo'));
+                $model->setShopLogo($this->getRequest()->getPost('shopLogo') ?? '');
                 $model->setShopTel($this->getRequest()->getPost('shopTel'));
-                $model->setShopFax($this->getRequest()->getPost('shopFax'));
+                $model->setShopFax($this->getRequest()->getPost('shopFax') ?? '');
                 $model->setShopMail($this->getRequest()->getPost('shopMail'));
                 $model->setShopWeb($this->getRequest()->getPost('shopWeb'));
                 $model->setShopStNr($this->getRequest()->getPost('shopStNr'));
@@ -124,12 +130,18 @@ class Settings extends Admin
             }
         }
 
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
     }
 
     public function bankAction(): void
     {
         $settingsMapper = new SettingsMapper();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -161,13 +173,19 @@ class Settings extends Admin
             }
         }
 
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
     }
 
     public function defaultAction(): void
     {
         $currencyMapper = new CurrencyMapper();
         $settingsMapper = new SettingsMapper();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
 
         $currency = $currencyMapper->getCurrencyById($this->getConfig()->get('shop_currency'));
 
@@ -211,15 +229,21 @@ class Settings extends Admin
             }
         }
 
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
         $this->getView()->set('currencies', $currencyMapper->getCurrencies());
-        $this->getView()->set('currency', $currency->getName());
+        $this->getView()->set('currency', $currency?->getName() ?? '');
         $this->getView()->set('shopCurrency', $this->getConfig()->get('shop_currency'));
     }
 
     public function agbAction(): void
     {
         $settingsMapper = new SettingsMapper();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
 
         $this->getLayout()->getAdminHmenu()
                 ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -245,12 +269,18 @@ class Settings extends Admin
             }
         }
 
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
     }
 
     public function paymentAction(): void
     {
         $settingsMapper = new SettingsMapper();
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+            $this->redirect(['controller' => 'index', 'action' => 'index']);
+        }
 
         $this->getLayout()->getAdminHmenu()
             ->add($this->getTranslator()->trans('menuShops'), ['controller' => 'index', 'action' => 'index'])
@@ -259,13 +289,13 @@ class Settings extends Admin
 
         if ($this->getRequest()->isPost()) {
             $model = new SettingsModel();
-            $model->setClientID($this->getRequest()->getPost('clientID'));
-            $model->setPayPalMe($this->getRequest()->getPost('paypalMe'));
-            $model->setPaypalMePresetAmount($this->getRequest()->getPost('paypalMePresetAmount'));
+            $model->setClientID($this->getRequest()->getPost('clientID') ?? '');
+            $model->setPayPalMe($this->getRequest()->getPost('paypalMe') ?? '');
+            $model->setPaypalMePresetAmount((bool) $this->getRequest()->getPost('paypalMePresetAmount'));
             $settingsMapper->updateSettingPayment($model);
             $this->addMessage('saveSuccess');
         }
 
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
     }
 }

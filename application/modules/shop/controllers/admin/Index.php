@@ -97,10 +97,16 @@ class Index extends Admin
             $this->addMessage('deleteSuccess');
         }
 
+        $settings = $settingsMapper->getSettings();
+
+        if ($settings === null) {
+            $this->addMessage('shopSettingsMissing', 'danger');
+        }
+
         $this->getView()->set('cats', $categoryMapper->getCategories());
         $this->getView()->set('itemsMapper', $itemsMapper->getShopItems());
         $this->getView()->set('orders', $ordersMapper);
-        $this->getView()->set('settings', $settingsMapper->getSettings());
+        $this->getView()->set('settings', $settings);
     }
 
     public function noteAction(): void

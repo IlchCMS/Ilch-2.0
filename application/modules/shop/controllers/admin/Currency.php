@@ -110,12 +110,16 @@ class Currency extends Admin
                     $currencyIds[] = $order->getCurrencyId();
                 }
                 foreach ($this->getRequest()->getPost('check_currencies') as $id) {
-                    $currencyInUse = (in_array($this->getConfig()->get('shop_currency'), $currencyIds) && $currencyMapper->getCurrencyById($id)->getId() == $this->getConfig()->get('shop_currency'));
+                    $id = (int) $id;
+
+                    // Block the active shop currency and every currency that is still used by an order.
+                    $currencyInUse = ($id == $this->getConfig()->get('shop_currency') || in_array($id, $currencyIds, true));
 
                     if ($currencyInUse) {
                         $this->addMessage('currencyInUse', 'danger');
                         continue;
                     }
+
                     $currencyMapper->deleteCurrencyById($id);
                 }
             }
@@ -151,7 +155,10 @@ class Currency extends Admin
             foreach ($orders as $order) {
                 $currencyIds[] = $order->getCurrencyId();
             }
-            $currencyInUse = (in_array($this->getConfig()->get('shop_currency'), $currencyIds) && $currencyMapper->getCurrencyById($id)->getId() == $this->getConfig()->get('shop_currency'));
+            $currency = $currencyMapper->getCurrencyById($id);
+            // Show a warning for the active shop currency and for currencies that are still used by an order.
+            $currencyInUse = $currency !== null
+                && ($currency->getId() == $this->getConfig()->get('shop_currency') || in_array($currency->getId(), $currencyIds, true));
         } else {
             $this->getLayout()->getAdminHmenu()
                 ->add($this->getTranslator()->trans('menuShops'), ['action' => 'index'])
@@ -182,8 +189,8 @@ class Currency extends Admin
 
             if ($validation->isValid()) {
                 $currencyModel = new CurrencyModel();
-                if (!empty($post['id'])) {
-                    $currencyModel->setId($post['id']);
+                if (!empty($post['id']) && is_numeric($post['id'])) {
+                    $currencyModel->setId((int) $post['id']);
                 }
                 $currencyModel->setName($post['name']);
                 $currencyModel->setCode($post['code']);
@@ -212,14 +219,15 @@ class Currency extends Admin
             $currencyMapper = new CurrencyMapper();
             $ordersMapper = new OrdersMapper();
 
-            $id = $this->getRequest()->getParam('id');
+            $id = (int) $this->getRequest()->getParam('id');
             $orders = $ordersMapper->getOrders();
             $currencyIds = [];
 
             foreach ($orders as $order) {
                 $currencyIds[] = $order->getCurrencyId();
             }
-            $currencyInUse = (in_array($this->getConfig()->get('shop_currency'), $currencyIds) && $currencyMapper->getCurrencyById($id)->getId() == $this->getConfig()->get('shop_currency'));
+            // Block the active shop currency and every currency that is still used by an order.
+            $currencyInUse = ($id == $this->getConfig()->get('shop_currency') || in_array($id, $currencyIds, true));
 
             if ($currencyInUse) {
                 $this->addMessage('currencyInUse', 'danger');
