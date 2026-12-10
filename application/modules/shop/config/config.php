@@ -14,7 +14,7 @@ class Config extends Install
 {
     public array $config = [
         'key' => 'shop',
-        'version' => '1.4.6',
+        'version' => '1.5.0',
         'icon_small' => 'fa-solid fa-cart-shopping',
         'author' => 'blackcoder & LordSchirmer',
         'link' => 'https://ilch.de',
@@ -482,6 +482,11 @@ class Config extends Install
             case '1.4.5':
                 // Add column for the configurable invoice retention period.
                 $this->db()->query('ALTER TABLE `[prefix]_shop_settings` ADD COLUMN `retentionYears` INT(11) NOT NULL DEFAULT 8 AFTER `paypalMePresetAmount`;');
+
+                // Orders without a sent invoice have neither an invoice file nor a sent date, so make both columns nullable.
+                $this->db()->query('ALTER TABLE `[prefix]_shop_orders`
+                    MODIFY `invoicefilename` VARCHAR(255) NULL DEFAULT NULL,
+                    MODIFY `datetimeInvoiceSent` DATETIME NULL DEFAULT NULL;');
                 // no break
         }
     }
