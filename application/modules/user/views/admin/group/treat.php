@@ -35,6 +35,14 @@ if ($group !== null && $group->getId()) {
         color: #6c757d;
         font-size: .85rem;
     }
+
+    /* Keep the badge from inflating the heading's line box: with the
+       default line-height it is taller than the 1rem heading text and
+       would push the right column's field and table down. */
+    #member_count {
+        line-height: 1;
+        padding: .1em .4em;
+    }
 </style>
 
 <h1><?=$fieldsetLegend ?></h1>
@@ -99,9 +107,8 @@ if ($group !== null && $group->getId()) {
                 <?=$this->getTrans('assignedUsers') ?>
                 <span class="badge bg-secondary" id="member_count"><?=$groupUserCount ?></span>
             </h6>
-            <div id="member_status" class="mb-1"></div>
             <form action="<?=$this->getUrl(['module' => 'user', 'controller' => 'group', 'action' => 'treat', 'id' => $group->getId()]) ?>"
-                  method="POST" id="member_filter_form" class="mb-2">
+                  method="POST" id="member_filter_form" class="mb-1">
                 <?=$this->getTokenField() ?>
                 <div class="input-group input-group-sm">
                     <input type="text"
@@ -114,6 +121,7 @@ if ($group !== null && $group->getId()) {
                     </button>
                 </div>
             </form>
+            <div id="member_status" class="mb-1"></div>
             <div class="table-responsive">
                 <table class="table table-hover table-striped" id="member_table">
                     <thead>
