@@ -140,6 +140,7 @@ class Group extends \Ilch\Mapper
      *
      * @return array<int, int>
      * @throws \Ilch\Database\Exception
+     * @since 2.2.23
      */
     public function getGroupUserCounts(): array
     {

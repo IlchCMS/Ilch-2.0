@@ -621,6 +621,7 @@ class User extends \Ilch\Mapper
      * @param null $pagination
      * @return UserModel[]
      * @throws \Ilch\Database\Exception
+     * @since 2.2.23
      */
     public function getGroupUserList(int $groupId, string $filter = '', $pagination = null): array
     {
@@ -657,6 +658,7 @@ class User extends \Ilch\Mapper
      * @param int $groupId
      * @return int
      * @throws \Ilch\Database\Exception
+     * @since 2.2.23
      */
     public function getGroupUserCount(int $groupId): int
     {
@@ -672,6 +674,7 @@ class User extends \Ilch\Mapper
      * @param int $groupId
      * @return bool
      * @throws \Ilch\Database\Exception
+     * @since 2.2.23
      */
     public function userInGroup(int $userId, int $groupId): bool
     {
@@ -730,6 +733,7 @@ class User extends \Ilch\Mapper
      * @param null $pagination
      * @return UserModel[]
      * @throws \Ilch\Database\Exception
+     * @since 2.2.23
      */
     public function searchNonGroupUsers(string $nameLike, int $groupId, $pagination = null): array
     {
