@@ -9,6 +9,7 @@ namespace Modules\Admin\Controllers\Admin;
 
 use Modules\Admin\Mappers\NotificationPermission as NotificationPermissionMapper;
 use Modules\Admin\Mappers\Notifications as NotificationsMapper;
+use Modules\Admin\Models\UpdateChecker;
 
 class Index extends \Ilch\Controller\Admin
 {
@@ -83,7 +84,12 @@ class Index extends \Ilch\Controller\Admin
      */
     private function readUpdateCheckStatus(): array
     {
-        $data = $this->readCacheFile(buildPath(ROOT_PATH, 'cache', 'update_check_status.json'));
+        // Keyed by the update server like the UpdateChecker, so changing the
+        // server does not reuse the freshness state of the previous server.
+        $data = $this->readCacheFile(UpdateChecker::statusFile(
+            buildPath(ROOT_PATH, 'cache'),
+            (string) $this->getConfig()->get('updateserver')
+        ));
 
         if ($data === null) {
             return [];
