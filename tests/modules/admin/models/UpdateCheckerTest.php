@@ -155,6 +155,28 @@ class UpdateCheckerTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that changing the update server invalidates the freshness state,
+     * so the check re-runs for the new server instead of returning 'fresh'.
+     * The status of the previous server must remain untouched in its own file.
+     */
+    public function testChangingTheUpdateServerInvalidatesFreshness(): void
+    {
+        self::assertSame('ok', $this->makeChecker()->run());
+
+        $otherServer = 'https://other-update.server.example';
+        $otherChecker = new UpdateChecker($this->cacheDir, $otherServer, $this->makeFetcher());
+
+        self::assertSame('ok', $otherChecker->run());
+
+        // The new server must have been fetched, even though the check for
+        // the previous server was still within the freshness window.
+        self::assertContains($otherServer . '/updates.json', $this->fetchedUrls);
+
+        // The previous server's status file must still count as fresh.
+        self::assertSame('fresh', $this->makeChecker()->run());
+    }
+
+    /**
      * Tests that force skips the freshness guard and re-runs the check.
      */
     public function testForceRerunsTheCheck(): void
@@ -327,7 +349,8 @@ class UpdateCheckerTest extends DatabaseTestCase
      */
     private function readStatusFile(): array
     {
-        $decoded = json_decode((string) @file_get_contents($this->cacheDir . '/update_check_status.json'), true);
+        $file = UpdateChecker::statusFile($this->cacheDir, $this->updateserver);
+        $decoded = json_decode((string) @file_get_contents($file), true);
 
         return is_array($decoded) ? $decoded : [];
     }
@@ -340,7 +363,8 @@ class UpdateCheckerTest extends DatabaseTestCase
      */
     private function writeStatusFile(array $status): void
     {
-        file_put_contents($this->cacheDir . '/update_check_status.json', json_encode($status));
+        $file = UpdateChecker::statusFile($this->cacheDir, $this->updateserver);
+        file_put_contents($file, json_encode($status));
     }
 
     /**
