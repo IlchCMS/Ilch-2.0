@@ -1030,6 +1030,123 @@ class UserTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getGroupUserList() returns the members of a group ordered by name.
+     */
+    public function testGetGroupUserList()
+    {
+        $users = $this->out->getGroupUserList(3);
+
+        self::assertCount(2, $users);
+        self::assertEquals(1, $users[0]->getId());
+        self::assertEquals('Testuser1', $users[0]->getName());
+        self::assertEquals(2, $users[1]->getId());
+        self::assertEquals('Testuser2', $users[1]->getName());
+    }
+
+    /**
+     * Tests that getGroupUserList() returns an empty array for a group without members.
+     */
+    public function testGetGroupUserListEmptyGroup()
+    {
+        self::assertSame([], $this->out->getGroupUserList(2));
+    }
+
+    /**
+     * Tests that getGroupUserList() filters the members by name.
+     */
+    public function testGetGroupUserListWithFilter()
+    {
+        $users = $this->out->getGroupUserList(3, '%Testuser2%');
+
+        self::assertCount(1, $users);
+        self::assertEquals(2, $users[0]->getId());
+    }
+
+    /**
+     * Tests that getGroupUserList() paginates the members and reports the found rows.
+     */
+    public function testGetGroupUserListPaginated()
+    {
+        $pagination = new \Ilch\Pagination();
+        $pagination->setRowsPerPage(1);
+
+        $users = $this->out->getGroupUserList(3, '', $pagination);
+
+        self::assertCount(1, $users);
+        self::assertEquals(1, $users[0]->getId());
+        self::assertEquals(2, $pagination->getRows());
+        self::assertEquals(2, $pagination->getLastPage());
+
+        $pagination->setPage(2);
+        $users = $this->out->getGroupUserList(3, '', $pagination);
+
+        self::assertCount(1, $users);
+        self::assertEquals(2, $users[0]->getId());
+    }
+
+    /**
+     * Tests that getGroupUserCount() returns the number of members of a group.
+     */
+    public function testGetGroupUserCount()
+    {
+        self::assertSame(2, $this->out->getGroupUserCount(3));
+        self::assertSame(1, $this->out->getGroupUserCount(1));
+        self::assertSame(0, $this->out->getGroupUserCount(2));
+        self::assertSame(0, $this->out->getGroupUserCount(9999));
+    }
+
+    /**
+     * Tests that userInGroup() reports the membership of a user.
+     */
+    public function testUserInGroup()
+    {
+        self::assertTrue($this->out->userInGroup(1, 1));
+        self::assertTrue($this->out->userInGroup(1, 3));
+        self::assertFalse($this->out->userInGroup(4, 1));
+        self::assertFalse($this->out->userInGroup(1, 2));
+    }
+
+    /**
+     * Tests that deleteUserToGroup() returns whether a membership was removed.
+     */
+    public function testDeleteUserToGroupReturnsBool()
+    {
+        self::assertTrue($this->out->deleteUserToGroup(2, 3));
+        self::assertFalse($this->out->userInGroup(2, 3));
+
+        // Removing a membership that does not exist returns false.
+        self::assertFalse($this->out->deleteUserToGroup(2, 3));
+        self::assertFalse($this->out->deleteUserToGroup(4, 1));
+        self::assertFalse($this->out->deleteUserToGroup(9999, 3));
+    }
+
+    /**
+     * Tests that searchNonGroupUsers() returns the matching users who are not
+     * members of the given group.
+     */
+    public function testSearchNonGroupUsers()
+    {
+        $users = $this->out->searchNonGroupUsers('%', 3);
+
+        self::assertCount(2, $users);
+        self::assertEquals(3, $users[0]->getId());
+        self::assertEquals('admin', $users[0]->getName());
+        self::assertEquals(4, $users[1]->getId());
+        self::assertEquals('user', $users[1]->getName());
+    }
+
+    /**
+     * Tests that searchNonGroupUsers() filters the results by name.
+     */
+    public function testSearchNonGroupUsersWithFilter()
+    {
+        $users = $this->out->searchNonGroupUsers('%adm%', 3);
+
+        self::assertCount(1, $users);
+        self::assertEquals(3, $users[0]->getId());
+    }
+
+    /**
      * Returns database schema sql statements to initialize database.
      *
      * @return string

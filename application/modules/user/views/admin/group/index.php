@@ -21,10 +21,9 @@
                 </thead>
                 <tbody>
                     <?php
-                    $groupUsers = $this->get('groupUsersList');
+                    $groupUserCounts = $this->get('groupUserCounts');
 
-                    foreach ($this->get('groupList') as $group) {
-                        $assignedUsers = $groupUsers[$group->getId()]; ?>
+                    foreach ($this->get('groupList') as $group) { ?>
                         <tr>
                             <td>
                                 <input type="checkbox" name="check_groups[]" value="<?=$group->getId() ?>" />
@@ -36,7 +35,7 @@
                                 <?=((($this->getUser()->isAdmin() && $group->getId() == 1) || $group->getId() != 1) ? $this->getDeleteIcon(['action' => 'delete', 'id' => $group->getId()]) : '') ?>
                             </td>
                             <td><?=$this->escape($group->getName()) ?></td>
-                            <td><?=count($assignedUsers) ?></td>
+                            <td><?= $groupUserCounts[$group->getId()] ?? 0 ?></td>
                         </tr>
                         <?php
                     }
