@@ -47,8 +47,12 @@ class Index extends \Ilch\Controller\Admin
         $foundNewVersions = false;
         $newestVersion = null;
         if ($versions !== null) {
-            foreach ($versions as $version) {
-                if (version_compare($this->getConfig()->get('version'), (string) $version, '<')) {
+            // The keys of the decoded updates.json are the version strings.
+            foreach (array_keys($versions) as $version) {
+                if (
+                    is_string($version)
+                    && version_compare((string) $this->getConfig()->get('version'), $version, '<')
+                ) {
                     $foundNewVersions = true;
                     break;
                 }
