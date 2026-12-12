@@ -24,6 +24,9 @@ use Modules\Admin\Models\Notification as NotificationModel;
  * It is deliberately NOT a scheduler task: both callers (the admin AJAX
  * action for the webspace and the token-protected cron endpoint)
  * can trigger it and both benefit from the freshness guard.
+ *
+ * The status file is keyed by the update server, so changing the update
+ * server invalidates the freshness state of the previous server.
  */
 class UpdateChecker
 {
@@ -72,13 +75,43 @@ class UpdateChecker
     public function __construct(string $cacheDir, string $updateserver, ?callable $fetcher = null)
     {
         $this->cacheDir = rtrim($cacheDir, '/');
-        $this->updateserver = rtrim($updateserver, '/') . '/';
+        $this->updateserver = self::normalizeServer($updateserver);
 
         $this->fetcher = $fetcher ?? function (string $url) {
             $data = url_get_contents($url, true, true);
 
             return is_string($data) && $data !== '' ? $data : false;
         };
+    }
+
+    /**
+     * Normalizes the base URL of the update server so that it always ends
+     * with exactly one slash (an empty value results in '/').
+     *
+     * @param string $updateserver
+     * @return string
+     */
+    private static function normalizeServer(string $updateserver): string
+    {
+        return rtrim($updateserver, '/') . '/';
+    }
+
+    /**
+     * Returns the path of the status file for the given update server inside
+     * the given cache directory.
+     *
+     * The file is keyed by the normalized update server, so changing the
+     * update server yields a new file instead of reusing the freshness state
+     * of the previous server.
+     *
+     * @param string $cacheDir     Directory for the status file (relative to the CWD or absolute).
+     * @param string $updateserver Base URL of the update server.
+     * @return string
+     */
+    public static function statusFile(string $cacheDir, string $updateserver): string
+    {
+        return rtrim($cacheDir, '/')
+            . '/update_check_status.' . md5(self::normalizeServer($updateserver)) . '.json';
     }
 
     /**
@@ -168,7 +201,9 @@ class UpdateChecker
      */
     private function acquireLock()
     {
-        $lockFile = $this->cacheDir . '/update_check.lock';
+        // Keyed like the status file, so checks of different update servers
+        // do not block each other.
+        $lockFile = $this->cacheDir . '/update_check.' . md5($this->updateserver) . '.lock';
 
         $lockHandle = @fopen($lockFile, 'c');
         if ($lockHandle === false) {
@@ -391,7 +426,7 @@ class UpdateChecker
      */
     private function readStatus(): array
     {
-        $file = $this->cacheDir . '/update_check_status.json';
+        $file = self::statusFile($this->cacheDir, $this->updateserver);
         if (!is_file($file)) {
             return [];
         }
@@ -408,7 +443,7 @@ class UpdateChecker
      */
     private function writeStatus(array $status): void
     {
-        $file = $this->cacheDir . '/update_check_status.json';
+        $file = self::statusFile($this->cacheDir, $this->updateserver);
         $tmp = $file . '.' . getmypid() . '.tmp';
 
         file_put_contents($tmp, json_encode($status));
