@@ -36,4 +36,4 @@ If AI-assisted, briefly note:
 - How it was verified:
 - License/IP check performed for AI outputs:
 
-Optionally add a `Co-authored-by:` trailer if an AI tool substantially contributed. The contributor remains fully responsible for the content.
+The contributor remains fully responsible for the content.
