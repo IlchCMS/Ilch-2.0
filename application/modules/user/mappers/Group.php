@@ -135,6 +135,30 @@ class Group extends \Ilch\Mapper
     }
 
     /**
+     * Returns the number of users per group as a map of group_id => count,
+     * computed in a single grouped query instead of one query per group.
+     *
+     * @return array<int, int>
+     * @throws \Ilch\Database\Exception
+     */
+    public function getGroupUserCounts(): array
+    {
+        $rows = $this->db()->select()
+            ->fields(['group_id', 'COUNT(*) AS user_count'])
+            ->from('users_groups')
+            ->group(['group_id'])
+            ->execute()
+            ->fetchRows();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int)$row['group_id']] = (int)$row['user_count'];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Inserts or updates a user group model into the database.
      *
      * @param GroupModel $group

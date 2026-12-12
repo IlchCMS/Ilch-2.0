@@ -106,14 +106,13 @@ class Group extends \Ilch\Controller\Admin
         }
 
         $groupList = $groupMapper->getGroupList();
-        $groupUsers = [];
 
-        foreach ($groupList as $group) {
-            $groupId = $group->getId();
-            $groupUsers[$groupId] = $groupMapper->getUsersForGroup($groupId) ?? [];
-        }
+        // One grouped COUNT(*) query instead of one id list per group, so
+        // the index stays cheap even for groups with tens of thousands
+        // of members.
+        $groupUserCounts = $groupMapper->getGroupUserCounts();
 
-        $this->getView()->set('groupUsersList', $groupUsers);
+        $this->getView()->set('groupUserCounts', $groupUserCounts);
         $this->getView()->set('groupList', $groupList);
         $this->getView()->set('showDelGroupMsg', $this->getRequest()->getParam('showDelGroupMsg'));
         $this->getView()->set('errorMsg', $this->getRequest()->getParam('errorMsg'));
@@ -121,6 +120,10 @@ class Group extends \Ilch\Controller\Admin
 
     /**
      * Shows a form to create or edit a new group.
+     *
+     * The member list is loaded paged and optionally filtered (25 rows per
+     * page plus one COUNT(*)) so that a request never materializes the full
+     * membership of a group, even one with tens of thousands of members.
      */
     public function treatAction()
     {
@@ -128,13 +131,13 @@ class Group extends \Ilch\Controller\Admin
             ->add($this->getTranslator()->trans('menuUser'), ['controller' => 'index', 'action' => 'index'])
             ->add($this->getTranslator()->trans('menuGroup'), ['action' => 'index']);
 
-        $groupId = $this->getRequest()->getParam('id');
+        $groupId = (int)$this->getRequest()->getParam('id');
         $groupMapper = new GroupMapper();
         $userMapper = new UserMapper();
 
         if ($groupId) {
             $this->getLayout()->getAdminHmenu()
-                ->add($this->getTranslator()->trans('editGroup'), ['action' => 'treat', 'id' => $this->getRequest()->getParam('id')]);
+                ->add($this->getTranslator()->trans('editGroup'), ['action' => 'treat', 'id' => $groupId]);
         } else {
             $this->getLayout()->getAdminHmenu()
                 ->add($this->getTranslator()->trans('addGroup'), ['action' => 'treat']);
@@ -144,29 +147,67 @@ class Group extends \Ilch\Controller\Admin
             $this->redirect(['action' => 'index']);
         }
 
-        if ($groupId && is_numeric($groupId) && $groupMapper->groupWithIdExists($groupId)) {
+        $group = null;
+        if ($groupId && $groupMapper->groupWithIdExists($groupId)) {
             $group = $groupMapper->getGroupById($groupId);
-            $groupUsers = $groupMapper->getUsersForGroup($group->getId()) ?? [];
-        } else {
-            $group = new GroupModel();
-            $groupUsers = [];
         }
 
-        // The unassigned list is loaded on demand by the AJAX search
-        // (searchUsersAction), so the page only needs the group's own members.
-        // Fetched in one batched, field-limited query instead of one full-row
-        // query per member in the view.
-        $groupUserModels = $userMapper->getUserByIds($groupUsers);
+        $pagination = new Pagination();
+        $pagination->setRowsPerPage($this->getConfig()->get('defaultPaginationObjects'));
+        $pagination->setPage($this->getRequest()->getParam('page'));
 
-        $this->getView()->set('userMapper', $userMapper);
-        $this->getView()->set('groupUsersList', $groupUsers);
-        $this->getView()->set('groupUsers', $groupUserModels);
+        // The filter form POSTs the term; it is redirected to the canonical
+        // path-style URL (…/treat/id/<id>/filter/<term>). The redirect is
+        // based on the POST value only - a path param means the URL is
+        // already canonical, so it never triggers the redirect. Terms
+        // containing "/" cannot round-trip through path params, so they
+        // keep their current URL (the term is still read below).
+        $source = $this->getRequest()->getPost('filter');
+        $canonical = mb_substr(trim((string)$source, " \f\n\r\t\v\x00"), 0, 100);
+        if ($canonical !== '' && strpos($canonical, '/') === false) {
+            $this->redirect($this->getLayout()->getUrl([
+                'module' => 'user',
+                'controller' => 'group',
+                'action' => 'treat',
+                'id' => $groupId,
+                'filter' => urlencode($canonical),
+            ]));
+        }
+
+        $rawFilter = mb_substr(trim((string)($this->getRequest()->getParam('filter') ?? $source ?? ''), " \f\n\r\t\v\x00"), 0, 100);
+        $filter = $rawFilter;
+        if ($filter !== '') {
+            // Escape LIKE wildcards from user input.
+            $filter = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filter);
+        }
+
+        $groupUsers = [];
+        $groupUserCount = 0;
+        if ($group !== null) {
+            $groupUsers = $userMapper->getGroupUserList($group->getId(), $filter, $pagination);
+
+            // A requested page beyond the last one (f.e. after members were
+            // removed) is clamped so the view always shows an existing page.
+            $lastPage = $pagination->getLastPage();
+            if ($pagination->getPage() > $lastPage && $lastPage > 0) {
+                $pagination->setPage($lastPage);
+                $groupUsers = $userMapper->getGroupUserList($group->getId(), $filter, $pagination);
+            }
+
+            $groupUserCount = $userMapper->getGroupUserCount($group->getId());
+        }
+
         $this->getView()->set('group', $group);
+        $this->getView()->set('groupUsers', $groupUsers);
+        $this->getView()->set('groupUserCount', $groupUserCount);
+        $this->getView()->set('groupUserPagination', $pagination);
+        $this->getView()->set('groupUserFilter', $rawFilter);
         $this->getView()->set('groupList', $groupMapper->getGroupList());
     }
 
     /**
-     * Returns up to 50 users whose name matches the given search as JSON.
+     * Returns up to 50 users whose name matches the given search and who are
+     * not members of the given group as JSON.
      * AJAX endpoint for the user search on the treat page.
      * Admin-only by extending \Ilch\Controller\Admin (like all actions here).
      */
@@ -175,6 +216,7 @@ class Group extends \Ilch\Controller\Admin
         header('Content-Type: application/json; charset=utf-8');
 
         $userMapper = new UserMapper();
+        $groupMapper = new GroupMapper();
 
         $search = trim((string)$this->getRequest()->getParam('query', ''), " \f\n\r\t\v\x00");
         if ($search !== '') {
@@ -182,18 +224,123 @@ class Group extends \Ilch\Controller\Admin
             $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
         }
 
+        $groupId = (int)$this->getRequest()->getParam('id');
+        if ($groupId > 0 && !$groupMapper->groupWithIdExists($groupId)) {
+            $groupId = 0;
+        }
+
         $pagination = new Pagination();
         $pagination->setRowsPerPage(50); // page 1 by default
 
-        // Empty search => LIKE '%%' => first 50 users of the whole table.
-        $users = $userMapper->getUserList(['name LIKE' => '%' . $search . '%'], $pagination, ['id', 'name']);
+        // Empty search => LIKE '%%' => first 50 users of the whole table
+        // (minus the given group's members, so a huge group's membership
+        // never has to be transferred to the browser).
+        $users = $userMapper->searchNonGroupUsers('%' . $search . '%', $groupId, $pagination);
 
         $this->getView()->set('users', $users);
         $this->getView()->set('total', (int)$pagination->getRows());
     }
 
     /**
-     * Saves the given group.
+     * Adds the given users (up to 50) to the given group.
+     *
+     * AJAX endpoint (POST) for the user search on the treat page.
+     * Admin-only by extending \Ilch\Controller\Admin (like all actions here).
+     * Expects the POST parameters "group_id" and "users[]".
+     * Responds with JSON: {ok: bool, count: int, added: int}.
+     */
+    public function addUserAction()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $request = $this->getRequest();
+        $userMapper = new UserMapper();
+        $groupMapper = new GroupMapper();
+
+        $groupId = (int)$request->getPost('group_id');
+
+        // Accept both an array of ids and a single scalar id.
+        $userIds = $request->getPost('users');
+        $userIds = is_array($userIds) ? $userIds : [$userIds];
+        $userIds = array_slice(array_unique(array_filter(array_map('intval', $userIds))), 0, 50);
+
+        $data = ['ok' => false, 'count' => 0, 'added' => 0];
+
+        if (
+            $request->isSecure()
+            && $groupId > 0
+            && $groupMapper->groupWithIdExists($groupId)
+            && count($userIds) > 0
+        ) {
+            if ($groupId == 1 && !$this->getUser()->isAdmin()) {
+                $this->redirect(['action' => 'index']);
+                return;
+            }
+
+            foreach ($userIds as $userId) {
+                if ($userMapper->userWithIdExists($userId) && !$userMapper->userInGroup($userId, $groupId)) {
+                    $userMapper->addUserToGroup($userId, $groupId);
+                    $data['added']++;
+                }
+            }
+
+            $data['ok'] = true;
+            $data['count'] = $userMapper->getGroupUserCount($groupId);
+        }
+
+        $this->getView()->set('data', $data);
+    }
+
+    /**
+     * Removes the given user from the given group.
+     *
+     * AJAX endpoint (POST) for the member table on the treat page.
+     * Admin-only by extending \Ilch\Controller\Admin (like all actions here).
+     * Expects the POST parameters "group_id" and "user_id".
+     * Responds with JSON: {ok: bool, count: int} or {ok: bool, error: string}.
+     */
+    public function removeUserAction()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $request = $this->getRequest();
+        $userMapper = new UserMapper();
+        $groupMapper = new GroupMapper();
+
+        $groupId = (int)$request->getPost('group_id');
+        $userId = (int)$request->getPost('user_id');
+
+        $data = ['ok' => false, 'count' => 0];
+
+        if (!$request->isSecure() || $groupId < 1 || !$groupMapper->groupWithIdExists($groupId)) {
+            $this->getView()->set('data', $data);
+            return;
+        }
+
+        if ($groupId == 1 && !$this->getUser()->isAdmin()) {
+            $this->redirect(['action' => 'index']);
+            return;
+        }
+
+        // The last administrator of the group "Administrator" cannot be removed from it.
+        if ($groupId == 1 && $userMapper->getAdministratorCount() === 1) {
+            $data['error'] = $this->getTranslator()->trans('delLastAdminProhibited');
+            $this->getView()->set('data', $data);
+            return;
+        }
+
+        $data['ok'] = $userMapper->deleteUserToGroup($userId, $groupId);
+        $data['count'] = $userMapper->getGroupUserCount($groupId);
+
+        $this->getView()->set('data', $data);
+    }
+
+    /**
+     * Saves the given group name.
+     *
+     * Membership is managed by the AJAX endpoints addUserAction() and
+     * removeUserAction(), so this only persists the name (and grants the
+     * default access rights of a new group).
      */
     public function saveAction()
     {
@@ -209,8 +356,6 @@ class Group extends \Ilch\Controller\Admin
 
             if ($validation->isValid()) {
                 $groupData = $postData['group'];
-                $sortItems = json_decode($this->getRequest()->getPost('hiddenMenu') ?: '[]');
-                $sortItems = is_array($sortItems) ? $sortItems : [];
                 $groupMapper = new GroupMapper();
                 $group = $groupMapper->loadFromArray($groupData);
 
@@ -219,25 +364,6 @@ class Group extends \Ilch\Controller\Admin
                 }
 
                 $groupId = $groupMapper->save($group);
-
-                $groupUsers = $groupMapper->getUsersForGroup($groupId) ?? [];
-                $userMapper = new UserMapper();
-                foreach ($sortItems as $key => $user_Id) {
-                    if (!\in_array($user_Id, $groupUsers)) {
-                        $userMapper->addUserToGroup($user_Id, $groupId);
-                        $groupUsers[] = $user_Id;
-                    }
-                }
-                foreach ($groupUsers as $key => $user_Id) {
-                    if (!\in_array($user_Id, $sortItems)) {
-                        if ($groupId != 1 || (\count($groupUsers) > 1)) {
-                            $userMapper->deleteUserToGroup($user_Id, $groupId);
-                            unset($groupUsers[$key]);
-                        } elseif (\count($groupUsers) <= 1) {
-                            $this->addMessage('delLastAdminProhibited', 'warning');
-                        }
-                    }
-                }
 
                 if (!empty($groupId) && empty($groupData['id'])) {
                     $moduleMapper = new ModuleMapper();

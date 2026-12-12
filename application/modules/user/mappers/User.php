@@ -613,18 +613,86 @@ class User extends \Ilch\Mapper
     }
 
     /**
+     * Returns a paged and optionally filtered list of the users of a
+     * group (read-only models with the selected fields only).
+     *
+     * @param int $groupId
+     * @param string $filter Escaped LIKE pattern for u.name (with the % wildcards), '' for no filter.
+     * @param null $pagination
+     * @return UserModel[]
+     * @throws \Ilch\Database\Exception
+     */
+    public function getGroupUserList(int $groupId, string $filter = '', $pagination = null): array
+    {
+        $select = $this->db()->select()
+            ->fields(['u.id', 'u.name'])
+            ->from(['u' => 'users'])
+            ->join(['g' => 'users_groups'], 'u.id = g.user_id', 'INNER')
+            ->where(['g.group_id' => $groupId]);
+
+        if ($filter !== '') {
+            $select->andWhere(['u.name LIKE' => $filter]);
+        }
+
+        if ($pagination !== null) {
+            $select->order(['u.name' => 'ASC'])
+                ->limit($pagination->getLimit())
+                ->useFoundRows();
+        }
+
+        $result = $select->execute();
+        $pagination?->setRows($result->getFoundRows());
+
+        $users = [];
+        foreach ($result->fetchRows() as $userRow) {
+            $users[] = $this->loadFromArray($userRow);
+        }
+
+        return $users;
+    }
+
+    /**
+     * Returns the number of users of a group.
+     *
+     * @param int $groupId
+     * @return int
+     * @throws \Ilch\Database\Exception
+     */
+    public function getGroupUserCount(int $groupId): int
+    {
+        return (int)$this->db()->select('COUNT(*)', 'users_groups', ['group_id' => $groupId])
+            ->execute()
+            ->fetchCell();
+    }
+
+    /**
+     * Returns whether a user is a member of a group.
+     *
+     * @param int $userId
+     * @param int $groupId
+     * @return bool
+     * @throws \Ilch\Database\Exception
+     */
+    public function userInGroup(int $userId, int $groupId): bool
+    {
+        return (bool)$this->db()->select('COUNT(*)', 'users_groups', [
+            'user_id' => $userId,
+            'group_id' => $groupId,
+        ])->execute()->fetchCell();
+    }
+
+    /**
      * Add User to a Group.
      *
      * @param int $userId
      * @param int $groupId
+     * @throws \Ilch\Database\Exception
      */
     public function addUserToGroup(int $userId, int $groupId): void
     {
         $groupMapper = new GroupMapper();
 
-        $groupUsers = $groupMapper->getUsersForGroup($groupId) ?? [];
-
-        if ($this->userWithIdExists($userId) && $groupMapper->groupWithIdExists($groupId) && !\in_array($userId, $groupUsers)) {
+        if ($this->userWithIdExists($userId) && $groupMapper->groupWithIdExists($groupId) && !$this->userInGroup($userId, $groupId)) {
             $this->db()->insert('users_groups')
                 ->values(['user_id' => $userId, 'group_id' => $groupId])
                 ->execute();
@@ -636,18 +704,62 @@ class User extends \Ilch\Mapper
      *
      * @param int $userId
      * @param int $groupId
+     * @return bool True if a membership was removed, false otherwise.
+     * @throws \Ilch\Database\Exception
      */
-    public function deleteUserToGroup(int $userId, int $groupId): void
+    public function deleteUserToGroup(int $userId, int $groupId): bool
     {
         $groupMapper = new GroupMapper();
 
-        $groupUsers = $groupMapper->getUsersForGroup($groupId) ?? [];
-
-        if ($this->userWithIdExists($userId) && $groupMapper->groupWithIdExists($groupId) && \in_array($userId, $groupUsers)) {
-            $this->db()->delete('users_groups')
+        if ($this->userWithIdExists($userId) && $groupMapper->groupWithIdExists($groupId) && $this->userInGroup($userId, $groupId)) {
+            return (bool)$this->db()->delete('users_groups')
                 ->where(['user_id' => $userId, 'group_id' => $groupId])
                 ->execute();
         }
+
+        return false;
+    }
+
+    /**
+     * Returns users whose name matches the given LIKE pattern and who are
+     * not members of the given group (read-only models with the selected
+     * fields only).
+     *
+     * @param string $nameLike Escaped LIKE pattern for u.name (with the % wildcards).
+     * @param int $groupId
+     * @param null $pagination
+     * @return UserModel[]
+     * @throws \Ilch\Database\Exception
+     */
+    public function searchNonGroupUsers(string $nameLike, int $groupId, $pagination = null): array
+    {
+        $memberIds = $this->db()->select('user_id')
+            ->from('users_groups')
+            ->where(['group_id' => $groupId]);
+
+        $select = $this->db()->select()
+            ->fields(['u.id', 'u.name'])
+            ->from(['u' => 'users'])
+            ->where([
+                'u.name LIKE' => $nameLike,
+                'u.id NOT IN' => $memberIds,
+            ]);
+
+        if ($pagination !== null) {
+            $select->order(['u.name' => 'ASC'])
+                ->limit($pagination->getLimit())
+                ->useFoundRows();
+        }
+
+        $result = $select->execute();
+        $pagination?->setRows($result->getFoundRows());
+
+        $users = [];
+        foreach ($result->fetchRows() as $userRow) {
+            $users[] = $this->loadFromArray($userRow);
+        }
+
+        return $users;
     }
 
     /**

@@ -182,6 +182,15 @@ class GroupTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getGroupUserCounts() returns the number of members per group
+     * as a group_id => count map (groups without members are omitted).
+     */
+    public function testGetGroupUserCounts()
+    {
+        self::assertSame([1 => 1, 2 => 2, 3 => 1], $this->groupMapper->getGroupUserCounts());
+    }
+
+    /**
      * Tests inserting a new group via save().
      */
     public function testSaveInsert()
