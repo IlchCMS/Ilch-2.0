@@ -342,7 +342,7 @@ class UpdateChecker
     private function getNotificationUrl(): string
     {
         if (defined('BASE_URL')) {
-            return BASE_URL . '/admin/admin/modules/updates';
+            return BASE_URL . '/index.php/admin/admin/modules/updates';
         }
 
         // Fallback for contexts without a request (unit tests).

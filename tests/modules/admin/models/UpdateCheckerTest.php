@@ -268,7 +268,27 @@ class UpdateCheckerTest extends DatabaseTestCase
         // which the validator excludes), so addNotification() and
         // updateNotificationById() are no-ops and never insert or update a
         // row. The delete path above remains the deterministically testable
-        // half of the notification maintenance.
+        // half of the notification maintenance. The generated URL itself
+        // is asserted in testNotificationUrlPointsThroughFrontController().
+    }
+
+    /**
+     * Tests that the URL of the module update notification points through
+     * the front controller. Admin URLs are never rewritten (Base::getUrl()
+     * always prepends index.php/ for admin requests), so both branches of
+     * getNotificationUrl() must produce a link that contains the
+     * index.php/ segment.
+     */
+    public function testNotificationUrlPointsThroughFrontController(): void
+    {
+        $method = new \ReflectionMethod(UpdateChecker::class, 'getNotificationUrl');
+        $url = $method->invoke($this->makeChecker());
+
+        $expected = defined('BASE_URL')
+            ? BASE_URL . '/index.php/admin/admin/modules/updates'
+            : 'index.php/admin/admin/modules/updates';
+
+        self::assertSame($expected, $url);
     }
 
     /**
