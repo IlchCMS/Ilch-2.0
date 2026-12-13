@@ -45,17 +45,11 @@ class Index extends \Ilch\Controller\Admin
                 ->add($this->getTranslator()->trans('menuComments'), ['action' => 'index'])
                 ->add($this->getTranslator()->trans('manage'), ['action' => 'index']);
 
-        $modules = [];
-        foreach ($commentMapper->getComments() as $comment) {
-            $commentKey = preg_replace('#[/].*#', '', $comment->getKey());
-            $modules[] = $commentKey;
-        }
-        $modulesUnique = array_unique($modules);
-        sort($modulesUnique);
+        $moduleCounts = $commentMapper->getCommentsCountPerModule();
 
-        $this->getView()->set('commentMapper', $commentMapper);
         $this->getView()->set('modulesMapper', $modulesMapper);
-        $this->getView()->set('modules', $modulesUnique);
+        $this->getView()->set('modules', array_keys($moduleCounts));
+        $this->getView()->set('moduleCounts', $moduleCounts);
         $this->getView()->set('locale', $this->getConfig()->get('locale'));
     }
 
