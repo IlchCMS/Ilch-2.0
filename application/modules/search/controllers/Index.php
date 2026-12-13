@@ -27,9 +27,9 @@ use Modules\Admin\Mappers\Module as ModuleMapper;
  * RATE_LIMIT_WINDOW seconds). A blocked search renders zero hits with a
  * flash message instead of running the engine.
  *
- * Canonical URL: the search box GETs the term, the filter forms GET
- * their values, and legacy links may still carry the term as
- * ?search=...; every such query-string state is redirected to the
+ * Canonical URL: the search box and the filter forms (including the
+ * forum search box) are GET forms, so every submission carries its
+ * state in the query string; such a request is redirected to the
  * path-style URL (…/search/index/index/search/<term>[/filter/...]) so
  * the address bar matches Ilch's URL scheme.
  */
@@ -57,26 +57,24 @@ class Index extends \Ilch\Controller\Frontend
             $this->redirect();
         }
 
-        // The search box GETs the term, the filter forms GET their values,
-        // and legacy links may still carry the term as ?search=...: any of
-        // those query-string states is redirected to the canonical
-        // path-style URL. The canonical term may already live in the path;
-        // the redirect then normalizes the query state into the path.
-        // Terms containing "/" cannot round-trip through path params, so
-        // they keep their current URL (input() still handles them).
-        $source = $this->getRequest()->getPost('search')
-            ?? $this->getRequest()->getQuery('search')
+        // The search box and the filter forms (including the forum
+        // search box) are GET forms, so every submission carries its
+        // state in the query string; it is redirected to the canonical
+        // path-style URL. The canonical term may already live in the
+        // path; the redirect then normalizes the query state into the
+        // path. Terms containing "/" cannot round-trip through path
+        // params, so they keep their current URL (input() still handles
+        // them).
+        $source = $this->getRequest()->getQuery('search')
             ?? $this->getRequest()->getParam('search');
         $canonical = mb_substr(trim((string)$source, " \f\n\r\t\v\x00"), 0, 100);
 
-        // Query state is present when a managed key exists in POST or GET
-        // (a present-but-empty value counts: it clears a stale path value).
+        // Query state is present when a managed key exists in the GET
+        // request (a present-but-empty value counts: it clears a stale
+        // path value).
         $hasQueryState = false;
         foreach (['search', 'filter', 'locale', 'from', 'to', 'scopeKey', 'scopeId'] as $key) {
-            if (
-                $this->getRequest()->getPost($key) !== null
-                || $this->getRequest()->getQuery($key) !== null
-            ) {
+            if ($this->getRequest()->getQuery($key) !== null) {
                 $hasQueryState = true;
                 break;
             }
@@ -91,13 +89,12 @@ class Index extends \Ilch\Controller\Frontend
             ];
 
             // Carry the filters over so scoped searches (e.g. the forum
-            // search box) survive the redirect. POST beats query beats
-            // path, so a present-but-empty query value (a cleared form
-            // field) overrides a stale value in the current path.
+            // search box) survive the redirect. A present-but-empty
+            // query value (a cleared form field) overrides a stale
+            // value in the current path.
             $redirect = true;
             foreach (['filter', 'locale', 'from', 'to', 'scopeKey', 'scopeId'] as $key) {
-                $value = (string)($this->getRequest()->getPost($key)
-                    ?? $this->getRequest()->getQuery($key)
+                $value = (string)($this->getRequest()->getQuery($key)
                     ?? $this->getRequest()->getParam($key)
                     ?? '');
                 if ($value === '') {
