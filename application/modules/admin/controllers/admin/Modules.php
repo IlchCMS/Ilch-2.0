@@ -249,6 +249,16 @@ class Modules extends \Ilch\Controller\Admin
         }
     }
 
+    /**
+     * Updates all installed modules for which an update is available.
+     *
+     * The Config class of a module that is updated from the updateserver must
+     * not be loaded before the update replaces its files. Otherwise the fresh
+     * include of the new config.php inside the transfer would declare the
+     * class a second time and terminate with a fatal error. The candidates
+     * are therefore classified before any such Config class is loaded, using
+     * the updateserver's version and depends information for them.
+     */
     public function updateAllAction()
     {
         if (!$this->getRequest()->isSecure()) {
@@ -259,64 +269,113 @@ class Modules extends \Ilch\Controller\Admin
         $modules = $moduleMapper->getModules();
         $versionsOfModules = $moduleMapper->getVersionsOfModules();
 
-        $moduleData = $this->getModuleData();
-        $dependencies = $moduleData['dependencies'];
-        $configurations = $moduleData['configurations'];
-
         $modulesOnUpdateServer = $this->getModulesOnUpdateServer();
         $moduleUpdateCheck = new ModuleUpdateCheck();
-
         $coreVersion = $this->getConfig()->get('version');
-        $updatedNames = [];
-        $failedNames = [];
 
+        $installedModules = [];
+        foreach ($modules as $module) {
+            $installedModules[$module->getKey()] = $module;
+        }
+
+        $dependencies = [];
+        $candidates = [];
+
+        // Classify the update candidates and collect the depends arrays of all
+        // modules. The Config class of a module that may be updated from the
+        // updateserver is not loaded here; all other Config classes can be
+        // loaded safely because their files are not replaced in this request.
+        foreach (glob(ROOT_PATH . '/application/modules/*') as $modulesPath) {
+            $key = basename($modulesPath);
+            $module = $installedModules[$key] ?? null;
+
+            if ($module === null || $module->getSystemModule() || !$this->getUser()->hasAccess('module_' . $key)) {
+                $config = $this->getModuleConfig($key);
+                $dependencies[$key] = ($config !== null && !empty($config->config['depends'])) ? $config->config['depends'] : [];
+                continue;
+            }
+
+            $serverInfo = $this->getUpdateserverEntry($modulesOnUpdateServer, $key, $module->getVersion());
+            $onDiskVersion = $this->getOnDiskModuleVersion($key);
+            $source = $moduleUpdateCheck->pickUpdateSource($serverInfo?->version, $module->getVersion(), $onDiskVersion);
+
+            if ($source === 'updateserver') {
+                $dependencies[$key] = (!empty($serverInfo->depends)) ? $serverInfo->depends : [];
+
+                $candidates[$key] = $this->createUpdateCandidate($key, $module, 'updateserver', $serverInfo);
+                continue;
+            }
+
+            $config = $this->getModuleConfig($key);
+            if ($config === null) {
+                $dependencies[$key] = [];
+                continue;
+            }
+
+            $dependencies[$key] = (!empty($config->config['depends'])) ? $config->config['depends'] : [];
+
+            if ($source === 'local') {
+                $localInfo = json_decode(json_encode($config->config));
+                $candidates[$key] = $this->createUpdateCandidate($key, $module, 'local', $localInfo);
+            }
+        }
+
+        // Installed modules without a module directory can only be updated from the updateserver.
         foreach ($modules as $module) {
             $key = $module->getKey();
+            if (array_key_exists($key, $dependencies)) {
+                continue;
+            }
 
             if ($module->getSystemModule() || !$this->getUser()->hasAccess('module_' . $key)) {
                 continue;
             }
 
-            $content = $module->getContentForLocale($this->getTranslator()->getLocale());
-            $name = (!empty($content['name'])) ? $content['name'] : $key;
-
-            // The module is updated directly to the newest available version in a single step.
-            $localInfo = null;
-            if (!empty($configurations[$key]['version']) && version_compare($module->getVersion(), $configurations[$key]['version'], '<')) {
-                $localInfo = json_decode(json_encode($configurations[$key]));
+            $serverInfo = $this->getUpdateserverEntry($modulesOnUpdateServer, $key, $module->getVersion());
+            if ($serverInfo === null) {
+                continue;
             }
 
-            $serverInfo = null;
-            foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
-                if ($moduleOnUpdateServer->key === $key && version_compare($module->getVersion(), $moduleOnUpdateServer->version, '<')) {
-                    $serverInfo = $moduleOnUpdateServer;
-                    break;
-                }
+            $candidates[$key] = $this->createUpdateCandidate($key, $module, 'updateserver', $serverInfo);
+        }
+
+        $updatedNames = [];
+        $failedNames = [];
+
+        // Run the updates in the order of the installed modules. The Config
+        // class of the modules updated from the updateserver is loaded for
+        // the first time inside performServerUpdate(), so getUpdate() runs
+        // on the new files.
+        foreach ($modules as $module) {
+            $key = $module->getKey();
+            if (!isset($candidates[$key])) {
+                continue;
             }
+
+            $candidate = $candidates[$key];
+            $source = $candidate['source'];
+            $info = $candidate['info'];
 
             // Drop candidates that cannot be installed on this system.
-            if ($localInfo !== null && $moduleUpdateCheck->isUpdateDisabled($localInfo, $coreVersion, $dependencies, $versionsOfModules)) {
-                $localInfo = null;
-            }
+            if ($moduleUpdateCheck->isUpdateDisabled($info, $coreVersion, $dependencies, $versionsOfModules)) {
+                if ($source === 'updateserver') {
+                    // A disabled updateserver update may still be possible as a local
+                    // update when a newer version is already on disk. The module is
+                    // not updated from the updateserver anymore, so its Config class
+                    // can be loaded safely now.
+                    $localInfo = $this->getLocalUpdateInfo($key);
+                    $localDisabled = $localInfo === null
+                        || $moduleUpdateCheck->isUpdateDisabled($localInfo, $coreVersion, $dependencies, $versionsOfModules);
 
-            if ($serverInfo !== null && $moduleUpdateCheck->isUpdateDisabled($serverInfo, $coreVersion, $dependencies, $versionsOfModules)) {
-                $serverInfo = null;
-            }
+                    if ($localDisabled) {
+                        continue;
+                    }
 
-            // Pick the newest version; the updateserver wins ties.
-            $source = null;
-            $info = null;
-
-            if ($serverInfo !== null && ($localInfo === null || version_compare($serverInfo->version, $localInfo->version, '>='))) {
-                $source = 'updateserver';
-                $info = $serverInfo;
-            } elseif ($localInfo !== null) {
-                $source = 'local';
-                $info = $localInfo;
-            }
-
-            if ($source === null) {
-                continue;
+                    $source = 'local';
+                    $info = $localInfo;
+                } else {
+                    continue;
+                }
             }
 
             if ($source === 'local') {
@@ -327,11 +386,11 @@ class Modules extends \Ilch\Controller\Admin
             }
 
             if ($newVersion === null) {
-                $failedNames[] = $name;
+                $failedNames[] = $candidate['name'];
             } else {
                 // Use the new version for the remaining checks of the other modules.
                 $versionsOfModules[$key]['version'] = $newVersion;
-                $updatedNames[] = $name;
+                $updatedNames[] = $candidate['name'];
             }
         }
 
@@ -550,6 +609,120 @@ class Modules extends \Ilch\Controller\Admin
         }
 
         return ['directories' => $directories, 'dependencies' => $dependencies, 'configurations' => $configurations];
+    }
+
+    /**
+     * Creates an update candidate with the display name of the given module.
+     *
+     * @param string $key Module key
+     * @param ModuleModel $module Installed module
+     * @param string $source One of "updateserver" or "local"
+     * @param object $info Updateserver entry or local configuration
+     *
+     * @return array
+     */
+    private function createUpdateCandidate(string $key, ModuleModel $module, string $source, object $info): array
+    {
+        $content = $module->getContentForLocale($this->getTranslator()->getLocale());
+
+        return [
+            'key' => $key,
+            'name' => (!empty($content['name'])) ? $content['name'] : $key,
+            'source' => $source,
+            'info' => $info,
+        ];
+    }
+
+    /**
+     * Returns the updateserver entry of the given module that offers a version
+     * newer than the given installed version.
+     *
+     * @param array $modulesOnUpdateServer Updateserver entries
+     * @param string $key Module key
+     * @param string $version Installed version
+     *
+     * @return object|null
+     */
+    private function getUpdateserverEntry(array $modulesOnUpdateServer, string $key, string $version): ?object
+    {
+        foreach ($modulesOnUpdateServer as $moduleOnUpdateServer) {
+            if (($moduleOnUpdateServer->key ?? null) === $key && version_compare($version, $moduleOnUpdateServer->version, '<')) {
+                return $moduleOnUpdateServer;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Loads the Config class of the given module.
+     *
+     * @param string $key Module key
+     *
+     * @return object|null Null if the module has no loadable configuration
+     */
+    private function getModuleConfig(string $key): ?object
+    {
+        $configClass = '\\Modules\\' . ucfirst($key) . '\\Config\\Config';
+        if (!class_exists($configClass)) {
+            return null;
+        }
+
+        return new $configClass($this->getTranslator());
+    }
+
+    /**
+     * Reads the version from the config file of the given module without
+     * loading its Config class.
+     *
+     * @param string $key Module key
+     *
+     * @return string|null Null if the version cannot be determined
+     */
+    private function getOnDiskModuleVersion(string $key): ?string
+    {
+        $configPath = ROOT_PATH . '/application/modules/' . $key . '/config/config.php';
+        if (!is_file($configPath)) {
+            return null;
+        }
+
+        $content = file_get_contents($configPath);
+        if ($content === false) {
+            return null;
+        }
+
+        if (!preg_match("/^[ \t]*['\"]version['\"]\s*=>\s*['\"]([0-9.]+)['\"]/m", $content, $matches)) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    /**
+     * Returns the configuration of the given module when a version newer than
+     * the installed one is already on disk.
+     *
+     * @param string $key Module key
+     *
+     * @return object|null Null if there is no local update candidate
+     */
+    private function getLocalUpdateInfo(string $key): ?object
+    {
+        $moduleModel = (new ModuleMapper())->getModuleByKey($key);
+        if ($moduleModel === null) {
+            return null;
+        }
+
+        $config = $this->getModuleConfig($key);
+        if ($config === null || empty($config->config['version'])) {
+            return null;
+        }
+
+        if (!version_compare($moduleModel->getVersion(), $config->config['version'], '<')) {
+            return null;
+        }
+
+        return json_decode(json_encode($config->config));
     }
 
     /**
