@@ -8,7 +8,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsent') ? ' has-error' : '' ?>">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentShow') ?>:
+            <?=$this->getTrans('cookieConsentShow') ?>
         </div>
         <div class="col-xl-2">
             <div class="flipswitch">
@@ -22,7 +22,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentPos') ? ' has-error' : '' ?>">
         <label for="cookieConsentPos" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentPos') ?>:
+            <?=$this->getTrans('cookieConsentPos') ?>
         </label>
         <div class="col-xl-2">
             <select class="form-select" name="cookieConsentPos" id="cookieConsentPos">
@@ -35,7 +35,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cookieIconPos') ? ' has-error' : '' ?>">
         <label for="cookieIconPos" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieIconPos') ?>:
+            <?=$this->getTrans('cookieIconPos') ?>
         </label>
         <div class="col-xl-2">
             <select class="form-select" name="cookieIconPos" id="cookieIconPos">
@@ -48,7 +48,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentType') ? ' has-error' : '' ?>">
         <label for="cookieConsentType" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentType') ?>:
+            <?=$this->getTrans('cookieConsentType') ?>
         </label>
         <div class="col-xl-2">
             <select class="form-select" name="cookieConsentType" id="cookieConsentType">
@@ -60,7 +60,7 @@
     </div>
     <div class="row mb-3 col-xl-5">
         <label for="serviceSelection" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentServices') ?>:
+            <?=$this->getTrans('cookieConsentServices') ?>
         </label>
         <div id="serviceSelection" class="row mb-3">
             <div class="col-xl-5">
@@ -85,7 +85,7 @@
     <h1><?=$this->getTrans('cookieConsentPopUp') ?></h1>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentPopUpBGColor') ? ' has-error' : '' ?>">
         <label for="cookieConsentPopUpBGColor" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentPopUpBGColor') ?>:
+            <?=$this->getTrans('cookieConsentPopUpBGColor') ?>
         </label>
         <div class="col-xl-2 input-group">
             <input class="form-control color {hash:true}"
@@ -100,7 +100,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentPopUpTextColor') ? ' has-error' : '' ?>">
         <label for="cookieConsentPopUpTextColor" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentPopUpTextColor') ?>:
+            <?=$this->getTrans('cookieConsentPopUpTextColor') ?>
         </label>
         <div class="col-xl-2 input-group">
             <input class="form-control color {hash:true}"
@@ -117,7 +117,7 @@
     <h1><?=$this->getTrans('cookieConsentBtn') ?></h1>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentBtnBGColor') ? ' has-error' : '' ?>">
         <label for="cookieConsentBtnBGColor" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentBtnBGColor') ?>:
+            <?=$this->getTrans('cookieConsentBtnBGColor') ?>
         </label>
         <div class="col-xl-2 input-group">
             <input class="form-control color {hash:true}"
@@ -132,7 +132,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cookieConsentBtnTextColor') ? ' has-error' : '' ?>">
         <label for="cookieConsentBtnTextColor" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cookieConsentBtnTextColor') ?>:
+            <?=$this->getTrans('cookieConsentBtnTextColor') ?>
         </label>
         <div class="col-xl-2 input-group">
             <input class="form-control color {hash:true}"

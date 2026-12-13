@@ -10,7 +10,7 @@ $receiver = $this->get('receiver');
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('name') ? ' has-error' : '' ?>">
         <label for="name" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('name') ?>:
+            <?=$this->getTrans('name') ?>
         </label>
         <div class="col-xl-2">
             <input type="text"
@@ -22,7 +22,7 @@ $receiver = $this->get('receiver');
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('email') ? ' has-error' : '' ?>">
         <label for="email" class="col-xl-2 col-form-label">
-                <?=$this->getTrans('email') ?>:
+                <?=$this->getTrans('email') ?>
         </label>
         <div class="col-xl-2">
             <input type="email"

@@ -60,7 +60,7 @@ if (file_exists($cacheFilename)) {
                             <?=$this->escape($content['name']) ?>
                             <br />
                             <small>
-                                <?=$this->getTrans('author') ?>:
+                                <?=$this->getTrans('author') ?>
                                 <?php if ($module->getLink() != ''): ?>
                                     <a href="<?=$this->escape($module->getLink()) ?>" title="<?=$this->escape($module->getAuthor()) ?>" target="_blank" rel="noopener">
                                         <i><?=$this->escape($module->getAuthor()) ?></i>

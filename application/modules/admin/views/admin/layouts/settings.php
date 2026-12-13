@@ -7,7 +7,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('favicon') ? ' has-error' : '' ?>">
         <label for="selectedImage_1" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('favicon') ?>:
+            <?=$this->getTrans('favicon') ?>
         </label>
         <div class="col-xl-4">
             <div class="input-group">
@@ -33,7 +33,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('appleIcon') ? ' has-error' : '' ?>">
         <label for="selectedImage_2" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('appleIcon') ?>:
+            <?=$this->getTrans('appleIcon') ?>
         </label>
         <div class="col-xl-4">
             <div class="input-group">
@@ -59,7 +59,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('pageTitle') ? ' has-error' : '' ?>">
         <label for="pageTitle" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageTitle') ?>:
+            <?=$this->getTrans('pageTitle') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -71,7 +71,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('pageTitleOrder') ? ' has-error' : '' ?>">
         <label for="pageTitleOrder" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageTitleOrder') ?>:<br>
+            <?=$this->getTrans('pageTitleOrder') ?><br>
             <h6><?=$this->getTrans('pageTitleOrderInfo') ?></h6>
         </label>
         <div class="col-xl-4">
@@ -84,7 +84,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('pageTitleModuledataSeparator') ? ' has-error' : '' ?>">
         <label for="pageTitleModuledataSeparator" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageTitleModuledataSeparator') ?>:
+            <?=$this->getTrans('pageTitleModuledataSeparator') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -96,7 +96,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('pageTitleModuledataOrder') ? ' has-error' : '' ?>">
         <label for="pageTitleModuledataOrder" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageTitleModuledataOrder') ?>:
+            <?=$this->getTrans('pageTitleModuledataOrder') ?>
         </label>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -110,7 +110,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('keywords') ? ' has-error' : '' ?>">
         <label for="keywords" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('seoKeywords') ?>:
+            <?=$this->getTrans('seoKeywords') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -123,7 +123,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('description') ? ' has-error' : '' ?>">
         <label for="description" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('seoDescription') ?>:
+            <?=$this->getTrans('seoDescription') ?>
         </label>
         <div class="col-xl-4">
             <textarea class="form-control"
@@ -134,7 +134,7 @@
 
     <div class="row mb-3<?=$this->validation()->hasError('showbreadcrumb') ? ' has-error' : '' ?>">
         <label for="showbreadcrumb" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('showbreadcrumb') ?>:
+            <?=$this->getTrans('showbreadcrumb') ?>
         </label>
         <div class="col-xl-4">
             <div class="flipswitch">

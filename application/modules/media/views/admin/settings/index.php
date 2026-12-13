@@ -11,7 +11,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3">
         <label for="allowedImagesInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('allowedImages') ?>:
+            <?=$this->getTrans('allowedImages') ?>
         </label>
         <div class="col-xl-8">
             <textarea class="form-control"
@@ -21,7 +21,7 @@
     </div>
     <div class="row mb-3">
         <label for="allowedVideosInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('allowedVideos') ?>:
+            <?=$this->getTrans('allowedVideos') ?>
         </label>
         <div class="col-xl-8">
             <textarea class="form-control"
@@ -31,7 +31,7 @@
     </div>
     <div class="row mb-3">
         <label for="allowedFilesInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('allowedFiles') ?>:
+            <?=$this->getTrans('allowedFiles') ?>
         </label>
         <div class="col-xl-8">
             <textarea class="form-control"
@@ -41,7 +41,7 @@
     </div>
     <div class="row mb-3">
         <label for="mediaPerPageInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('mediaPerPage') ?>:
+            <?=$this->getTrans('mediaPerPage') ?>
         </label>
         <div class="col-xl-1">
             <input type="number"
