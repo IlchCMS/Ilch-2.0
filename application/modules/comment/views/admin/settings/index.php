@@ -79,6 +79,19 @@
             </select>
         </div>
     </div>
+    <div class="row mb-3">
+        <label for="commentsPerPageInput" class="col-xl-2 col-form-label">
+            <?=$this->getTrans('commentsPerPage') ?>:
+        </label>
+        <div class="col-xl-1">
+            <input type="number"
+                   class="form-control"
+                   id="commentsPerPageInput"
+                   name="commentsPerPage"
+                   min="1"
+                   value="<?=$this->escape($this->get('commentsPerPage')) ?>" />
+        </div>
+    </div>
     <h2><?=$this->getTrans('boxSettings') ?></h2>
     <div class="row mb-3">
         <label for="boxCommentsLimit" class="col-xl-2 col-form-label">

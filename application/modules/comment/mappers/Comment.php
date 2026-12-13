@@ -50,17 +50,28 @@ class Comment extends \Ilch\Mapper
      * Get comments with key like ...
      *
      * @param string $key
+     * @param \Ilch\Pagination|null $pagination
      * @return CommentModel[]|array
      */
-    public function getCommentsLikeKey(string $key): array
+    public function getCommentsLikeKey(string $key, ?\Ilch\Pagination $pagination = null): array
     {
         $key = $this->addMissingSlashIfNeeded($key);
 
-        $commentsArray = $this->db()->select('*')
+        $select = $this->db()->select('*')
             ->from('comments')
             ->where(['key LIKE' => $key . '%'])
-            ->execute()
-            ->fetchRows();
+            ->order(['id' => 'DESC']);
+
+        if ($pagination !== null) {
+            $select->limit($pagination->getLimit())
+                ->useFoundRows();
+            $result = $select->execute();
+            $pagination->setRows($result->getFoundRows());
+        } else {
+            $result = $select->execute();
+        }
+
+        $commentsArray = $result->fetchRows();
 
         $comments = [];
         foreach ($commentsArray as $commentRow) {

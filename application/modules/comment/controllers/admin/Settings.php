@@ -47,6 +47,7 @@ class Settings extends \Ilch\Controller\Admin
             $post = [
                 'reply' => $this->getRequest()->getPost('reply'),
                 'nesting' => $this->getRequest()->getPost('nesting'),
+                'commentsPerPage' => $this->getRequest()->getPost('commentsPerPage'),
                 'boxCommentsLimit' => $this->getRequest()->getPost('boxCommentsLimit'),
                 'floodInterval' => $this->getRequest()->getPost('floodInterval'),
                 'groups' => ($this->getRequest()->getPost('groups')) ?: [],
@@ -59,6 +60,7 @@ class Settings extends \Ilch\Controller\Admin
             $validation = Validation::create($post, [
                 'reply' => 'required|numeric|integer|min:0|max:1',
                 'nesting' => 'required|numeric|integer|min:0',
+                'commentsPerPage' => 'required|numeric|integer|min:1',
                 'boxCommentsLimit' => 'required|numeric|integer|min:1',
                 'floodInterval' => 'required|numeric|integer|min:0'
             ]);
@@ -66,6 +68,7 @@ class Settings extends \Ilch\Controller\Admin
             if ($validation->isValid()) {
                 $this->getConfig()->set('comment_reply', $post['reply']);
                 $this->getConfig()->set('comment_nesting', $post['nesting']);
+                $this->getConfig()->set('comment_commentsPerPage', $post['commentsPerPage']);
                 $this->getConfig()->set('comment_box_comments_limit', $post['boxCommentsLimit']);
                 $this->getConfig()->set('comment_floodInterval', $post['floodInterval']);
                 $this->getConfig()->set('comment_excludeFloodProtection', implode(',', $post['groups']));
@@ -77,6 +80,7 @@ class Settings extends \Ilch\Controller\Admin
 
         $this->getView()->set('comment_reply', $this->getConfig()->get('comment_reply'));
         $this->getView()->set('comment_nesting', $this->getConfig()->get('comment_nesting'));
+        $this->getView()->set('commentsPerPage', $this->getConfig()->get('comment_commentsPerPage'));
         $this->getView()->set('boxCommentsLimit', $this->getConfig()->get('comment_box_comments_limit'));
         $this->getView()->set('floodInterval', $this->getConfig()->get('comment_floodInterval'));
         $this->getView()->set('excludeFloodProtection', explode(',', $this->getConfig()->get('comment_excludeFloodProtection')));

@@ -16,6 +16,7 @@ return [
     'nesting' => 'Verschachtelung der Antworten',
     'acceptReply' => 'Antworten auf Kommentare erlauben?',
     'CommentCommentInfoText' => 'Eine zu tiefe Verschachtelung von Kommentaren kann dazu führen, dass die Kommentare zu klein dargestellt werden.',
+    'commentsPerPage' => 'Kommentare pro Seite',
     'boxCommentsLimit' => 'Anzahl der Einträge',
     'floodInterval' => 'Wartezeit zwischen zwei Kommentaren (Sekunden)',
     'excludeFloodProtection' => 'Wartezeit ignorieren für',

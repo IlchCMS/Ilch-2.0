@@ -83,9 +83,14 @@ class Index extends \Ilch\Controller\Admin
                 ->to(['action' => 'show', 'key' => $this->getRequest()->getParam('key')]);
         }
 
+        $pagination = new \Ilch\Pagination();
+        $pagination->setRowsPerPage(!$this->getConfig()->get('comment_commentsPerPage') ? $this->getConfig()->get('defaultPaginationObjects') : $this->getConfig()->get('comment_commentsPerPage'));
+        $pagination->setPage($this->getRequest()->getParam('page', 1));
+
         $this->getView()->set('userMapper', $userMapper);
         $this->getView()->set('modules', $modules);
-        $this->getView()->set('comments', $commentMapper->getCommentsLikeKey($module));
+        $this->getView()->set('pagination', $pagination);
+        $this->getView()->set('comments', $commentMapper->getCommentsLikeKey($module, $pagination));
     }
 
     public function deleteAction()

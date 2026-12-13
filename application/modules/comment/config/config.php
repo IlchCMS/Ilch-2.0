@@ -43,6 +43,7 @@ class Config extends \Ilch\Config\Install
         $databaseConfig = new \Ilch\Config\Database($this->db());
         $databaseConfig->set('comment_reply', '1');
         $databaseConfig->set('comment_nesting', '5');
+        $databaseConfig->set('comment_commentsPerPage', '50');
         $databaseConfig->set('comment_box_comments_limit', '5');
         $databaseConfig->set('comment_floodInterval', '10');
         $databaseConfig->set('comment_excludeFloodProtection', '1');
@@ -67,6 +68,14 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
+            case "2.2.22":
+                // Add default value for the new setting.
+                // Only adds the missing setting without overwriting an existing value.
+                $databaseConfig = new \Ilch\Config\Database($this->db());
+                if ($databaseConfig->get('comment_commentsPerPage') === null) {
+                    $databaseConfig->set('comment_commentsPerPage', '50');
+                }
+                break;
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
