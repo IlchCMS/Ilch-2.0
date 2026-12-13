@@ -59,6 +59,19 @@ if ($scopeKey !== '' && $scopeId > 0) {
     $baseParams['scopeId'] = (string)$scopeId;
 }
 
+// The locale and date forms submit their own keys (locale / from, to) as
+// query params, and those keys must not also appear in the form action's
+// path: input() reads path params before query params, so a stale value
+// baked into the action would always win and the filter could never be
+// changed or cleared. The other filters stay in the action path and
+// survive the submit.
+$localeFormParams = $baseParams;
+unset($localeFormParams['locale']);
+
+$dateFormParams = $baseParams;
+unset($dateFormParams['from']);
+unset($dateFormParams['to']);
+
 // Module tabs, one per module that has an indexer (localized name from
 // the module table; the '' tab is the unfiltered "All" tab).
 $tabLabels = ['' => $this->getTrans('filterAll')];
@@ -144,9 +157,9 @@ foreach ($hits as $hit) {
     <?php if ($total > 0): ?>
         <?php if ($approximate): ?>
             <span class="badge bg-secondary"><?=$this->getTrans('approxResults') ?></span>
-            <?=$this->getTrans('resultsApprox', number_format($total)) ?>
+            <?=$this->getTrans('resultsApprox', $total) ?>
         <?php else: ?>
-            <?=$this->getTrans('resultsFound', number_format($total)) ?>
+            <?=$this->getTrans('resultsFound', $total) ?>
         <?php endif; ?>
     <?php else: ?>
         <?=$this->getTrans('noResults') ?>
@@ -171,7 +184,7 @@ foreach ($hits as $hit) {
         <?php endforeach; ?>
     </ul>
     <?php if ($locales !== []): ?>
-        <form method="get" action="<?=$this->getUrl($baseParams) ?>" class="search-locale-form">
+        <form method="get" action="<?=$this->getUrl($localeFormParams) ?>" class="search-locale-form">
             <label for="searchLocale"><?=$this->getTrans('locale') ?>:</label>
             <select id="searchLocale" name="locale" onchange="this.form.submit()">
                 <option value=""><?=$this->getTrans('localeAny') ?></option>
@@ -181,7 +194,7 @@ foreach ($hits as $hit) {
             </select>
         </form>
     <?php endif; ?>
-    <form method="get" action="<?=$this->getUrl($baseParams) ?>" class="search-date-form">
+    <form method="get" action="<?=$this->getUrl($dateFormParams) ?>" class="search-date-form">
         <label for="searchFrom"><?=$this->getTrans('from') ?>:</label>
         <input type="date" id="searchFrom" name="from" value="<?=$this->escape($from) ?>" onchange="this.form.submit()">
         <label for="searchTo"><?=$this->getTrans('to') ?>:</label>

@@ -27,10 +27,11 @@ use Modules\Admin\Mappers\Module as ModuleMapper;
  * RATE_LIMIT_WINDOW seconds). A blocked search renders zero hits with a
  * flash message instead of running the engine.
  *
- * Canonical URL: the search box posts the term and legacy links may
- * still carry it as ?search=...; both are redirected to the path-style
- * URL (…/search/index/index/search/<term>) so the address bar matches
- * Ilch's URL scheme.
+ * Canonical URL: the search box and the filter forms (including the
+ * forum search box) are GET forms, so every submission carries its
+ * state in the query string; such a request is redirected to the
+ * path-style URL (…/search/index/index/search/<term>[/filter/...]) so
+ * the address bar matches Ilch's URL scheme.
  */
 class Index extends \Ilch\Controller\Frontend
 {
@@ -56,14 +57,30 @@ class Index extends \Ilch\Controller\Frontend
             $this->redirect();
         }
 
-        // The search box posts the term; legacy links may still carry it
-        // as ?search=... Both are redirected to the canonical path-style
-        // URL. Terms containing "/" cannot round-trip through path params,
-        // so they keep their current URL (input() still handles them).
-        $source = $this->getRequest()->getPost('search')
-            ?? $this->getRequest()->getQuery('search');
+        // The search box and the filter forms (including the forum
+        // search box) are GET forms, so every submission carries its
+        // state in the query string; it is redirected to the canonical
+        // path-style URL. The canonical term may already live in the
+        // path; the redirect then normalizes the query state into the
+        // path. Terms containing "/" cannot round-trip through path
+        // params, so they keep their current URL (input() still handles
+        // them).
+        $source = $this->getRequest()->getQuery('search')
+            ?? $this->getRequest()->getParam('search');
         $canonical = mb_substr(trim((string)$source, " \f\n\r\t\v\x00"), 0, 100);
-        if ($canonical !== '' && strpos($canonical, '/') === false) {
+
+        // Query state is present when a managed key exists in the GET
+        // request (a present-but-empty value counts: it clears a stale
+        // path value).
+        $hasQueryState = false;
+        foreach (['search', 'filter', 'locale', 'from', 'to', 'scopeKey', 'scopeId'] as $key) {
+            if ($this->getRequest()->getQuery($key) !== null) {
+                $hasQueryState = true;
+                break;
+            }
+        }
+
+        if ($canonical !== '' && strpos($canonical, '/') === false && $hasQueryState) {
             $url = [
                 'module' => 'search',
                 'controller' => 'index',
@@ -71,19 +88,30 @@ class Index extends \Ilch\Controller\Frontend
                 'search' => urlencode($canonical),
             ];
 
-            // Carry active filters over so scoped searches (e.g. the forum
-            // search box) survive the redirect. Values containing "/" stay
-            // in the query string; input() reads both.
+            // Carry the filters over so scoped searches (e.g. the forum
+            // search box) survive the redirect. A present-but-empty
+            // query value (a cleared form field) overrides a stale
+            // value in the current path.
+            $redirect = true;
             foreach (['filter', 'locale', 'from', 'to', 'scopeKey', 'scopeId'] as $key) {
-                $value = (string)($this->getRequest()->getPost($key)
-                    ?? $this->getRequest()->getQuery($key)
+                $value = (string)($this->getRequest()->getQuery($key)
+                    ?? $this->getRequest()->getParam($key)
                     ?? '');
-                if ($value !== '' && strpos($value, '/') === false) {
-                    $url[$key] = $value;
+                if ($value === '') {
+                    continue;
                 }
+                // Values containing "/" cannot round-trip through path
+                // params; keep the current URL (input() still reads it).
+                if (strpos($value, '/') !== false) {
+                    $redirect = false;
+                    break;
+                }
+                $url[$key] = $value;
             }
 
-            $this->redirect($this->getLayout()->getUrl($url));
+            if ($redirect) {
+                $this->redirect($this->getLayout()->getUrl($url));
+            }
         }
 
         $query = mb_substr(trim($this->input('search'), " \f\n\r\t\v\x00"), 0, 100);
