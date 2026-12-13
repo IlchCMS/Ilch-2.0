@@ -80,7 +80,7 @@ usort($modulesOnUpdateServer, function ($a, $b) {
                         <a href="<?=$this->getUrl(['action' => 'show', 'id' => $moduleOnUpdateServer->id]) ?>" title="<?=$this->getTrans('info') ?>"><?=$this->escape($moduleOnUpdateServer->name) ?></a>
                         <br />
                         <small>
-                            <?=$this->getTrans('author') ?>:
+                            <?=$this->getTrans('author') ?>
                             <?php if ($moduleOnUpdateServer->link != ''): ?>
                                 <a href="<?=$this->escape($moduleOnUpdateServer->link) ?>" title="<?=$this->escape($moduleOnUpdateServer->author) ?>" target="_blank" rel="noopener"><i><?=$this->escape($moduleOnUpdateServer->author) ?></i></a>
                             <?php else: ?>

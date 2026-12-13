@@ -9,7 +9,7 @@
     <?= $this->getTokenField() ?>
     <div class="row mb-3">
         <label for="startPage" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('startPage') ?>:
+            <?= $this->getTrans('startPage') ?>
         </label>
         <div class="col-xl-4">
             <select class="form-select" id="startPage" name="startPage">
@@ -63,7 +63,7 @@
     </div>
     <div class="row mb-3<?= $this->validation()->hasError('multilingualAcp') ? ' has-error' : '' ?>">
         <div class="col-xl-2 col-form-label">
-            <?= $this->getTrans('multilingualAcp') ?>:
+            <?= $this->getTrans('multilingualAcp') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -77,7 +77,7 @@
     </div>
     <div id="contentLanguage" class="row mb-3"<?= ($this->get('multilingualAcp') != '1') ? ' hidden' : ''; ?>>
         <label for="languageInput" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('contentLanguage') ?>:
+            <?= $this->getTrans('contentLanguage') ?>
         </label>
         <div class="col-xl-4">
             <select class="form-select" id="languageInput" name="contentLanguage">
@@ -94,7 +94,7 @@
     </div>
     <div id="contentLanguage" class="row mb-3">
         <label for="localeInput" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('locale') ?>:
+            <?= $this->getTrans('locale') ?>
         </label>
         <div class="col-xl-4">
             <select class="form-select" id="languageInput" name="locale">
@@ -111,7 +111,7 @@
     </div>
     <div class="row mb-3<?= $this->validation()->hasError('timezone') ? ' has-error' : '' ?>">
         <label for="timezone" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('timezone') ?>:
+            <?= $this->getTrans('timezone') ?>
         </label>
         <div class="col-xl-4">
             <select class="form-select" id="timezone" name="timezone">
@@ -129,7 +129,7 @@
     </div>
     <div class="row mb-3<?= $this->validation()->hasError('domain') ? ' has-error' : '' ?>">
         <label for="domainInput" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('domain') ?>:
+            <?= $this->getTrans('domain') ?>
         </label>
         <div class="col-xl-4">
             <div class="input-group">
@@ -146,7 +146,7 @@
     </div>
     <div class="row mb-3<?= $this->validation()->hasError('standardMail') ? ' has-error' : '' ?>">
         <label for="standardMailInput" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('standardMail') ?>:
+            <?= $this->getTrans('standardMail') ?>
         </label>
         <div class="col-xl-4">
             <input type="email"
@@ -159,7 +159,7 @@
     </div>
     <div class="row mb-3<?= $this->validation()->hasError('defaultPaginationObjects') ? ' has-error' : '' ?>">
         <label for="defaultPaginationObjectsInput" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('defaultPaginationObjects') ?>:
+            <?= $this->getTrans('defaultPaginationObjects') ?>
         </label>
         <div class="col-xl-1">
             <input type="number"
@@ -172,7 +172,7 @@
     </div>
     <div id="debugModus" class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?= $this->getTrans('debugModus') ?>:
+            <?= $this->getTrans('debugModus') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -189,7 +189,7 @@
     <h1><?= $this->getTrans('captcha') ?></h1>
     <div class="row mb-3">
         <label for="captcha" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('captcha') ?>:
+            <?= $this->getTrans('captcha') ?>
         </label>
         <div class="col-xl-4">
             <select class="form-select" id="captcha" name="captcha">
@@ -207,7 +207,7 @@
     <div id="captcha_apikey" class="">
         <div class="row mb-3">
             <label for="captcha_apikey" class="col-xl-2 col-form-label">
-                    <?= $this->getTrans('captcha_apikey') ?>:
+                    <?= $this->getTrans('captcha_apikey') ?>
             </label>
             <div class="col-xl-4">
                 <input class="form-control"
@@ -221,7 +221,7 @@
     <div id="captcha_seckey" class="">
         <div class="row mb-3">
             <label for="captcha_seckey" class="col-xl-2 col-form-label">
-                    <?= $this->getTrans('captcha_seckey') ?>:
+                    <?= $this->getTrans('captcha_seckey') ?>
             </label>
             <div class="col-xl-4">
                 <input class="form-control"
@@ -234,7 +234,7 @@
     </div>
     <div class="row mb-3">
         <label for="hideCaptchaFor" class="col-xl-2 col-form-label">
-            <?= $this->getTrans('hideCaptchaFor') ?>:
+            <?= $this->getTrans('hideCaptchaFor') ?>
         </label>
         <div class="col-xl-4">
             <select class="choices-select form-control"
@@ -267,7 +267,7 @@
     <p><?= $this->getTrans('htmlPurifierDescription') ?></p>
     <div id="htmlPurifier" class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?= $this->getTrans('htmlPurifier') ?>:
+            <?= $this->getTrans('htmlPurifier') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -281,7 +281,7 @@
     </div>
     <div id="htmlPurifierSettings" class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?= $this->getTrans('htmlPurifierSettings') ?>:
+            <?= $this->getTrans('htmlPurifierSettings') ?>
         </div>
         <div class="col-xl-4">
             <a href="<?=$this->getUrl(['action' => 'htmlpurifier']) ?>" class="btn btn-light" role="button"><?= $this->getTrans('showHtmlPurifierSettings') ?></a>
@@ -291,7 +291,7 @@
     <h1><?= $this->getTrans('backendFunctions') ?></h1>
     <div id="hmenuFixed" class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?= $this->getTrans('hmenuFixed') ?>:
+            <?= $this->getTrans('hmenuFixed') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">

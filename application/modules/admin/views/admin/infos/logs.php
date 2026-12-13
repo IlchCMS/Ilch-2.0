@@ -14,7 +14,7 @@ $userCache = [];
         <div class="card-body">
             <div class="row mb-3">
                 <label for="startDate" class="col-xl-2 col-form-label">
-                    <?=$this->getTrans('startDate') ?>:
+                    <?=$this->getTrans('startDate') ?>
                 </label>
                 <div class="col-xl-4">
                     <input type="datetime-local"
@@ -26,7 +26,7 @@ $userCache = [];
             </div>
             <div class="row mb-3">
                 <label for="endDate" class="col-xl-2 col-form-label">
-                    <?=$this->getTrans('endDate') ?>:
+                    <?=$this->getTrans('endDate') ?>
                 </label>
                 <div class="col-xl-4">
                     <input type="datetime-local"

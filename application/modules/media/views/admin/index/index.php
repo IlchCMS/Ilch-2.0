@@ -14,7 +14,7 @@ $pagination = $this->get('pagination');
             <form method="POST">
                 <?=$this->getTokenField() ?>
                 <div class="row mb-3">
-                    <label class="col-xl-2 col-form-label" for="pref-perpage"><?=$this->getTrans('rowsPerPage') ?>:</label>
+                    <label class="col-xl-2 col-form-label" for="pref-perpage"><?=$this->getTrans('rowsPerPage') ?></label>
                     <div class="col-xl-2">
                         <select class="form-select" id="pref-perpage" name="rows">
                             <option value="2">2</option>
@@ -41,7 +41,7 @@ $pagination = $this->get('pagination');
                     </div>
                 </div>
                 <div class="row mb-3">
-                    <label class="col-xl-2 col-form-label" for="pref-orderby"><?=$this->getTrans('orderBy') ?>:</label>
+                    <label class="col-xl-2 col-form-label" for="pref-orderby"><?=$this->getTrans('orderBy') ?></label>
                     <div class="col-xl-2">
                         <select class="form-select" id="pref-orderby" name="order">
                             <option value="ASC"><?=$this->getTrans('ascending') ?></option>
@@ -50,7 +50,7 @@ $pagination = $this->get('pagination');
                     </div>
                 </div>
                 <div class="row mb-3">
-                    <label class="col-xl-2 col-form-label" for="pref-orderbytype"><?=$this->getTrans('mediaType') ?>:</label>
+                    <label class="col-xl-2 col-form-label" for="pref-orderbytype"><?=$this->getTrans('mediaType') ?></label>
                     <div class="col-xl-2">
                         <select class="form-select" id="pref-orderbytype" name="orderbytype">
                             <option value="all"><?=$this->getTrans('all') ?></option>

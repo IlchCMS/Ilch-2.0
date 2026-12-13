@@ -9,7 +9,7 @@ $entrie = $this->get('page');
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('pageTitle') ? ' has-error' : '' ?>">
         <label for="pageTitle" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageTitle') ?>:
+            <?=$this->getTrans('pageTitle') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -21,7 +21,7 @@ $entrie = $this->get('page');
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('pageContent') ? ' has-error' : '' ?>">
         <label for="pageContent" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('pageContent') ?>:
+            <?=$this->getTrans('pageContent') ?>
         </label>
         <div class="col-xl-8">
             <textarea class="form-control ckeditor"
@@ -32,7 +32,7 @@ $entrie = $this->get('page');
     <?php if ($this->get('multilingual') && $this->getRequest()->getParam('locale')): ?>
         <div class="row mb-3">
             <label for="pageLanguage" class="col-xl-2 col-form-label">
-                <?=$this->getTrans('pageLanguage') ?>:
+                <?=$this->getTrans('pageLanguage') ?>
             </label>
             <div class="col-xl-2">
                 <select class="form-select" id="pageLanguage" name="pageLanguage">
@@ -49,7 +49,7 @@ $entrie = $this->get('page');
     <h1><?=$this->getTrans('seo') ?></h1>
     <div class="row mb-3">
         <label for="description" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('seoDescription') ?>:
+            <?=$this->getTrans('seoDescription') ?>
         </label>
         <div class="col-xl-4">
             <textarea class="form-control"
@@ -59,7 +59,7 @@ $entrie = $this->get('page');
     </div>
     <div class="row mb-3">
         <label for="keywords" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('seoKeywords') ?>:
+            <?=$this->getTrans('seoKeywords') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -72,7 +72,7 @@ $entrie = $this->get('page');
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('permaLink') ? ' has-error' : '' ?>">
         <label for="permaLink" class="col-xl-2">
-            <?=$this->getTrans('permaLink') ?>:
+            <?=$this->getTrans('permaLink') ?>
         </label>
         <div class="col-xl-4">
             <div class="input-group">

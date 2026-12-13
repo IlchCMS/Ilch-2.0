@@ -15,7 +15,7 @@ if ($article) {
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('template') ? ' has-error' : '' ?>">
         <label for="template" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('template') ?>:
+            <?=$this->getTrans('template') ?>
         </label>
         <div class="col-xl-4">
             <select class="choices-select form-control"
@@ -35,7 +35,7 @@ if ($article) {
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('teaser') ? ' has-error' : '' ?>">
         <label for="teaser" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('teaser') ?>:
+            <?=$this->getTrans('teaser') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -47,7 +47,7 @@ if ($article) {
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('title') ? ' has-error' : '' ?>">
         <label for="title" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('title') ?>:
+            <?=$this->getTrans('title') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -59,7 +59,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="date_created" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('date') ?>:
+            <?=$this->getTrans('date') ?>
         </label>
         <div class="col-xl-4">
             <input type="datetime-local"
@@ -71,7 +71,7 @@ if ($article) {
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('cats') ? ' has-error' : '' ?>">
         <label for="cats" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('cats') ?>:
+            <?=$this->getTrans('cats') ?>
         </label>
         <div class="col-xl-4">
             <select class="choices-select form-control"
@@ -116,7 +116,7 @@ if ($article) {
     <?php if ($this->get('multilingual') && $this->getRequest()->getParam('locale') != ''): ?>
         <div class="row mb-3">
             <label for="language" class="col-lg-2 col-form-label">
-                <?=$this->getTrans('language') ?>:
+                <?=$this->getTrans('language') ?>
             </label>
             <div class="col-xl-8">
                 <select class="form-select" id="language" name="language">
@@ -155,7 +155,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="topArticle" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('topArticle') ?>:
+            <?=$this->getTrans('topArticle') ?>
         </label>
         <div class="col-xl-4">
             <input type="checkbox"
@@ -167,7 +167,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="commentsDisabled" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('commentsDisabled') ?>:
+            <?=$this->getTrans('commentsDisabled') ?>
         </label>
         <div class="col-xl-4">
             <input type="checkbox"
@@ -179,7 +179,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="saveAsTemplate" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('saveAsTemplate') ?>:
+            <?=$this->getTrans('saveAsTemplate') ?>
         </label>
         <div class="col-xl-4">
             <input type="checkbox"
@@ -191,7 +191,7 @@ if ($article) {
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('image') ? ' has-error' : '' ?>">
         <label for="selectedImage" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('image') ?>:
+            <?=$this->getTrans('image') ?>
         </label>
         <div class="col-xl-4">
             <div class="input-group">
@@ -206,7 +206,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="imageSource" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('imageSource') ?>:
+            <?=$this->getTrans('imageSource') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -218,7 +218,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="preview" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('preview') ?>:
+            <?=$this->getTrans('preview') ?>
         </label>
         <div class="col-xl-4">
             <a id="preview" class="btn btn-outline-secondary"><?=$this->getTrans('show') ?></a>
@@ -227,7 +227,7 @@ if ($article) {
     <h1><?=$this->getTrans('seo') ?></h1>
     <div class="row mb-3">
         <label for="description" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('seoDescription') ?>:
+            <?=$this->getTrans('seoDescription') ?>
         </label>
         <div class="col-xl-4">
             <textarea class="form-control"
@@ -237,7 +237,7 @@ if ($article) {
     </div>
     <div class="row mb-3">
         <label for="keywords" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('seoKeywords') ?>:
+            <?=$this->getTrans('seoKeywords') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -250,7 +250,7 @@ if ($article) {
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('permaLink') ? ' has-error' : '' ?>">
         <label for="permaLink" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('permaLink') ?>:
+            <?=$this->getTrans('permaLink') ?>
         </label>
         <div class="col-xl-8">
             <div class="input-group">

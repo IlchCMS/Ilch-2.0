@@ -1,7 +1,7 @@
 <h1><?= $this->getTrans('htmlPurifierSettings') ?></h1>
 <div id="htmlPurifierOwnDomain" class="row mb-3">
     <label class="col-xl-2 col-form-label" for="ownDomain">
-        <?= $this->getTrans('htmlPurifierOwnDomain') ?>:
+        <?= $this->getTrans('htmlPurifierOwnDomain') ?>
     </label>
     <div class="col-xl-4">
         <input type="text"
@@ -15,7 +15,7 @@
 </div>
 <div id="htmlPurifierDomains" class="row mb-3">
     <label class="col-xl-2 col-form-label" for="domain">
-        <?= $this->getTrans('htmlPurifierDomains') ?>:
+        <?= $this->getTrans('htmlPurifierDomains') ?>
     </label>
     <div class="col-xl-4">
         <div class="input-group">
@@ -31,7 +31,7 @@
 </div>
 <div id="htmlPurifierUrlsConsideredSafe" class="row mb-3">
     <label class="col-xl-2 col-form-label">
-        <?= $this->getTrans('htmlPurifierUrlsConsideredSafe') ?>:
+        <?= $this->getTrans('htmlPurifierUrlsConsideredSafe') ?>
     </label>
     <div class="col-xl-4">
         <ul class="list-group" id="domainList">

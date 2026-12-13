@@ -8,7 +8,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3">
         <label for="compress" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('compress') ?>:
+            <?=$this->getTrans('compress') ?>
         </label>
         <div class="col-xl-2">
             <select class="form-select" id="compress" name="compress">
@@ -19,7 +19,7 @@
     </div>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('skipComments') ?>:
+            <?=$this->getTrans('skipComments') ?>
         </div>
         <div class="col-xl-2">
             <div class="flipswitch">
@@ -33,7 +33,7 @@
     </div>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('addDatabases') ?>:
+            <?=$this->getTrans('addDatabases') ?>
         </div>
         <div class="col-xl-2">
             <div class="flipswitch">
@@ -47,7 +47,7 @@
     </div>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('dropTable') ?>:
+            <?=$this->getTrans('dropTable') ?>
         </div>
         <div class="col-xl-2">
             <div class="flipswitch">

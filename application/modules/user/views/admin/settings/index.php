@@ -3,7 +3,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('acceptUserRegis') ?>:
+            <?=$this->getTrans('acceptUserRegis') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -18,7 +18,7 @@
     <div id="registRules" <?=($this->get('regist_accept') != '1') ? 'hidden' : '' ?>>
         <div class="row mb-3">
             <div class="col-xl-2 col-form-label">
-                <?=$this->getTrans('confirmRegistrationEmail') ?>:
+                <?=$this->getTrans('confirmRegistrationEmail') ?>
             </div>
             <div class="col-xl-4">
                 <div class="flipswitch">
@@ -34,7 +34,7 @@
     <div id="registSetfree" <?=($this->get('regist_accept') == '1' && $this->get('regist_confirm') == '1') ? 'hidden' : '' ?>>
         <div class="row mb-3">
             <div class="col-xl-2 col-form-label">
-                <?=$this->getTrans('setfreeRegistration') ?>:
+                <?=$this->getTrans('setfreeRegistration') ?>
             </div>
             <div class="col-xl-4">
                 <div class="flipswitch">
@@ -50,7 +50,7 @@
     <div id="rulesForRegist" <?=($this->get('regist_accept') != '1') ? 'class="hidden"' : '' ?>>
         <div class="row mb-3">
             <label for="ck_1" class="col-xl-2 col-form-label">
-                    <?=$this->getTrans('rulesForRegist') ?>:
+                    <?=$this->getTrans('rulesForRegist') ?>
             </label>
             <div class="col-xl-10">
                 <textarea class="form-control ckeditor"
@@ -128,7 +128,7 @@
     <h1><?=$this->getTrans('menuSettingsGallery') ?></h1>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('usergalleryAllowed') ?>:
+            <?=$this->getTrans('usergalleryAllowed') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -154,7 +154,7 @@
     </div>
     <div class="row mb-3">
         <label for="picturesPerPageInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('picturesPerPage') ?>:
+            <?=$this->getTrans('picturesPerPage') ?>
         </label>
         <div class="col-lg-1">
             <input type="number"
@@ -169,7 +169,7 @@
     <h1><?=$this->getTrans('UserGroupsList') ?></h1>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('userGroupsAllowed') ?>:
+            <?=$this->getTrans('userGroupsAllowed') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -185,7 +185,7 @@
 
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('userAvatarsAllowed') ?>:
+            <?=$this->getTrans('userAvatarsAllowed') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">

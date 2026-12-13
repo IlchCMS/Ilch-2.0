@@ -3,7 +3,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('maintenanceMode') ?>:
+            <?=$this->getTrans('maintenanceMode') ?>
         </div>
         <div class="col-xl-2">
             <div class="flipswitch">
@@ -17,7 +17,7 @@
     </div>
     <div class="row mb-3">
         <label for="maintenanceEndDateTime" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('maintenanceEndDateTime') ?>:
+            <?=$this->getTrans('maintenanceEndDateTime') ?>
         </label>
         <div class="col-xl-2">
             <input type="datetime-local"
@@ -29,7 +29,7 @@
     </div>
     <div class="row mb-3">
         <label for="maintenanceStatus" class="col-lg-2 col-form-label">
-            <?=$this->getTrans('maintenanceStatus') ?>:
+            <?=$this->getTrans('maintenanceStatus') ?>
         </label>
         <div class="col-xl-4">
             <div class="range">
@@ -40,7 +40,7 @@
     </div>
     <div class="row mb-3">
         <label for="maintenanceText" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('maintenanceText') ?>:
+            <?=$this->getTrans('maintenanceText') ?>
         </label>
         <div class="col-xl-10">
             <textarea class="form-control ckeditor"

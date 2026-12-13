@@ -9,7 +9,7 @@ $entrie = $this->get('box');
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('boxTitle') ? ' has-error' : '' ?>">
         <label for="boxTitle" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('boxTitle') ?>:
+            <?=$this->getTrans('boxTitle') ?>
         </label>
         <div class="col-xl-4">
             <input type="text"
@@ -21,7 +21,7 @@ $entrie = $this->get('box');
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('boxContent') ? ' has-error' : '' ?>">
         <label for="boxContent" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('boxContent') ?>:
+            <?=$this->getTrans('boxContent') ?>
         </label>
         <div class="col-xl-8">
             <textarea class="form-control ckeditor"
@@ -33,7 +33,7 @@ $entrie = $this->get('box');
     <?php if ($this->get('multilingual') && $this->getRequest()->getParam('locale')): ?>
         <div class="row mb-3">
             <label for="boxLanguage" class="col-xl-2 col-form-label">
-                <?=$this->getTrans('boxLanguage') ?>:
+                <?=$this->getTrans('boxLanguage') ?>
             </label>
             <div class="col-xl-2">
                 <select class="form-select" id="boxLanguage" name="boxLanguage">

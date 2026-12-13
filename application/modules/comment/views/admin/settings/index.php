@@ -11,7 +11,7 @@
     <?=$this->getTokenField() ?>
     <div class="row mb-3<?=$this->validation()->hasError('reply') ? ' has-error' : '' ?>">
         <div class="col-xl-2 col-form-label">
-            <?=$this->getTrans('acceptReply') ?>:
+            <?=$this->getTrans('acceptReply') ?>
         </div>
         <div class="col-xl-4">
             <div class="flipswitch">
@@ -25,7 +25,7 @@
     </div>
     <div class="row mb-3<?=$this->validation()->hasError('nesting') ? ' has-error' : '' ?>">
         <label for="nesting" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('nesting') ?>:
+            <?=$this->getTrans('nesting') ?>
         </label>
         <div class="col-xl-1">
             <input class="form-control"
@@ -38,7 +38,7 @@
     </div>
     <div class="row mb-3">
         <label for="floodIntervalInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('floodInterval') ?>:
+            <?=$this->getTrans('floodInterval') ?>
         </label>
         <div class="col-xl-1">
             <input type="number"
@@ -51,7 +51,7 @@
     </div>
     <div class="row mb-3">
         <label for="excludeFloodProtection" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('excludeFloodProtection') ?>:
+            <?=$this->getTrans('excludeFloodProtection') ?>
         </label>
         <div class="col-xl-4">
             <select class="choices-select form-control"
@@ -81,7 +81,7 @@
     </div>
     <div class="row mb-3">
         <label for="commentsPerPageInput" class="col-xl-2 col-form-label">
-            <?=$this->getTrans('commentsPerPage') ?>:
+            <?=$this->getTrans('commentsPerPage') ?>
         </label>
         <div class="col-xl-1">
             <input type="number"
