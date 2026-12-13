@@ -5,8 +5,7 @@
 /** @var string $searchUrl */
 $searchUrl = $this->get('searchUrl');
 ?>
-<form method="post" action="<?=$searchUrl ?>" class="search-box">
-    <?=$this->getTokenField() ?>
+<form method="get" action="<?=$searchUrl ?>" class="search-box">
     <div class="input-group">
         <input type="text" class="form-control" name="search" placeholder="<?=$this->getTrans('searchPlaceholder') ?>" value="" aria-label="<?=$this->getTrans('search') ?>">
         <button type="submit" class="btn btn-secondary btn-hover-success">
