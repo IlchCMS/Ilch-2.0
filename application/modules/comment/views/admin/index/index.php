@@ -2,10 +2,10 @@
 
 /** @var \Ilch\View $this */
 
-/** @var \Modules\Comment\Mappers\Comment $commentMapper */
-$commentMapper = $this->get('commentMapper');
 /** @var \Modules\Admin\Mappers\Module $modulesMapper */
 $modulesMapper = $this->get('modulesMapper');
+/** @var array<string, int> $moduleCounts */
+$moduleCounts = $this->get('moduleCounts');
 /** @var string $locale */
 $locale = $this->get('locale');
 ?>
@@ -30,10 +30,9 @@ $locale = $this->get('locale');
                     <?php foreach ($this->get('modules') as $module): ?>
                         <?php $moduleEntry = $modulesMapper->getModulesByKey($module, $locale); ?>
                         <?php $moduleName = $moduleEntry ? $this->escape($moduleEntry->getName()) : $this->escape($module); ?>
-                        <?php $comments = $commentMapper->getCommentsLikeKey($module); ?>
                         <tr>
                             <td><a href="<?=$this->getUrl('admin/comment/index/show/key/' . $module) ?>"><?=$moduleName ?></a>
-                            <td class="text-center"><?=count($comments) ?></td>
+                            <td class="text-center"><?=$moduleCounts[$module] ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php else: ?>

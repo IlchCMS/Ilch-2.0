@@ -211,6 +211,30 @@ class Comment extends \Ilch\Mapper
     }
 
     /**
+     * Count all comments per module (first path segment of the comment key).
+     *
+     * @return array<string, int> module => comment count
+     * @since 2.2.23
+     */
+    public function getCommentsCountPerModule(): array
+    {
+        $rows = $this->db()->select(['key', 'commentsCount' => 'COUNT(*)'])
+            ->from('comments')
+            ->group(['key'])
+            ->execute()
+            ->fetchRows();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $module = preg_replace('#[/].*#', '', $row['key']);
+            $counts[$module] = ($counts[$module] ?? 0) + (int)$row['commentsCount'];
+        }
+
+        ksort($counts);
+        return $counts;
+    }
+
+    /**
      * Get date of last comment of a user.
      *
      * @param int $userId

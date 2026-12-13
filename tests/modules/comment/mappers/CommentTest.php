@@ -217,6 +217,49 @@ class CommentTest extends DatabaseTestCase
     }
 
     /**
+     * Tests if getCommentsCountPerModule() returns the counts per module.
+     */
+    public function testGetCommentsCountPerModule()
+    {
+        $counts = $this->out->getCommentsCountPerModule();
+
+        self::assertSame(['news' => 4], $counts);
+    }
+
+    /**
+     * Tests if getCommentsCountPerModule() aggregates all keys of a module
+     * and keeps the modules sorted by name.
+     */
+    public function testGetCommentsCountPerModuleAggregatesAcrossModules()
+    {
+        $comment = new CommentModel();
+        $comment->setKey('blog/1')
+            ->setText('Blog comment')
+            ->setDateCreated('2025-05-02 12:00:00')
+            ->setUserId(20)
+            ->setFKId(0);
+
+        $this->out->save($comment);
+
+        $counts = $this->out->getCommentsCountPerModule();
+
+        self::assertSame(['blog' => 1, 'news' => 4], $counts);
+    }
+
+    /**
+     * Tests if getCommentsCountPerModule() returns an empty array when no
+     * comments exist.
+     */
+    public function testGetCommentsCountPerModuleEmpty()
+    {
+        $this->out->delete(1);
+        $this->out->delete(2); // cascades to id 3
+        $this->out->delete(4);
+
+        self::assertSame([], $this->out->getCommentsCountPerModule());
+    }
+
+    /**
      * Tests if getDateOfLastCommentByUserId() returns the latest comment date.
      */
     public function testGetDateOfLastCommentByUserId()
