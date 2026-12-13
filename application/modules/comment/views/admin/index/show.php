@@ -6,10 +6,13 @@
 $userMapper = $this->get('userMapper');
 /** @var \Modules\Admin\Models\Module|null $modules */
 $modules = $this->get('modules');
+/** @var \Ilch\Pagination $pagination */
+$pagination = $this->get('pagination');
 $moduleName = $modules ? $modules->getName() : $this->escape($this->getRequest()->getParam('key'));
 ?>
 
 <h1><?=$moduleName ?></h1>
+<?=$pagination->getHtml($this, ['action' => 'show', 'key' => $this->getRequest()->getParam('key')]) ?>
 <form method="POST">
     <?=$this->getTokenField() ?>
     <div class="table-responsive">
@@ -64,3 +67,4 @@ $moduleName = $modules ? $modules->getName() : $this->escape($this->getRequest()
     </div>
     <?=$this->getListBar(['delete' => 'delete']) ?>
 </form>
+<?=$pagination->getHtml($this, ['action' => 'show', 'key' => $this->getRequest()->getParam('key')]) ?>

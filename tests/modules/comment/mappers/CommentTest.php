@@ -7,6 +7,7 @@
 
 namespace Modules\Comment\Mappers;
 
+use Ilch\Pagination;
 use PHPUnit\Ilch\DatabaseTestCase;
 use PHPUnit\Ilch\PhpunitDataset;
 use Modules\Comment\Config\Config as ModuleConfig;
@@ -365,6 +366,67 @@ class CommentTest extends DatabaseTestCase
         $id = $this->out->getCommentIdbyFKid(9999);
 
         self::assertNull($id);
+    }
+
+    /**
+     * Tests that getCommentsLikeKey() accepts a pagination object and
+     * returns the first page in descending id order.
+     */
+    public function testGetCommentsLikeKeyWithPagination()
+    {
+        $pagination = new Pagination();
+        $pagination->setRowsPerPage(1);
+
+        $comments = $this->out->getCommentsLikeKey('news/2', $pagination);
+
+        self::assertCount(1, $comments);
+        self::assertEquals(3, $comments[0]->getId());
+        self::assertSame(2, $pagination->getRows());
+    }
+
+    /**
+     * Tests that getCommentsLikeKey() with pagination returns the next
+     * page without overlapping the first page.
+     */
+    public function testGetCommentsLikeKeyWithPaginationSecondPage()
+    {
+        $pagination = new Pagination();
+        $pagination->setRowsPerPage(1);
+        $pagination->setPage(2);
+
+        $comments = $this->out->getCommentsLikeKey('news/2', $pagination);
+
+        self::assertCount(1, $comments);
+        self::assertEquals(2, $comments[0]->getId());
+    }
+
+    /**
+     * Tests that getCommentsLikeKey() with pagination returns an empty
+     * array for a page beyond the last page.
+     */
+    public function testGetCommentsLikeKeyWithPaginationPageOutOfRange()
+    {
+        $pagination = new Pagination();
+        $pagination->setRowsPerPage(1);
+        $pagination->setPage(5);
+
+        $comments = $this->out->getCommentsLikeKey('news/2', $pagination);
+
+        self::assertIsArray($comments);
+        self::assertCount(0, $comments);
+        self::assertSame(2, $pagination->getRows());
+    }
+
+    /**
+     * Tests that getCommentsLikeKey() orders results by id DESC.
+     */
+    public function testGetCommentsLikeKeyOrder()
+    {
+        $comments = $this->out->getCommentsLikeKey('news/2');
+
+        self::assertCount(2, $comments);
+        self::assertEquals(3, $comments[0]->getId());
+        self::assertEquals(2, $comments[1]->getId());
     }
 
     /**
