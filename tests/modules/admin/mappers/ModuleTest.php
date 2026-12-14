@@ -337,6 +337,35 @@ class ModuleTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getInstalledModuleVersions() contains only the installed
+     * modules with their versions. Unlike getVersionsOfModules(), the
+     * not installed (filesystem) modules must not be part of the result.
+     */
+    public function testGetInstalledModuleVersions()
+    {
+        $versions = $this->out->getInstalledModuleVersions();
+
+        self::assertCount(2, $versions);
+        self::assertArrayHasKey('admin', $versions);
+        self::assertArrayHasKey('lastwar', $versions);
+
+        self::assertSame('admin', $versions['admin']['key']);
+        self::assertNull($versions['admin']['version']);
+        self::assertSame('lastwar', $versions['lastwar']['key']);
+        self::assertNull($versions['lastwar']['version']);
+    }
+
+    /**
+     * Tests that getInstalledModuleVersions() returns an empty array when no modules exist.
+     */
+    public function testGetInstalledModuleVersionsEmpty()
+    {
+        $this->db->delete()->from('modules')->execute();
+
+        self::assertSame([], $this->out->getInstalledModuleVersions());
+    }
+
+    /**
      * Tests that updateVersion() updates the version of a module.
      */
     public function testUpdateVersion()

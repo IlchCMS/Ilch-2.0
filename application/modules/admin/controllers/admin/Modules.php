@@ -267,7 +267,14 @@ class Modules extends \Ilch\Controller\Admin
 
         $moduleMapper = new ModuleMapper();
         $modules = $moduleMapper->getModules();
-        $versionsOfModules = $moduleMapper->getVersionsOfModules();
+
+        // Use only the installed modules' versions. getVersionsOfModules()
+        // would additionally load the Config classes of all locally
+        // available modules, declaring the Config class of a module that is
+        // updated from the updateserver in this request and making the
+        // fresh include of its new config.php inside the transfer fail with
+        // a redeclaration fatal.
+        $versionsOfModules = $moduleMapper->getInstalledModuleVersions();
 
         $modulesOnUpdateServer = $this->getModulesOnUpdateServer();
         $moduleUpdateCheck = new ModuleUpdateCheck();
