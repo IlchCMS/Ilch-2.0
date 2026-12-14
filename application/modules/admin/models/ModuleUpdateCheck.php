@@ -60,6 +60,32 @@ class ModuleUpdateCheck
     }
 
     /**
+     * Decides from which source the given module is updated.
+     *
+     * The updateserver wins ties and is used whenever no newer version is on
+     * disk. A newer on-disk version is only updated locally, so an older
+     * updateserver version never overwrites it.
+     *
+     * @param string|null $serverVersion Version offered by the updateserver, only given when newer than the installed version
+     * @param string $dbVersion Installed (database) version
+     * @param string|null $onDiskVersion Version of the on-disk configuration
+     *
+     * @return string One of "updateserver", "local" or "" when there is no update candidate
+     */
+    public function pickUpdateSource(?string $serverVersion, string $dbVersion, ?string $onDiskVersion): string
+    {
+        if ($serverVersion !== null && ($onDiskVersion === null || version_compare($onDiskVersion, $serverVersion, '<='))) {
+            return 'updateserver';
+        }
+
+        if ($onDiskVersion !== null && version_compare($dbVersion, $onDiskVersion, '<')) {
+            return 'local';
+        }
+
+        return '';
+    }
+
+    /**
      * Checks whether the module requires PHP extensions that are not loaded.
      *
      * @param object $info Updateserver entry, local configuration or local module model

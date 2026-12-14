@@ -445,6 +445,61 @@ class ModuleUpdateCheckTest extends TestCase
     }
 
     /**
+     * Tests that an offered updateserver version without a newer on-disk version
+     * is an updateserver update.
+     */
+    public function testPickUpdateSourceReturnsUpdateserverWhenNoNewerVersionIsOnDisk()
+    {
+        self::assertSame('updateserver', $this->moduleUpdateCheck->pickUpdateSource('1.1.0', '1.0.0', null));
+    }
+
+    /**
+     * Tests that the updateserver is used when the on-disk version is older
+     * than the offered one.
+     */
+    public function testPickUpdateSourceReturnsUpdateserverWhenOnDiskVersionIsOlder()
+    {
+        self::assertSame('updateserver', $this->moduleUpdateCheck->pickUpdateSource('1.1.0', '1.0.0', '1.0.5'));
+    }
+
+    /**
+     * Tests that the updateserver wins ties.
+     */
+    public function testPickUpdateSourceReturnsUpdateserverOnEqualVersions()
+    {
+        self::assertSame('updateserver', $this->moduleUpdateCheck->pickUpdateSource('1.1.0', '1.0.0', '1.1.0'));
+    }
+
+    /**
+     * Tests that a newer on-disk version is only updated locally so the
+     * offered updateserver version never overwrites it.
+     */
+    public function testPickUpdateSourceReturnsLocalWhenOnDiskVersionIsNewer()
+    {
+        self::assertSame('local', $this->moduleUpdateCheck->pickUpdateSource('1.1.0', '1.0.0', '1.2.0'));
+    }
+
+    /**
+     * Tests that a newer on-disk version without an offered updateserver
+     * version is a local update.
+     */
+    public function testPickUpdateSourceReturnsLocalWhenOnlyTheOnDiskVersionIsNewer()
+    {
+        self::assertSame('local', $this->moduleUpdateCheck->pickUpdateSource(null, '1.0.0', '1.1.0'));
+    }
+
+    /**
+     * Tests that no update candidate is returned when no version is newer
+     * than the installed one.
+     */
+    public function testPickUpdateSourceReturnsEmptyWhenNoVersionIsNewer()
+    {
+        self::assertSame('', $this->moduleUpdateCheck->pickUpdateSource(null, '1.1.0', '1.1.0'));
+        self::assertSame('', $this->moduleUpdateCheck->pickUpdateSource(null, '1.1.0', '1.0.0'));
+        self::assertSame('', $this->moduleUpdateCheck->pickUpdateSource(null, '1.1.0', null));
+    }
+
+    /**
      * Creates a baseline valid updateserver entry, overridable per test.
      *
      * @param array $overrides

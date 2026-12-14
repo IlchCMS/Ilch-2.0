@@ -265,16 +265,33 @@ class Module extends \Ilch\Mapper
     }
 
     /**
+     * Gets the version numbers of the installed modules.
+     *
+     * Unlike getVersionsOfModules(), this does not inspect the locally
+     * available (not installed) modules, so no module Config class is
+     * loaded. Required for actions that may update a module from the
+     * updateserver in the same request, where loading the Config class of
+     * a module before its transfer would make the fresh include of its new
+     * config.php declare the class a second time.
+     *
+     * @return array
+     */
+    public function getInstalledModuleVersions(): array
+    {
+        return $this->db()->select(['key', 'version'])
+            ->from('modules')
+            ->execute()
+            ->fetchRows('key');
+    }
+
+    /**
      * Gets the version numbers of the modules.
      *
      * @return array
      */
     public function getVersionsOfModules(): array
     {
-        $modulesRows = $this->db()->select(['key','version'])
-            ->from('modules')
-            ->execute()
-            ->fetchRows('key');
+        $modulesRows = $this->getInstalledModuleVersions();
 
         $modulesNotInstalled = $this->getModulesNotInstalled();
 
