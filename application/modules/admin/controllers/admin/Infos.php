@@ -219,12 +219,13 @@ class Infos extends \Ilch\Controller\Admin
      */
     private function pqcCertificateInfos()
     {
+        $supportsPqc = (new \Ilch\Transfer())->supportsPqc();
         $certificateFile = ROOT_PATH . '/certificate/Certificate.pqc.crt';
 
         if (!is_file($certificateFile)) {
             // Only relevant on hosts with ML-DSA-87 support: there, updates
             // are verified fail-closed and require this certificate.
-            if ((new \Ilch\Transfer())->supportsPqc()) {
+            if ($supportsPqc) {
                 $this->getView()->set('pqcCertificateMissing', true);
             }
             return;
@@ -247,6 +248,7 @@ class Infos extends \Ilch\Controller\Admin
         }
 
         $this->getView()->set('pqcCertificate', $parsed);
+        $this->getView()->set('pqcSupported', $supportsPqc);
         // Strip off begin- and end certificate-lines and base64-decode the rest before calling openssl_digest
         // to get the same fingerprint as displayed in e.g. Microsoft Windows.
         $certificate = str_replace(array('-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----'), '', $certificate);

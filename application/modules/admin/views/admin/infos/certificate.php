@@ -96,6 +96,16 @@
             </thead>
             <tbody>
                 <tr>
+                    <td><?=$this->getTrans('pqcSupport') ?></td>
+                    <td>
+                        <?php if ($this->get('pqcSupported') === true): ?>
+                            <span class="text-success"><?=$this->getTrans('pqcSupportYes') ?></span>
+                        <?php else: ?>
+                            <span class="text-danger"><?=$this->getTrans('pqcSupportNo') ?></span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr>
                     <td><?=$this->getTrans('certificateValidFrom') ?></td>
                     <td>
                         <?php if ($this->get('pqcCertificate')['validFrom_time_t'] <= time()): ?>

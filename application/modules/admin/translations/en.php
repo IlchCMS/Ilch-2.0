@@ -343,6 +343,9 @@ return [
     'certificateMissing' => 'Certificate missing. It is impossible to install updates without a certificate.',
     'pqcCertificate' => 'ML-DSA-87 Certificate',
     'pqcCertificateMissing' => 'ML-DSA-87 certificate missing. On hosts with ML-DSA-87 support it is impossible to install updates without it.',
+    'pqcSupport' => 'ML-DSA-87 support',
+    'pqcSupportYes' => 'supported',
+    'pqcSupportNo' => 'not supported',
 
     'menuKeyboardShortcuts' => 'Keyboard Shortcuts',
     'hmenuKeyboardShortcuts' => 'Keyboard Shortcuts',

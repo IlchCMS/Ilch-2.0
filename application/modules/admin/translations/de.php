@@ -343,6 +343,9 @@ return [
     'certificateMissing' => 'Zertifikat fehlt. Ohne Zertifikat können keine Updates installiert werden.',
     'pqcCertificate' => 'ML-DSA-87 Zertifikat',
     'pqcCertificateMissing' => 'ML-DSA-87 Zertifikat fehlt. Auf Systemen mit ML-DSA-87-Unterstützung ist es ohne dieses Zertifikat nicht möglich, Updates zu installieren.',
+    'pqcSupport' => 'ML-DSA-87-Unterstützung',
+    'pqcSupportYes' => 'unterstützt',
+    'pqcSupportNo' => 'nicht unterstützt',
 
     'menuKeyboardShortcuts' => 'Tastaturkürzel',
     'hmenuKeyboardShortcuts' => 'Tastaturkürzel',
