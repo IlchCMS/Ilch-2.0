@@ -327,7 +327,8 @@ return [
     'certificate' => 'Certificate',
     'certificateInfoText' => 'Ilch uses the certificate to verify if the update, module or layout is from the Ilch developers and was not manipulated in the meantime.
                               The type of the certificate should be RSA, the key size at least 2048-bit and it should be valid.
-                              The fingerprint can be helpful to determine if you have the correct certificate.',
+                              The fingerprint can be helpful to determine if you have the correct certificate.
+                              On hosts with ML-DSA-87 support a second certificate (Certificate.pqc.crt) is used additionally and updates, modules and layouts must carry both signatures (RSA and ML-DSA-87).',
     'property' => 'Property',
     'value' => 'Value',
     'certificateDateFormat' => 'Y-m-d H:i:s',
@@ -340,6 +341,8 @@ return [
     'certificateCountry' => 'Country',
     'certificateCommonName' => 'Common Name',
     'certificateMissing' => 'Certificate missing. It is impossible to install updates without a certificate.',
+    'pqcCertificate' => 'ML-DSA-87 Certificate',
+    'pqcCertificateMissing' => 'ML-DSA-87 certificate missing. On hosts with ML-DSA-87 support it is impossible to install updates without it.',
 
     'menuKeyboardShortcuts' => 'Keyboard Shortcuts',
     'hmenuKeyboardShortcuts' => 'Keyboard Shortcuts',

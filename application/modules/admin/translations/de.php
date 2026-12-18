@@ -327,7 +327,8 @@ return [
     'certificate' => 'Zertifikat',
     'certificateInfoText' => 'Ilch nutzt das Zertifikat um zu prüfen ob ein Update, Modul oder Layout von den Ilch-Entwicklern kommt und nicht
                               zwischenzeitlich manipuliert wurde. Der Typ des Zertifikats sollte RSA, die Schlüssellänge mindestens 2048 Bit und das Zertifikat gültig sein.
-                              Der Fingerabdruck des Zertifikats kann helfen herauszufinden ob man das richtige Zertifikat hat.',
+                              Der Fingerabdruck des Zertifikats kann helfen herauszufinden ob man das richtige Zertifikat hat.
+                              Auf Systemen mit ML-DSA-87-Unterstützung wird zusätzlich ein zweites Zertifikat (Certificate.pqc.crt) verwendet und Updates, Module und Layouts benötigen beide Signaturen (RSA und ML-DSA-87).',
     'property' => 'Eigenschaft',
     'value' => 'Wert',
     'certificateDateFormat' => 'd.m.Y H:i:s',
@@ -340,6 +341,8 @@ return [
     'certificateCountry' => 'Land',
     'certificateCommonName' => 'Gemeinsamer Name',
     'certificateMissing' => 'Zertifikat fehlt. Ohne Zertifikat können keine Updates installiert werden.',
+    'pqcCertificate' => 'ML-DSA-87 Zertifikat',
+    'pqcCertificateMissing' => 'ML-DSA-87 Zertifikat fehlt. Auf Systemen mit ML-DSA-87-Unterstützung ist es ohne dieses Zertifikat nicht möglich, Updates zu installieren.',
 
     'menuKeyboardShortcuts' => 'Tastaturkürzel',
     'hmenuKeyboardShortcuts' => 'Tastaturkürzel',
