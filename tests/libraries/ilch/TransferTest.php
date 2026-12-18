@@ -370,6 +370,147 @@ class TransferTest extends TestCase
     }
 
     /**
+     * Tests that save() fails closed when the host supports ML-DSA-87 but no
+     * ML-DSA-87 signature is available (no RSA-only fallback).
+     *
+     * @return void
+     */
+    public function testSaveFailsWhenPqcSignatureMissing()
+    {
+        $file = $this->createFixtureFile();
+
+        $this->transfer->setSupportsPqc(true);
+        $this->transfer->setZipSavePath($this->tempDir . '/');
+        $this->transfer->setDownloadUrl('file://' . $file);
+        $this->transfer->setDownloadSignatureUrl('file://' . $file . '-signature.sig');
+
+        file_put_contents($file . '-signature.sig', str_repeat('x', 256));
+
+        self::assertFalse($this->transfer->save());
+
+        self::assertFileDoesNotExist($this->tempDir . '/fixture.bin');
+        self::assertFileDoesNotExist($file . '-signature.sig');
+    }
+
+    /**
+     * Tests that save() fails closed when the host supports ML-DSA-87 but
+     * the ML-DSA-87 signature has a wrong length (no RSA-only fallback).
+     *
+     * @return void
+     */
+    public function testSaveFailsWhenPqcSignatureWrongLength()
+    {
+        $file = $this->createFixtureFile();
+
+        $this->transfer->setSupportsPqc(true);
+        $this->transfer->setZipSavePath($this->tempDir . '/');
+        $this->transfer->setDownloadUrl('file://' . $file);
+        $this->transfer->setDownloadSignatureUrl('file://' . $file . '-signature.sig');
+
+        file_put_contents($file . '-signature.sig', str_repeat('x', 256));
+        // Simulate a 404 HTML body or any other truncated data.
+        file_put_contents($file . '-signature.mldsa87.sig', str_repeat('y', 4626));
+
+        self::assertFalse($this->transfer->save());
+
+        self::assertFileDoesNotExist($this->tempDir . '/fixture.bin');
+        self::assertFileDoesNotExist($file . '-signature.sig');
+        self::assertFileDoesNotExist($file . '-signature.mldsa87.sig');
+    }
+
+    /**
+     * Tests that save() still passes with RSA only on hosts without
+     * ML-DSA-87 support (updateserver without ML-DSA-87 signatures).
+     *
+     * @return void
+     */
+    public function testSavePassesRsaOnlyWithoutPqcSupport()
+    {
+        $file = $this->createFixtureFile();
+        [$pubKeyFile, $key] = $this->createRsaKeyPair();
+
+        $this->transfer->setSupportsPqc(false);
+        $this->transfer->setCertFile($pubKeyFile);
+        $this->transfer->setZipSavePath($this->tempDir . '/');
+        $this->transfer->setDownloadUrl('file://' . $file);
+        $this->transfer->setDownloadSignatureUrl('file://' . $file . '-signature.sig');
+
+        file_put_contents($file . '-signature.sig', $this->signFileForRsa($key, $file));
+
+        self::assertTrue($this->transfer->save());
+
+        self::assertFileExists($this->tempDir . '/fixture.bin');
+        self::assertFileExists($file . '-signature.sig');
+    }
+
+    /**
+     * Tests that update() fails closed when the host supports ML-DSA-87 but
+     * no local ML-DSA-87 signature is available (no RSA-only fallback).
+     *
+     * @return void
+     */
+    public function testUpdateFailsWhenPqcSignatureMissing()
+    {
+        $file = $this->createFixtureFile();
+        $zipFile = $this->tempDir . '/update.zip';
+        copy($file, $zipFile);
+        [$pubKeyFile, $key] = $this->createRsaKeyPair();
+
+        $this->transfer->setSupportsPqc(true);
+        $this->transfer->setCertFile($pubKeyFile);
+        $this->transfer->setZipSavePath($this->tempDir . '/');
+        $this->transfer->setDownloadUrl('file://' . $zipFile);
+        $this->transfer->setDownloadSignatureUrl('file://' . $zipFile . '-signature.sig');
+
+        file_put_contents($zipFile . '-signature.sig', $this->signFileForRsa($key, $zipFile));
+
+        self::assertFalse($this->transfer->update('2.2.2'));
+
+        self::assertFileDoesNotExist($zipFile);
+        self::assertFileDoesNotExist($this->tempDir . '/update.zip-signature.sig');
+
+        self::assertContains(
+            'Verification failed. Dropped the potentially damaged or manipulated files.',
+            $this->transfer->getContent()
+        );
+    }
+
+    /**
+     * Tests that update() fails closed when the host supports ML-DSA-87 but
+     * the local ML-DSA-87 signature has a wrong length (no RSA-only
+     * fallback).
+     *
+     * @return void
+     */
+    public function testUpdateFailsWhenPqcSignatureWrongLength()
+    {
+        $file = $this->createFixtureFile();
+        $zipFile = $this->tempDir . '/update.zip';
+        copy($file, $zipFile);
+        [$pubKeyFile, $key] = $this->createRsaKeyPair();
+
+        $this->transfer->setSupportsPqc(true);
+        $this->transfer->setCertFile($pubKeyFile);
+        $this->transfer->setZipSavePath($this->tempDir . '/');
+        $this->transfer->setDownloadUrl('file://' . $zipFile);
+        $this->transfer->setDownloadSignatureUrl('file://' . $zipFile . '-signature.sig');
+
+        file_put_contents($zipFile . '-signature.sig', $this->signFileForRsa($key, $zipFile));
+        file_put_contents($zipFile . '-signature.mldsa87.sig', str_repeat('y', 4626));
+
+        self::assertFalse($this->transfer->update('2.2.2'));
+
+        self::assertFileDoesNotExist($zipFile);
+        self::assertFileDoesNotExist($this->tempDir . '/update.zip-signature.sig');
+        self::assertFileDoesNotExist($this->tempDir . '/update.zip-signature.mldsa87.sig');
+
+        self::assertContains(
+            'Verification failed. Dropped the potentially damaged or manipulated files.',
+            $this->transfer->getContent()
+        );
+    }
+
+    /**
      * Loads the ML-DSA-87 known answer fixture.
      *
      * @return array

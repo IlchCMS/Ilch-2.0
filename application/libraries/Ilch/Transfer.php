@@ -62,6 +62,8 @@ class Transfer
 
     private ?string $pqcCertFile = null;
 
+    private ?string $certFile = null;
+
     /**
      * Sets the TransferUrl.
      *
@@ -433,17 +435,19 @@ class Transfer
 
             $pqcSignature = null;
             if ($this->supportsPqc()) {
+                // A valid ML-DSA-87 signature is mandatory on PQC capable
+                // hosts; there is no RSA-only fallback (fail closed).
                 $pqcSignature = url_get_contents($this->getPqcSignatureUrl(), false, true);
-                if (is_string($pqcSignature) && $this->isMlDsa87Signature($pqcSignature)) {
-                    file_put_contents($this->zipPqcSigFile, $pqcSignature);
-                } else {
-                    // No ML-DSA-87 signature available (e.g. 404). RSA only.
-                    $pqcSignature = null;
+
+                if (!is_string($pqcSignature) || !$this->isMlDsa87Signature($pqcSignature)) {
+                    return false;
                 }
+
+                file_put_contents($this->zipPqcSigFile, $pqcSignature);
             }
 
             $signature = file_get_contents($this->zipSigFile);
-            $pubKeyfile = ROOT_PATH . '/certificate/Certificate.crt';
+            $pubKeyfile = $this->getCertFile();
             $verified = $this->verifyFile($pubKeyfile, $this->zipFile, $signature, $pqcSignature);
         } finally {
             if (!$verified) {
@@ -575,6 +579,39 @@ class Transfer
     }
 
     /**
+     * Gets the RSA-4096 certificate file.
+     *
+     * @return string
+     */
+    public function getCertFile(): string
+    {
+        return $this->certFile ?? ROOT_PATH . '/certificate/Certificate.crt';
+    }
+
+    /**
+     * Sets the RSA-4096 certificate file (test seam).
+     *
+     * @param string $certFile
+     * @return string
+     */
+    public function setCertFile(string $certFile): string
+    {
+        return $this->certFile = $certFile;
+    }
+
+    /**
+     * Sets the ML-DSA-87 capability flag (test seam, bypasses the host
+     * capability check of supportsPqc()).
+     *
+     * @param bool $supports
+     * @return bool
+     */
+    public function setSupportsPqc(bool $supports): bool
+    {
+        return $this->supportsPqc = $supports;
+    }
+
+    /**
      * Gets the ML-DSA-87 certificate file.
      *
      * @return string
@@ -669,14 +706,18 @@ class Transfer
         try {
             // Check if file is potentially damaged or manipulated.
             $pqcSignature = null;
-            if (is_file($this->zipPqcSigFile) && $this->supportsPqc()) {
-                $pqcSignature = file_get_contents($this->zipPqcSigFile);
+            if ($this->supportsPqc()) {
+                // An ML-DSA-87 signature is mandatory on PQC capable hosts;
+                // there is no RSA-only fallback (fail closed).
+                $pqcSignature = is_file($this->zipPqcSigFile) ? file_get_contents($this->zipPqcSigFile) : false;
+
                 if (!is_string($pqcSignature) || !$this->isMlDsa87Signature($pqcSignature)) {
-                    $pqcSignature = null;
+                    $content[] = 'Verification failed. Dropped the potentially damaged or manipulated files.';
+                    return false;
                 }
             }
 
-            if (!$this->verifyFile(ROOT_PATH . '/certificate/Certificate.crt', $this->zipFile, file_get_contents($this->zipSigFile), $pqcSignature)) {
+            if (!$this->verifyFile($this->getCertFile(), $this->zipFile, file_get_contents($this->zipSigFile), $pqcSignature)) {
                 $content[] = 'Verification failed. Dropped the potentially damaged or manipulated files.';
                 return false;
             }
