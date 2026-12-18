@@ -394,6 +394,13 @@ HTACCESS;
                         $this->getView()->set('certMissingOrExpired', true);
                         return;
                     }
+
+                    $pqcCertFile = ROOT_PATH . '/certificate/Certificate.pqc.crt';
+                    if ($update->supportsPqc() && !$update->validateCert($pqcCertFile)) {
+                        // ML-DSA-87 certificate is missing or expired.
+                        $this->getView()->set('certMissingOrExpired', true);
+                        return;
+                    }
                     if (!$update->save()) {
                         $this->getView()->set('verificationFailed', true);
                         return;

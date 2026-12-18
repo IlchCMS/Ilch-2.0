@@ -15,6 +15,12 @@ use Modules\Admin\Models\Module as ModuleModel;
 
 class Transfer
 {
+    private const PQC_SIG_SUFFIX = '.mldsa87.sig';
+
+    private const MLDASA87_SIG_LENGTH = 4627;
+
+    private const PQC_PROBE_FILE = 'pqc-probe.json';
+
     protected $transferUrl;
 
     /**
@@ -44,9 +50,17 @@ class Transfer
 
     protected string $downloadSignatureUrl;
 
+    protected string $zipPqcSigFile;
+
+    protected string $zipPqcSigFileName;
+
     protected array $content = [];
 
     protected array $missingRequirements = [];
+
+    private ?bool $supportsPqc = null;
+
+    private ?string $pqcCertFile = null;
 
     /**
      * Sets the TransferUrl.
@@ -168,6 +182,8 @@ class Transfer
     {
         $this->zipSigFileName = basename($url);
         $this->zipSigFile = $this->zipSavePath . $this->zipSigFileName;
+        $this->zipPqcSigFileName = $this->toPqcSignatureName($this->zipSigFileName);
+        $this->zipPqcSigFile = $this->zipSavePath . $this->zipPqcSigFileName;
         return $this->downloadSignatureUrl = $url;
     }
 
@@ -180,6 +196,33 @@ class Transfer
     public function getDownloadSignatureUrl(): string
     {
         return $this->downloadSignatureUrl;
+    }
+
+    /**
+     * USE IT AFTER newVersionFound()
+     * Gets the DownloadPqcSignatureUrl.
+     *
+     * @return string
+     */
+    public function getPqcSignatureUrl(): string
+    {
+        return $this->toPqcSignatureName($this->getDownloadSignatureUrl());
+    }
+
+    /**
+     * Replaces the trailing '.sig' of a signature file name or URL by the
+     * ML-DSA-87 signature suffix '.mldsa87.sig'.
+     *
+     * @param string $name
+     * @return string
+     */
+    private function toPqcSignatureName(string $name): string
+    {
+        if (str_ends_with($name, '.sig')) {
+            return substr($name, 0, -4) . self::PQC_SIG_SUFFIX;
+        }
+
+        return $name . self::PQC_SIG_SUFFIX;
     }
 
     /**
@@ -388,9 +431,20 @@ class Transfer
             fwrite($dlHandler, $newUpdate);
             fclose($dlHandler);
 
+            $pqcSignature = null;
+            if ($this->supportsPqc()) {
+                $pqcSignature = url_get_contents($this->getPqcSignatureUrl(), false, true);
+                if (is_string($pqcSignature) && $this->isMlDsa87Signature($pqcSignature)) {
+                    file_put_contents($this->zipPqcSigFile, $pqcSignature);
+                } else {
+                    // No ML-DSA-87 signature available (e.g. 404). RSA only.
+                    $pqcSignature = null;
+                }
+            }
+
             $signature = file_get_contents($this->zipSigFile);
             $pubKeyfile = ROOT_PATH . '/certificate/Certificate.crt';
-            $verified = $this->verifyFile($pubKeyfile, $this->zipFile, $signature);
+            $verified = $this->verifyFile($pubKeyfile, $this->zipFile, $signature, $pqcSignature);
         } finally {
             if (!$verified) {
                 // Verification failed or the download was interrupted.
@@ -400,6 +454,9 @@ class Transfer
                 }
                 if (is_file($this->zipSigFile)) {
                     unlink($this->zipSigFile);
+                }
+                if (is_file($this->zipPqcSigFile)) {
+                    unlink($this->zipPqcSigFile);
                 }
             }
         }
@@ -413,16 +470,140 @@ class Transfer
      * @param string $pubKeyfile
      * @param string $file
      * @param string $signature
+     * @param string|null $pqcSignature Raw ML-DSA-87 signature over the same SHA-512
+     *                                  digest; null means RSA verification only.
      * @return bool
      */
-    public function verifyFile(string $pubKeyfile, string $file, string $signature): bool
+    public function verifyFile(string $pubKeyfile, string $file, string $signature, ?string $pqcSignature = null): bool
     {
         $digest = hash_file('sha512', $file);
 
+        if (!$this->verifyRsa4096($digest, $signature, $pubKeyfile)) {
+            return false;
+        }
+
+        if ($pqcSignature === null) {
+            return true;
+        }
+
+        return $this->verifyMlDsa87($digest, $pqcSignature);
+    }
+
+    /**
+     * Verify the RSA-4096 signature (legacy path, kept verbatim).
+     *
+     * @param string $digest
+     * @param string $signature
+     * @param string $pubKeyfile
+     * @return bool
+     */
+    private function verifyRsa4096(string $digest, string $signature, string $pubKeyfile): bool
+    {
         $pubkey = openssl_pkey_get_public(file_get_contents($pubKeyfile));
         openssl_public_decrypt($signature, $decrypted_digest, $pubkey);
 
         return $digest == $decrypted_digest;
+    }
+
+    /**
+     * Verify the ML-DSA-87 signature (non-prehashed, no context string).
+     *
+     * @param string $digest
+     * @param string $pqcSignature
+     * @return bool
+     */
+    public function verifyMlDsa87(string $digest, string $pqcSignature): bool
+    {
+        $certFile = $this->getPqcCertFile();
+
+        if (!is_file($certFile)) {
+            return false;
+        }
+
+        $pubkey = openssl_pkey_get_public(file_get_contents($certFile));
+
+        if ($pubkey === false) {
+            return false;
+        }
+
+        return openssl_verify($digest, $pqcSignature, $pubkey, 0) === 1;
+    }
+
+    /**
+     * Check if the current host supports ML-DSA-87 verification.
+     * Requires PHP >= 8.4 built against OpenSSL >= 3.5; additionally a
+     * known-answer test (certificate/pqc-probe.json) proves that the
+     * openssl extension can actually load and verify ML-DSA-87 keys.
+     *
+     * @return bool
+     */
+    public function supportsPqc(): bool
+    {
+        if ($this->supportsPqc !== null) {
+            return $this->supportsPqc;
+        }
+
+        if (PHP_VERSION_ID < 80400 || OPENSSL_VERSION_NUMBER < 0x30500000) {
+            return $this->supportsPqc = false;
+        }
+
+        $probeFile = ROOT_PATH . '/certificate/' . self::PQC_PROBE_FILE;
+
+        if (!is_file($probeFile)) {
+            return $this->supportsPqc = false;
+        }
+
+        $probe = json_decode(file_get_contents($probeFile), true);
+
+        if (!is_array($probe)) {
+            return $this->supportsPqc = false;
+        }
+
+        $pubkey = openssl_pkey_get_public($probe['publicKey'] ?? '');
+
+        if ($pubkey === false) {
+            return $this->supportsPqc = false;
+        }
+
+        $signature = base64_decode($probe['signature'] ?? '', true);
+
+        if ($signature === false) {
+            return $this->supportsPqc = false;
+        }
+
+        return $this->supportsPqc = openssl_verify($probe['digest'] ?? '', $signature, $pubkey, 0) === 1;
+    }
+
+    /**
+     * Gets the ML-DSA-87 certificate file.
+     *
+     * @return string
+     */
+    public function getPqcCertFile(): string
+    {
+        return $this->pqcCertFile ?? ROOT_PATH . '/certificate/Certificate.pqc.crt';
+    }
+
+    /**
+     * Sets the ML-DSA-87 certificate file (test seam).
+     *
+     * @param string $certFile
+     * @return string
+     */
+    public function setPqcCertFile(string $certFile): string
+    {
+        return $this->pqcCertFile = $certFile;
+    }
+
+    /**
+     * Check if the given data has the exact length of an ML-DSA-87 signature.
+     *
+     * @param string $data
+     * @return bool
+     */
+    public function isMlDsa87Signature(string $data): bool
+    {
+        return strlen($data) === self::MLDASA87_SIG_LENGTH;
     }
 
     /**
@@ -483,10 +664,19 @@ class Transfer
         @set_time_limit(300);
         $zip = new \ZipArchive();
         $content = [];
+        $zipOpened = false;
 
         try {
             // Check if file is potentially damaged or manipulated.
-            if (!$this->verifyFile(ROOT_PATH . '/certificate/Certificate.crt', $this->zipFile, file_get_contents($this->zipSigFile))) {
+            $pqcSignature = null;
+            if (is_file($this->zipPqcSigFile) && $this->supportsPqc()) {
+                $pqcSignature = file_get_contents($this->zipPqcSigFile);
+                if (!is_string($pqcSignature) || !$this->isMlDsa87Signature($pqcSignature)) {
+                    $pqcSignature = null;
+                }
+            }
+
+            if (!$this->verifyFile(ROOT_PATH . '/certificate/Certificate.crt', $this->zipFile, file_get_contents($this->zipSigFile), $pqcSignature)) {
                 $content[] = 'Verification failed. Dropped the potentially damaged or manipulated files.';
                 return false;
             }
@@ -497,6 +687,8 @@ class Transfer
                 $content[] = 'Failed to open update file.';
                 return false;
             }
+
+            $zipOpened = true;
 
             // Check if it would be possible to write the changed files.
             $notWritable = $this->checkIfDestinationIsWritable($this->zipFile);
@@ -563,9 +755,14 @@ class Transfer
             return true;
         } finally {
             $this->setContent($content);
-            $zip->close();
+            if ($zipOpened) {
+                $zip->close();
+            }
             unlink($this->zipFile);
             unlink($this->zipSigFile);
+            if (is_file($this->zipPqcSigFile)) {
+                unlink($this->zipPqcSigFile);
+            }
         }
     }
 
@@ -578,11 +775,14 @@ class Transfer
     {
         $zip = new \ZipArchive();
         $content = [];
+        $zipOpened = false;
 
         try {
             if ($zip->open($this->zipFile) !== true) {
                 return false;
             }
+
+            $zipOpened = true;
             $zip->extractTo(ROOT_PATH);
 
             $availableConfigs = [];
@@ -632,9 +832,14 @@ class Transfer
             return true;
         } finally {
             $this->setContent($content);
-            $zip->close();
+            if ($zipOpened) {
+                $zip->close();
+            }
             unlink($this->zipFile);
             unlink($this->zipSigFile);
+            if (is_file($this->zipPqcSigFile)) {
+                unlink($this->zipPqcSigFile);
+            }
         }
     }
 }

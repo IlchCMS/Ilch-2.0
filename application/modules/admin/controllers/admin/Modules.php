@@ -799,6 +799,12 @@ class Modules extends \Ilch\Controller\Admin
             return null;
         }
 
+        $pqcCertFile = ROOT_PATH . '/certificate/Certificate.pqc.crt';
+        if ($transfer->supportsPqc() && !$transfer->validateCert($pqcCertFile)) {
+            // ML-DSA-87 certificate is missing or expired.
+            return null;
+        }
+
         return $transfer;
     }
 
