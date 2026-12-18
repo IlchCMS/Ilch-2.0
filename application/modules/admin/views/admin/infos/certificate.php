@@ -51,7 +51,7 @@
                 <tr>
                     <td><?=$this->getTrans('certificateKeySize') ?></td>
                     <td>
-                        <?php if ($this->get('certificateKeyType') === 'RSA' && $this->get('certificateKeySize') >= 2048): ?>
+                        <?php if ($this->get('certificateKeyType') === 'RSA' && $this->get('certificateKeySize') >= 3072): ?>
                             <span class="text-success"><?=$this->get('certificateKeySize') . $this->getTrans('bit') ?></span>
                         <?php else: ?>
                             <span class="text-danger"><?=$this->get('certificateKeySize') . $this->getTrans('bit') ?></span>
@@ -130,7 +130,7 @@
                     <td>
                         <?php if ($this->get('pqcCertificateKeyType') === 'ML-DSA-87' && $this->get('pqcCertificateKeySize') == 20736): ?>
                             <span class="text-success"><?=$this->get('pqcCertificateKeySize') . $this->getTrans('bit') ?></span>
-                        <?php else: ?>
+                        <?php elseif ($this->get('pqcCertificateKeySize') > 0): ?>
                             <span class="text-danger"><?=$this->get('pqcCertificateKeySize') . $this->getTrans('bit') ?></span>
                         <?php endif; ?>
                     </td>
