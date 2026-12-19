@@ -133,6 +133,13 @@ class Layouts extends \Ilch\Controller\Admin
                     return;
                 }
 
+                $pqcCertFile = ROOT_PATH . '/certificate/Certificate.pqc.crt';
+                if ($transfer->supportsPqc() && !$transfer->validateCert($pqcCertFile)) {
+                    // ML-DSA-87 certificate is missing or expired.
+                    $this->addMessage('certMissingOrExpired', 'danger');
+                    return;
+                }
+
                 if (!$transfer->save()) {
                     $this->addMessage('layoutVerificationFailed', 'danger');
                     return;
@@ -176,6 +183,13 @@ class Layouts extends \Ilch\Controller\Admin
                 $transfer->setDownloadSignatureUrl($this->getConfig()->get('updateserver') . 'layouts/' . $layoutFilename . '.zip-signature.sig');
                 if (!$transfer->validateCert(ROOT_PATH . '/certificate/Certificate.crt')) {
                     // Certificate is missing or expired.
+                    $this->addMessage('certMissingOrExpired', 'danger');
+                    return;
+                }
+
+                $pqcCertFile = ROOT_PATH . '/certificate/Certificate.pqc.crt';
+                if ($transfer->supportsPqc() && !$transfer->validateCert($pqcCertFile)) {
+                    // ML-DSA-87 certificate is missing or expired.
                     $this->addMessage('certMissingOrExpired', 'danger');
                     return;
                 }
