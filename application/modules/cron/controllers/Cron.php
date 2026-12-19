@@ -46,7 +46,9 @@ class Cron extends \Ilch\Controller\Frontend
 
         $startedAt = microtime(true);
 
-        $checker = new UpdateChecker('cache', (string) $config->get('updateserver'));
+        // Absolute path, so the status and lock files always land in the
+        // same directory the admin start page reads from, no matter the CWD.
+        $checker = new UpdateChecker(buildPath(ROOT_PATH, 'cache'), (string) $config->get('updateserver'));
         $updateStatus = $checker->run();
 
         // Run due scheduler tasks. The loop is capped by the scheduler's

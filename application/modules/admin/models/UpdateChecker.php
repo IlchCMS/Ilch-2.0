@@ -42,6 +42,13 @@ class UpdateChecker
     public const IN_PROGRESS_TIMEOUT = 600;
 
     /**
+     * A failed check is not automatically retried for this many seconds, so
+     * a persistently unreachable update server cannot put the admin start
+     * page into a reload loop. The manual "Check now" button always works.
+     */
+    public const RETRY_WINDOW = 900;
+
+    /**
      * The update server files that are checked.
      *
      * @var string[]
@@ -136,6 +143,12 @@ class UpdateChecker
         // Another process is currently checking.
         if (!$force && $this->isInProgress($status)) {
             return 'fresh';
+        }
+
+        // A fresh install has no cache directory at all, so create it before
+        // the lock and status files are opened or written.
+        if (!is_dir($this->cacheDir)) {
+            mkdir($this->cacheDir, 0755, true);
         }
 
         $lockHandle = $this->acquireLock();
