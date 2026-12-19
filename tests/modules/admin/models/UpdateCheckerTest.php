@@ -292,6 +292,31 @@ class UpdateCheckerTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that a fresh install (the cache directory does not exist yet)
+     * does not stay without a status file: run() creates the directory,
+     * performs the check and writes the status file, so the admin start
+     * page can read it and stops reloading.
+     */
+    public function testRunCreatesMissingCacheDirectory(): void
+    {
+        $freshInstallDir = $this->cacheDir . '/fresh-install';
+        self::assertDirectoryDoesNotExist($freshInstallDir);
+
+        $checker = new UpdateChecker($freshInstallDir, $this->updateserver, $this->makeFetcher());
+
+        self::assertSame('ok', $checker->run());
+
+        self::assertDirectoryExists($freshInstallDir);
+
+        $statusFile = UpdateChecker::statusFile($freshInstallDir, $this->updateserver);
+        self::assertFileExists($statusFile);
+
+        $decoded = json_decode((string) file_get_contents($statusFile), true);
+        self::assertNull($decoded['last_error']);
+        self::assertFalse($decoded['in_progress']);
+    }
+
+    /**
      * The default responses of the fake update server: one valid JSON array
      * per file.
      *
@@ -396,7 +421,11 @@ class UpdateCheckerTest extends DatabaseTestCase
     private function removeDirectory(string $dir): void
     {
         foreach (glob($dir . '/*') ?: [] as $file) {
-            @unlink($file);
+            if (is_dir($file) && !is_link($file)) {
+                $this->removeDirectory($file);
+            } else {
+                @unlink($file);
+            }
         }
 
         @rmdir($dir);

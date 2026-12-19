@@ -198,8 +198,10 @@ class Modules extends \Ilch\Controller\Admin
 
         $startedAt = microtime(true);
 
+        // Absolute path, so the status and lock files always land in the
+        // same directory the start page reads from, no matter the CWD.
         $checker = new UpdateChecker(
-            'cache',
+            buildPath(ROOT_PATH, 'cache'),
             (string) $this->getConfig()->get('updateserver')
         );
         $updateStatus = $checker->run((bool) $this->getRequest()->getParam('force'));

@@ -26,11 +26,15 @@ $lastError = $this->get('lastError');
 $checkInProgress = (bool) $this->get('checkInProgress');
 
 // The background check has to run when there is no status at all, when the
-// last check failed, or when the last successful check is more than an hour
-// old (the freshness window of the UpdateChecker).
+// last successful check is more than an hour old (the freshness window of
+// the UpdateChecker), or when the last check failed more than 15 minutes
+// ago (the retry window of the UpdateChecker). A failed check within the
+// retry window is shown as an error but not retried automatically, so a
+// persistently unreachable update server cannot put the start page into a
+// reload loop.
 $needUpdateCheck = $lastCheck === null
-    || $lastError !== null
-    || (time() - $lastCheck) > \Modules\Admin\Models\UpdateChecker::FRESH_WINDOW;
+    || ($lastError !== null && (time() - $lastCheck) > \Modules\Admin\Models\UpdateChecker::RETRY_WINDOW)
+    || ($lastError === null && (time() - $lastCheck) > \Modules\Admin\Models\UpdateChecker::FRESH_WINDOW);
 ?>
 
 <h3><?=$this->getTrans('welcomeBack', $this->escape($name)) ?> !</h3>
@@ -198,8 +202,10 @@ $needUpdateCheck = $lastCheck === null
     }
 
     $(function () {
-        // Automatic background check: first visit (no status), after a failed
-        // check, or when the last successful check is more than an hour old.
+        // Automatic background check: first visit (no status), when the last
+        // successful check is more than an hour old, or when the last check
+        // failed more than the retry window ago. A recent failure is not
+        // retried automatically (the "Check now" button always works).
         // If another request is currently checking, do not pile on.
         if (needUpdateCheck && !updateCheckInFlight) {
             runUpdateCheck(false);
