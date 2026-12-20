@@ -438,6 +438,18 @@ legend .forum.fa {
 #forum .icon-sm {
     font-size: 10px;
 }
+/* Topic status icon of the "last active topics" box (FontAwesome).
+   The line-height keeps the float's box tall enough for the date
+   line to wrap beside the icon. */
+.forum-box-topic-icon {
+    float: left;
+    margin: 8px 5px 0 0;
+    font-size: 26px;
+    line-height: 26px;
+}
+.forum-box-topic-icon-unread {
+    color: var(--bs-success);
+}
 
 #forum .statistic .content .legend ul li {
     list-style-type: none;
