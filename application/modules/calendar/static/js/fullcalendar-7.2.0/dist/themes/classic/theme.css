@@ -1,7 +1,51 @@
+/*
+Classic's sizes and shapes. An app changes any of them by declaring it on :root in its own plain CSS,
+which wins in any load order, since :where() has no specificity.
+*/
+:where(:root) {
+  /* toolbar */
+  --fc-classic-toolbar-title-font-size: 24px;
+  --fc-classic-toolbar-title-font-weight: 700;
+  --fc-classic-toolbar-padding: 0;
+  --fc-classic-toolbar-borderless-padding: 0 12px;
+  --fc-classic-toolbar-gap: 12px;
+  --fc-classic-toolbar-view-gap: 20px;
+
+  /* buttons */
+  --fc-classic-button-font-size: 14px;
+  --fc-classic-button-padding: 8px 12px;
+  --fc-classic-icon-button-padding: 8px 10px;
+  --fc-classic-button-radius: 4px;
+  --fc-classic-button-disabled-opacity: .65;
+
+  /* view */
+  --fc-classic-view-radius: 0;
+  --fc-classic-border-style: solid;
+  --fc-classic-day-header-font-size: 14px;
+  --fc-classic-day-number-font-size: 14px;
+  --fc-classic-day-number-padding: 4px;
+  --fc-classic-slot-header-font-size: 14px;
+  --fc-classic-now-line-width: 1px;
+
+  /* events */
+  --fc-classic-event-font-size: 12px;
+  /* --fc-classic-block-event-title-font-weight isn't declared: unset, the title inherits the event's weight */
+  --fc-classic-event-radius: 4px;
+  --fc-classic-event-padding: 1px;
+  --fc-classic-event-margin-inline: 2px;
+  --fc-classic-event-margin-bottom: 1px;
+  --fc-classic-more-link-font-size: 12px;
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+
+  /* popover */
+  --fc-classic-popover-radius: 0;
+  --fc-classic-popover-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a;
+}
+
 .fc-classic-n5m {
   font-size: 16px;
   line-height: 1.5;
-  --fc-classic-border-style: solid;
 }
 
 .fc-classic-Z9U {
@@ -56,7 +100,7 @@
   inset-inline-start: 0
 }
 
-.fc-classic-bEw {
+.fc-classic-Tuc {
   inset-inline-end: -4px
 }
 
@@ -98,6 +142,10 @@
 
 .fc-classic-88I {
   order: -1
+}
+
+.fc-classic-NPw {
+  order: 1
 }
 
 .fc-classic-gMS {
@@ -160,8 +208,20 @@
   margin-inline-end: -4px
 }
 
-.fc-classic-3e1 {
-  margin-inline-end: 2px
+.fc-classic-t5x {
+  margin-inline: var(--fc-classic-event-margin-inline)
+}
+
+.fc-classic-y61 {
+  margin-inline-start: var(--fc-classic-event-margin-inline)
+}
+
+.fc-classic-VQn {
+  margin-inline-end: var(--fc-classic-event-margin-inline)
+}
+
+.fc-classic-bEM {
+  margin-bottom: var(--fc-classic-event-margin-bottom)
 }
 
 .fc-classic-B3G {
@@ -196,16 +256,8 @@
   display: contents
 }
 
-.fc-classic-I48 {
-  display: block
-}
-
 .fc-classic-dl1 {
   display: flex
-}
-
-.fc-classic-i3N {
-  display: grid
 }
 
 .fc-classic-pps {
@@ -299,10 +351,6 @@
   flex-direction: row
 }
 
-.fc-classic-dNl {
-  flex-wrap: wrap
-}
-
 .fc-classic-XpK {
   align-items: center
 }
@@ -331,8 +379,12 @@
   gap: 12px
 }
 
-.fc-classic-yth {
-  gap: 20px
+.fc-classic-Dtk {
+  gap: var(--fc-classic-toolbar-gap)
+}
+
+.fc-classic-pxD {
+  gap: var(--fc-classic-toolbar-view-gap)
 }
 
 .fc-classic-sI7 {
@@ -343,8 +395,46 @@
   overflow: hidden
 }
 
-.fc-classic-Ig4 {
-  border-radius: 4px
+.fc-classic-DbR {
+  border-radius: var(--fc-classic-button-radius)
+}
+
+.fc-classic-FS1 {
+  border-radius: var(--fc-classic-event-radius)
+}
+
+.fc-classic-mVf {
+  border-radius: var(--fc-classic-popover-radius)
+}
+
+.fc-classic-Blx {
+  border-start-start-radius: var(--fc-classic-event-radius);
+  border-end-start-radius: var(--fc-classic-event-radius)
+}
+
+.fc-classic-4xc {
+  border-start-end-radius: var(--fc-classic-event-radius);
+  border-end-end-radius: var(--fc-classic-event-radius)
+}
+
+.fc-classic-PwO {
+  border-top-left-radius: var(--fc-classic-event-radius);
+  border-top-right-radius: var(--fc-classic-event-radius)
+}
+
+.fc-classic-5Px {
+  border-top-left-radius: var(--fc-classic-view-radius);
+  border-top-right-radius: var(--fc-classic-view-radius)
+}
+
+.fc-classic-1eq {
+  border-bottom-right-radius: var(--fc-classic-event-radius);
+  border-bottom-left-radius: var(--fc-classic-event-radius)
+}
+
+.fc-classic-rv3 {
+  border-bottom-right-radius: var(--fc-classic-view-radius);
+  border-bottom-left-radius: var(--fc-classic-view-radius)
 }
 
 .fc-classic-AAA {
@@ -355,43 +445,13 @@
   border-radius: 4px
 }
 
-.fc-classic-kmj {
-  border-start-start-radius: 4px;
-  border-end-start-radius: 4px
-}
-
-.fc-classic-Skl {
-  border-start-end-radius: 4px;
-  border-end-end-radius: 4px
-}
-
 .fc-classic-C2g {
   border-end-end-radius: 4px
-}
-
-.fc-classic-Z7Q {
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px
-}
-
-.fc-classic-2qh {
-  border-bottom-right-radius: 4px;
-  border-bottom-left-radius: 4px
 }
 
 .fc-classic-wsy {
   border-style: var(--fc-classic-border-style);
   border-width: 1px
-}
-
-.fc-classic-5JF {
-  border-style: var(--fc-classic-border-style);
-  border-width: 4px
-}
-
-.fc-classic-yDA {
-  border-style: var(--fc-classic-border-style);
-  border-width: 5px
 }
 
 .fc-classic-Mjo {
@@ -427,6 +487,16 @@
 .fc-classic-3J4 {
   border-inline-start-style: var(--fc-classic-border-style);
   border-inline-start-width: 1px
+}
+
+.fc-classic-3Q0 {
+  border-top-style: var(--fc-classic-border-style);
+  border-top-width: var(--fc-classic-now-line-width)
+}
+
+.fc-classic-OLA {
+  border-inline-start-style: var(--fc-classic-border-style);
+  border-inline-start-width: var(--fc-classic-now-line-width)
 }
 
 .fc-classic-hhi {
@@ -521,10 +591,6 @@
   border-inline-end-color: #000
 }
 
-.fc-classic-1Aa {
-  border-top-color: var(--fc-classic-now)
-}
-
 .fc-classic-Jk3 {
   background-color: var(--fc-classic-background)
 }
@@ -591,12 +657,32 @@
   padding: 1px
 }
 
+.fc-classic-NHS {
+  padding: var(--fc-classic-button-padding)
+}
+
+.fc-classic-3aL {
+  padding: var(--fc-classic-day-number-padding)
+}
+
+.fc-classic-pcb {
+  padding: var(--fc-classic-icon-button-padding)
+}
+
+.fc-classic-fTg {
+  padding: var(--fc-classic-toolbar-borderless-padding)
+}
+
+.fc-classic-IiE {
+  padding: var(--fc-classic-toolbar-padding)
+}
+
 .fc-classic-oQ2 {
   padding-inline: 2px
 }
 
-.fc-classic-Eaq {
-  padding-inline: 10px
+.fc-classic-aCI {
+  padding-inline: 4px
 }
 
 .fc-classic-Apf {
@@ -607,12 +693,12 @@
   padding-inline: 1px
 }
 
-.fc-classic-2rx {
-  padding-block: 2px
+.fc-classic-6T9 {
+  padding-inline: var(--fc-classic-event-padding)
 }
 
-.fc-classic-Jhn {
-  padding-block: 4px
+.fc-classic-2rx {
+  padding-block: 2px
 }
 
 .fc-classic-End {
@@ -629,6 +715,10 @@
 
 .fc-classic-z5u {
   padding-block: 1px
+}
+
+.fc-classic-Mn2 {
+  padding-block: var(--fc-classic-event-padding)
 }
 
 .fc-classic-a7i {
@@ -655,11 +745,6 @@
   text-align: end
 }
 
-.fc-classic-AVD {
-  font-size: 24px;
-  line-height: calc(2/1.5)
-}
-
 .fc-classic-vQz {
   font-size: 11px;
   line-height: 1.09091
@@ -680,6 +765,46 @@
   line-height: calc(1/.75)
 }
 
+.fc-classic-34i {
+  font-size: var(--fc-classic-button-font-size)
+}
+
+.fc-classic-2YO {
+  font-size: var(--fc-classic-day-header-font-size)
+}
+
+.fc-classic-ehM {
+  font-size: var(--fc-classic-day-number-font-size)
+}
+
+.fc-classic-XAf {
+  font-size: var(--fc-classic-event-font-size)
+}
+
+.fc-classic-Wj5 {
+  font-size: var(--fc-classic-more-link-font-size)
+}
+
+.fc-classic-XqF {
+  font-size: var(--fc-classic-slot-header-font-size)
+}
+
+.fc-classic-BIC {
+  font-size: var(--fc-classic-toolbar-title-font-size)
+}
+
+.fc-classic-Eb7 {
+  line-height: calc(1.25/.875)
+}
+
+.fc-classic-nq2 {
+  line-height: calc(1/.75)
+}
+
+.fc-classic-HRa {
+  line-height: calc(2/1.5)
+}
+
 .fc-classic-DIS {
   font-weight: 700
 }
@@ -690,10 +815,6 @@
 
 .fc-classic-TZ4 {
   white-space: nowrap
-}
-
-.fc-classic-jm6 {
-  white-space: pre
 }
 
 .fc-classic-taq {
@@ -724,8 +845,8 @@
   opacity: .5
 }
 
-.fc-classic-Q3Z {
-  opacity: .65
+.fc-classic-wIv {
+  opacity: var(--fc-classic-button-disabled-opacity)
 }
 
 .fc-classic-iTG {
@@ -754,11 +875,6 @@
 
 .fc-classic-yKG {
   --fc-classic-ring-color: var(--fc-classic-background)
-}
-
-.fc-classic-2R2 {
-  outline-style: solid;
-  outline-width: 1px
 }
 
 .fc-classic-0Bj {
@@ -790,6 +906,18 @@
   background: linear-gradient(var(--fc-classic-strong), var(--fc-classic-strong))var(--fc-classic-background)
 }
 
+.fc-classic-CzD {
+  font-weight: var(--fc-classic-block-event-title-font-weight)
+}
+
+.fc-classic-Q0Y {
+  font-weight: var(--fc-classic-toolbar-title-font-weight)
+}
+
+.fc-classic-Hmx {
+  box-shadow: var(--fc-classic-popover-shadow)
+}
+
 .fc-classic-mAY:not(:is(:where(.fc-classic-bCs):hover *)) {
   opacity: .65
 }
@@ -816,14 +944,14 @@
   }
 }
 
-.fc-classic-uk6:first-child {
-  border-start-start-radius: 4px;
-  border-end-start-radius: 4px
+.fc-classic-abo:first-child {
+  border-start-start-radius: var(--fc-classic-button-radius);
+  border-end-start-radius: var(--fc-classic-button-radius)
 }
 
-.fc-classic-Tuc:last-child {
-  border-start-end-radius: 4px;
-  border-end-end-radius: 4px
+.fc-classic-bhG:last-child {
+  border-start-end-radius: var(--fc-classic-button-radius);
+  border-end-end-radius: var(--fc-classic-button-radius)
 }
 
 @media (hover:hover) {

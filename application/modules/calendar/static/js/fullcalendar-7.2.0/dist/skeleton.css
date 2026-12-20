@@ -1,92 +1,84 @@
 
-:root {
-  --fc-sticky-header-footer-z: 3;
-  --fc-popover-z: 4;
-}
-
 /* Z-index */
 /* ------------------------------------------------------------------------------------------------- */
 
 /*
 The stacking order is FullCalendar's, so these are !important, like the rest of this file. They come
-before the sticky and popover rules, which win on an element that has both.
+before the sticky rules, which win on an element that has both. The popover's z-index isn't here: it
+comes from popoverClass (see MorePopover).
 */
 
-.fc-5r {
+.fc-ju {
   z-index: 0 !important;
 }
 
-.fc-de {
+.fc-Tr {
   z-index: 1 !important;
 }
 
-.fc-h9 {
+.fc-wz {
   z-index: 2 !important;
 }
 
-.fc-Ox {
+.fc-I3 {
   z-index: 3 !important;
 }
 
-.fc-4g {
+.fc-X4 {
   z-index: 4 !important;
 }
 
-.fc-zk {
+.fc-qG {
   z-index: 5 !important;
 }
 
-.fc-a0 {
+.fc-Ci {
   z-index: 1000 !important;
 }
 
-.fc-ql {
+.fc-xp {
   z-index: 9999 !important;
 }
 
-.fc-RJ:focus-visible {
+.fc-z8:focus-visible {
   z-index: 2 !important;
 }
 
-.fc-7k {
-  z-index: var(--fc-popover-z) !important;
-}
-
-.fc-tX {
+.fc-PS {
   isolation: isolate !important;
 }
 
 /*
 This will prevent all ancestors from customizing their box size unless they use .contentBox
 */
-.fc-Wz,
-.fc-Wz *,
-.fc-Wz *:before,
-.fc-Wz *:after {
+.fc-RV,
+.fc-RV *,
+.fc-RV *:before,
+.fc-RV *:after {
   box-sizing: border-box !important;
 }
 
 /* classes attached to <body> */
-.fc-NA,
-.fc-NA * {
+.fc-CL,
+.fc-CL * {
   cursor: not-allowed !important;
 }
 
-.fc-vt {
+.fc-2q {
   -ms-overflow-style: none !important; /* IE and Edge */
   scrollbar-width: none !important; /* Firefox */
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
-.fc-vt::-webkit-scrollbar {
+.fc-2q::-webkit-scrollbar {
   display: none !important;
 }
 
-.fc-YA {
+.fc-35 {
   flex-shrink: 0 !important;
 }
 
-.fc-uw .fc-De {
+.fc-Ae .fc-xw {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
@@ -94,75 +86,75 @@ This will prevent all ancestors from customizing their box size unless they use 
 
 /* HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
    https://stackoverflow.com/a/60256345 */
-.fc-ZA .fc-De > * {
+.fc-vZ .fc-xw > * {
   float: left !important;
 }
 
-[dir=rtl] .fc-ZA .fc-De > *,
-.fc-ZA[dir=rtl] .fc-De > * {
+[dir=rtl] .fc-vZ .fc-xw > *,
+.fc-vZ[dir=rtl] .fc-xw > * {
   float: right !important;
 }
 
-.fc-ZA .fc-De::after {
+.fc-vZ .fc-xw::after {
   content: "" !important;
   display: block !important;
   clear: both !important;
 }
 
-.fc-jF {
+.fc-mO {
   cursor: pointer !important;
 }
 
-.fc-TD {
+.fc-DT {
   cursor: n-resize !important;
 }
 
-.fc-3Z {
+.fc-Cc {
   cursor: s-resize !important;
 }
 
-.fc-dx {
+.fc-xC {
   cursor: w-resize !important;
 }
 
-[dir=rtl] .fc-dx {
+[dir=rtl] .fc-xC {
   cursor: e-resize !important;
 }
 
-.fc-ec {
+.fc-qT {
   cursor: e-resize !important;
 }
 
-[dir=rtl] .fc-ec {
+[dir=rtl] .fc-qT {
   cursor: w-resize !important;
 }
 
-.fc-AA {
+.fc-tv {
   cursor: col-resize !important;
 }
 
-.fc-ai,
-.fc-bx,
-.fc-i9 {
+.fc-uZ,
+.fc-xT,
+.fc-qY {
   position: absolute !important;
   box-sizing: content-box !important;
   width: 100% !important;
   height: 100% !important;
 }
 
-.fc-ai {
+.fc-uZ {
   padding: 10px !important;
   margin: -10px !important;
 }
 
-.fc-bx {
+.fc-xT {
   padding-left: 10px !important;
   padding-right: 10px !important;
   margin-left: -10px !important;
   margin-right: -10px !important;
 }
 
-.fc-i9 {
+.fc-qY {
   padding-top: 10px !important;
   padding-bottom: 10px !important;
   margin-top: -10px !important;
@@ -170,7 +162,7 @@ This will prevent all ancestors from customizing their box size unless they use 
 }
 
 /* QUESTION: why not use -left -right instead of negative margins/padding for ALL? */
-.fc-hx {
+.fc-PY {
   position: absolute !important;
   top: 0 !important;
   bottom: 0 !important;
@@ -178,7 +170,7 @@ This will prevent all ancestors from customizing their box size unless they use 
   right: -5px !important;
 }
 
-.fc-fg {
+.fc-Zg {
   -webkit-user-select: none !important;
      -moz-user-select: none !important;
           user-select: none !important;
@@ -187,68 +179,76 @@ This will prevent all ancestors from customizing their box size unless they use 
 /* Border Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-4z {
+.fc-Xa {
   border: 0 !important;
 }
 
-.fc-ca {
+.fc-Pp {
   border-left: 0 !important;
   border-right: 0 !important;
 }
 
-.fc-Zq {
+.fc-fu {
   border-top: 0 !important;
   border-bottom: 0 !important;
 }
 
-.fc-Im {
+.fc-Yo {
   border-top: 0 !important;
 }
 
-.fc-67 {
+.fc-G7 {
   border-bottom: 0 !important;
 }
 
-.fc-MR {
+.fc-os {
   border-inline-start: 0 !important;
 }
 
-.fc-Y4 {
+.fc-W4 {
   border-inline-end: 0 !important;
 }
 
 /* Flexbox Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-lJ {
+.fc-RQ {
   display: flex !important;
   flex-direction: row !important;
 }
 
-.fc-Xt {
+.fc-aV {
   display: flex !important;
   flex-direction: column !important;
 }
 
-.fc-0U {
+.fc-M0 {
+  flex-wrap: wrap !important;
+}
+
+.fc-YG {
+  justify-content: space-between !important;
+}
+
+.fc-jC {
   flex-grow: 1 !important;
 }
 
-.fc-6W {
+.fc-DW {
   flex-grow: 1 !important;
   flex-basis: 0 !important;
   min-width: 0 !important;
   min-height: 0 !important;
 }
 
-.fc-jx {
+.fc-UV {
   min-height: 0 !important;
 }
 
 /*
 TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisions
 */
-.fc-p5 {
+.fc-vK {
   flex-grow: 1 !important;
   flex-basis: 0 !important;
   min-width: 0 !important;
@@ -257,7 +257,7 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
 /* Semantic Print Table */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-wU {
+.fc-F1 {
   width: 100% !important;
   table-layout: fixed !important;
   border: 0 !important;
@@ -265,21 +265,21 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
   border-spacing: 0 !important;
 }
 
-.fc-wU > thead {
+.fc-F1 > thead {
   /* Both properties are needed for cross-browser repeated headers across printed pages. */
   -moz-column-break-inside: avoid !important;
        break-inside: avoid !important;
   page-break-inside: avoid !important;
 }
 
-.fc-wU > tbody {
+.fc-F1 > tbody {
   /* Timeline print-layout hack (resource and non-resource): lets shared absolute backgrounds show through. */
   background: transparent !important;
 }
 
-.fc-wU > thead > tr > th,
-.fc-wU > tbody > tr > th,
-.fc-wU > tbody > tr > td {
+.fc-F1 > thead > tr > th,
+.fc-F1 > tbody > tr > th,
+.fc-F1 > tbody > tr > td {
   vertical-align: top !important;
   font-weight: inherit !important;
   text-align: inherit !important;
@@ -288,49 +288,49 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
 /* Table Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-jj {
+.fc-NA {
   padding: 0 !important;
 }
 
-.fc-jf {
+.fc-BB {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
 
-.fc-Kp {
+.fc-zc {
   margin: 0 !important;
 }
 
-.fc-G5 {
+.fc-B5 {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
 
-.fc-Ut {
+.fc-Sn {
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
 
-.fc-Eu {
+.fc-i5 {
   white-space: nowrap !important;
 }
 
-.fc-Ex {
+.fc-am {
   white-space: pre !important;
 }
 
 /* Misc Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-FS {
+.fc-hy {
   overflow-anchor: none !important;
 }
 
-.fc-A2 {
+.fc-fs {
   pointer-events: none !important;
 }
 
-.fc-ip {
+.fc-OQ {
   overflow: hidden !important;
 }
 
@@ -339,28 +339,28 @@ TODO: eventually use this on daygrid/timegrid events' inner, time, and title, FO
 Needed to prevent wrapping to multiple lines, increasing height, throwing off print-positioning,
 which can't rely on dynamic height detection after print-flag activated.
 */
-.fc-i0 {
+.fc-iF {
   white-space: nowrap !important;
   overflow: hidden !important;
 }
 
-.fc-hC {
+.fc-Lc {
   position: relative !important;
 }
 
-.fc-My {
+.fc-s9 {
   position: absolute !important;
 }
 
-.fc-X7 {
+.fc-NX {
   inset-inline-start: 0 !important;
 }
 
-.fc-WB {
+.fc-Ap {
   inset-inline-end: 0 !important;
 }
 
-.fc-YR {
+.fc-JI {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -368,68 +368,68 @@ which can't rely on dynamic height detection after print-flag activated.
   bottom: 0 !important;
 }
 
-.fc-dz,
-.fc-Db {
+.fc-e8,
+.fc-v8 {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
 }
 
-.fc-QB,
-.fc-3q {
+.fc-VY,
+.fc-Ni {
   position: absolute !important;
   top: 0 !important;
   bottom: 0 !important;
 }
 
-.fc-dz {
+.fc-e8 {
   top: 0 !important;
 }
 
-.fc-3q {
+.fc-Ni {
   left: 0 !important;
   right: 0 !important;
   width: 0 !important;
 }
 
 @media not print {
-  .fc-Jx {
+  .fc-Mc {
     position: sticky !important;
   }
 
-  .fc-Gm {
+  .fc-r3 {
     position: sticky !important;
     top: 0 !important;
   }
 
   /* Sticks to either left or right (the flex "start") depending on ltr/rtl */
-  .fc-HK {
+  .fc-Sk {
     position: sticky !important;
     inset-inline-start: 0 !important;
   }
 
-  .fc-cF {
+  .fc-S7 {
     position: sticky !important;
     top: 0 !important;
-    z-index: var(--fc-sticky-header-footer-z) !important;
+    z-index: 3 !important;
   }
 }
 
 /* Only needed when padding/border must be separate from width/height */
-.fc-KX {
+.fc-8u {
   box-sizing: content-box !important;
 }
 
 /* Out of view but keeps its real size, for measurement probes. For screen-reader text, use .srOnly.
 Hidden also means not focusable, clickable, or read by screen readers */
-.fc-Gb {
+.fc-Ww {
   position: absolute !important;
   left: -10000px !important;
   visibility: hidden !important;
 }
 
 /* Visually hidden but read by screen readers. Unlike .offscreen, never causes scroll overflow */
-.fc-8Z {
+.fc-87 {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
@@ -441,74 +441,74 @@ Hidden also means not focusable, clickable, or read by screen readers */
   white-space: nowrap !important;
 }
 
-.fc-Id {
+.fc-NE {
   align-items: center !important;
 }
 
-.fc-PS {
+.fc-d3 {
   align-items: flex-start !important;
 }
 
-.fc-Ot {
+.fc-4n {
   align-items: flex-end !important;
 }
 
 /* Footer Scrollbar */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-Sm {
+.fc-HF {
   position: sticky !important;
   bottom: 0 !important;
-  z-index: var(--fc-sticky-header-footer-z) !important;
+  z-index: 3 !important;
 }
 
-.fc-Rw > * {
+.fc-JY > * {
   margin-top: -1px !important;
 }
 
-.fc-Rw > * > * {
+.fc-JY > * > * {
   height: 1px !important;
 }
 
 /* Print Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-AH {
+.fc-s5 {
   -moz-column-break-inside: avoid !important;
        break-inside: avoid !important;
   page-break-inside: avoid !important;
 }
 
-.fc-Xq {
+.fc-eh {
   min-height: 4em !important;
 }
 
-.fc-sr {
+.fc-Jd {
   display: flow-root !important;
 }
 
 /* INTERNAL MARKER -- used to mark an element for internal significance */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-Lg {}
+.fc-I0 {}
 
-.fc-Bq {}
-.fc-Nb {}
-.fc-Wg {}
-.fc-nT {}
-.fc-sK {}
-.fc-LZ {}
-.fc-k1 {}
-.fc-CC {}
+.fc-Ga {}
+.fc-TL {}
+.fc-Fy {}
+.fc-wU {}
+.fc-Ix {}
+.fc-b2 {}
+.fc-HS {}
+.fc-V6 {}
 
-.fc-Wh {}
+.fc-Ym {}
 
-.fc-ju {}
+.fc-ie {}
 
-.fc-2b {}
+.fc-B9 {}
 
-.fc-bK {}
+.fc-fH {}
 
-.fc-wB {}
+.fc-fr {}
 
-.fc-TW {}
+.fc-ub {}
