@@ -1,12 +1,12 @@
 /*!
-FullCalendar (Vanilla JS) v7.1.5
+FullCalendar (Vanilla JS) v7.2.0
 Docs & License: https://fullcalendar.io
 (c) 2026 Adam Shaw
 */
-(function ({ F: globalLocales }) {
+(function ({ F: globalLocales, I: RAW_EN_LOCALE }) {
   
 
-  var __zh_tw$l80 = {
+  var __zh_tw$l81 = {
       code: 'zh-tw',
       prevText: '上個',
       nextText: '下個',
@@ -21,7 +21,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: '沒有任何活動',
   };
 
-  var __zh_cn$l79 = {
+  var __zh_cn$l80 = {
       code: 'zh-cn',
       week: {
           // GB/T 7408-1994《数据元和交换格式·信息交换·日期和时间表示法》与ISO 8601:1988等效
@@ -43,7 +43,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: '没有事件显示',
   };
 
-  var __vi$l78 = {
+  var __vi$l79 = {
       code: 'vi',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -65,7 +65,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Không có sự kiện để hiển thị',
   };
 
-  var __uz$l77 = {
+  var __uz$l78 = {
       code: 'uz',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -86,7 +86,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Ko\'rsatish uchun voqealar yo\'q',
   };
 
-  var __uz_cy$l76 = {
+  var __uz_cy$l77 = {
       code: 'uz-cy',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -106,7 +106,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Кўрсатиш учун воқеалар йўқ',
   };
 
-  var __uk$l75 = {
+  var __uk$l76 = {
       code: 'uk',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -128,7 +128,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Немає подій для відображення',
   };
 
-  var __ug$l74 = {
+  var __ug$l75 = {
       code: 'ug',
       prevText: 'ئالدىنقى',
       nextText: 'كېيىنكى',
@@ -141,7 +141,7 @@ Docs & License: https://fullcalendar.io
       allDayText: 'پۈتۈن كۈن',
   };
 
-  var __tr$l73 = {
+  var __tr$l74 = {
       code: 'tr',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -161,7 +161,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Gösterilecek etkinlik yok',
   };
 
-  var __th$l72 = {
+  var __th$l73 = {
       code: 'th',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -182,7 +182,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'ไม่มีกิจกรรมที่จะแสดง',
   };
 
-  var __tg$l71 = {
+  var __tg$l72 = {
       code: 'tg',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -205,7 +205,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Рӯйдодҳо',
   };
 
-  var __ta_in$l70 = {
+  var __ta_in$l71 = {
       code: 'ta-in',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -226,7 +226,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'காண்பிக்க நிகழ்வுகள் இல்லை',
   };
 
-  var __sv$l69 = {
+  var __sv$l70 = {
       code: 'sv',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -262,7 +262,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Händelser',
   };
 
-  var __sr$l68 = {
+  var __sr$l69 = {
       code: 'sr',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -284,7 +284,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nеma događaja za prikaz',
   };
 
-  var __sr_cyrl$l67 = {
+  var __sr_cyrl$l68 = {
       code: 'sr-cyrl',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -306,7 +306,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Нема догађаја за приказ',
   };
 
-  var __sq$l66 = {
+  var __sq$l67 = {
       code: 'sq',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -328,7 +328,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nuk ka evente për të shfaqur',
   };
 
-  var __sm$l65 = {
+  var __sm$l66 = {
       code: 'sm',
       prevText: 'Talu ai',
       nextText: 'Mulimuli atu',
@@ -343,7 +343,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Leai ni mea na tutupu',
   };
 
-  var __sl$l64 = {
+  var __sl$l65 = {
       code: 'sl',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -362,7 +362,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Ni dogodkov za prikaz',
   };
 
-  var __sk$l63 = {
+  var __sk$l64 = {
       code: 'sk',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -384,7 +384,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Žiadne akcie na zobrazenie',
   };
 
-  var __si_lk$l62 = {
+  var __si_lk$l63 = {
       code: 'si-lk',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -404,7 +404,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'මුකුත් නැත',
   };
 
-  var __ru$l61 = {
+  var __ru$l62 = {
       code: 'ru',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -426,7 +426,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Нет событий для отображения',
   };
 
-  var __ro$l60 = {
+  var __ro$l61 = {
       code: 'ro',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -448,7 +448,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nu există evenimente de afișat',
   };
 
-  var __pt$l59 = {
+  var __pt$l60 = {
       code: 'pt',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -468,7 +468,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Não há eventos para mostrar',
   };
 
-  var __pt_br$l58 = {
+  var __pt_br$l59 = {
       code: 'pt-br',
       prevText: 'Anterior',
       nextText: 'Próximo',
@@ -503,7 +503,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Eventos',
   };
 
-  var __pl$l57 = {
+  var __pl$l58 = {
       code: 'pl',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -532,7 +532,7 @@ Docs & License: https://fullcalendar.io
       month: 'Denne månaden',
       year: 'I år',
   };
-  var __nn$l56 = {
+  var __nn$l57 = {
       code: 'nn',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -569,7 +569,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Hendingar',
   };
 
-  var __nl$l55 = {
+  var __nl$l56 = {
       code: 'nl',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -588,7 +588,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Geen evenementen om te laten zien',
   };
 
-  var __ne$l54 = {
+  var __ne$l55 = {
       code: 'ne', // code for nepal
       week: {
           dow: 7, // Sunday is the first day of the week.
@@ -607,7 +607,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'देखाउनको लागि कुनै घटनाहरू छैनन्',
   };
 
-  var __nb$l53 = {
+  var __nb$l54 = {
       code: 'nb',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -634,7 +634,7 @@ Docs & License: https://fullcalendar.io
       },
   };
 
-  var __ms$l52 = {
+  var __ms$l53 = {
       code: 'ms',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -656,7 +656,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Tiada peristiwa untuk dipaparkan',
   };
 
-  var __mk$l51 = {
+  var __mk$l52 = {
       code: 'mk',
       prevText: 'претходно',
       nextText: 'следно',
@@ -674,7 +674,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Нема настани за прикажување',
   };
 
-  var __lv$l50 = {
+  var __lv$l51 = {
       code: 'lv',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -696,7 +696,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nav notikumu',
   };
 
-  var __lt$l49 = {
+  var __lt$l50 = {
       code: 'lt',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -716,7 +716,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nėra įvykių rodyti',
   };
 
-  var __lb$l48 = {
+  var __lb$l49 = {
       code: 'lb',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -736,7 +736,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nee Evenementer ze affichéieren',
   };
 
-  var __ku$l47 = {
+  var __ku$l48 = {
       code: 'ku',
       week: {
           dow: 6, // Saturday is the first day of the week.
@@ -756,7 +756,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'هیچ ڕووداوێك نیە',
   };
 
-  var __ko$l46 = {
+  var __ko$l47 = {
       code: 'ko',
       prevText: '이전',
       nextText: '다음',
@@ -773,7 +773,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: '일정이 없습니다',
   };
 
-  var __km$l45 = {
+  var __km$l46 = {
       code: 'km',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -792,7 +792,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'គ្មានព្រឹត្តិការណ៍ត្រូវបង្ហាញ',
   };
 
-  var __kk$l44 = {
+  var __kk$l45 = {
       code: 'kk',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -813,7 +813,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Көрсету үшін оқиғалар жоқ',
   };
 
-  var __ka$l43 = {
+  var __ka$l44 = {
       code: 'ka',
       week: {
           dow: 1,
@@ -835,7 +835,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'ღონისძიებები არ არის',
   };
 
-  var __ja$l42 = {
+  var __ja$l43 = {
       code: 'ja',
       prevText: '前',
       nextText: '次',
@@ -852,7 +852,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: '表示する予定はありません',
   };
 
-  var __it$l41 = {
+  var __it$l42 = {
       code: 'it',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -874,7 +874,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Non ci sono eventi da visualizzare',
   };
 
-  var __is$l40 = {
+  var __is$l41 = {
       code: 'is',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -893,7 +893,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Engir viðburðir til að sýna',
   };
 
-  var __id$l39 = {
+  var __id$l40 = {
       code: 'id',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -913,7 +913,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Tidak ada acara untuk ditampilkan',
   };
 
-  var __hy_am$l38 = {
+  var __hy_am$l39 = {
       code: 'hy-am',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -935,7 +935,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Բացակայում է իրադարձությունը ցուցադրելու',
   };
 
-  var __hu$l37 = {
+  var __hu$l38 = {
       code: 'hu',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -954,7 +954,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nincs megjeleníthető esemény',
   };
 
-  var __hr$l36 = {
+  var __hr$l37 = {
       code: 'hr',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -976,7 +976,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Nema događaja za prikaz',
   };
 
-  var __hi$l35 = {
+  var __hi$l36 = {
       code: 'hi',
       week: {
           dow: 0, // Sunday is the first day of the week.
@@ -998,7 +998,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'कोई घटनाओं को प्रदर्शित करने के लिए',
   };
 
-  var __he$l34 = {
+  var __he$l35 = {
       code: 'he',
       direction: 'rtl',
       prevText: 'הקודם',
@@ -1014,7 +1014,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'אין אירועים להצגה',
   };
 
-  var __gl$l33 = {
+  var __gl$l34 = {
       code: 'gl',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1049,7 +1049,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Eventos',
   };
 
-  var __fr$l32 = {
+  var __fr$l33 = {
       code: 'fr',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1069,7 +1069,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Aucun évènement à afficher',
   };
 
-  var __fr_ch$l31 = {
+  var __fr_ch$l32 = {
       code: 'fr-ch',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1089,7 +1089,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Aucun évènement à afficher',
   };
 
-  var __fr_ca$l30 = {
+  var __fr_ca$l31 = {
       code: 'fr',
       prevText: 'Précédent',
       nextText: 'Suivant',
@@ -1105,7 +1105,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Aucun évènement à afficher',
   };
 
-  var __fi$l29 = {
+  var __fi$l30 = {
       code: 'fi',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1125,7 +1125,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Ei näytettäviä tapahtumia',
   };
 
-  var __fa$l28 = {
+  var __fa$l29 = {
       code: 'fa',
       week: {
           dow: 6, // Saturday is the first day of the week.
@@ -1166,7 +1166,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'رویدادها',
   };
 
-  var __eu$l27 = {
+  var __eu$l28 = {
       code: 'eu',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1186,7 +1186,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Ez dago ekitaldirik erakusteko',
   };
 
-  var __et$l26 = {
+  var __et$l27 = {
       code: 'et',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1208,7 +1208,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'Kuvamiseks puuduvad sündmused',
   };
 
-  var __es$l25 = {
+  var __es$l26 = {
       code: 'es',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1243,7 +1243,7 @@ Docs & License: https://fullcalendar.io
       eventsHint: 'Eventos',
   };
 
-  var __es_us$l24 = {
+  var __es_us$l25 = {
       code: 'es',
       week: {
           dow: 0, // Sunday is the first day of the week.
@@ -1272,7 +1272,7 @@ Docs & License: https://fullcalendar.io
       noEventsText: 'No hay eventos para mostrar',
   };
 
-  var __eo$l23 = {
+  var __eo$l24 = {
       code: 'eo',
       week: {
           dow: 1, // Monday is the first day of the week.
@@ -1851,7 +1851,7 @@ Docs & License: https://fullcalendar.io
   };
 
   globalLocales.push(
-    __af$l0, __ar_dz$l1, __ar_kw$l2, __ar_ly$l3, __ar_ma$l4, __ar_sa$l5, __ar_tn$l6, __ar$l7, __az$l8, __be$l9, __bg$l10, __bn$l11, __bs$l12, __ca$l13, __cs$l14, __cy$l15, __da$l16, __de_at$l17, __de$l18, __el$l19, __en_au$l20, __en_gb$l21, __en_nz$l22, __eo$l23, __es_us$l24, __es$l25, __et$l26, __eu$l27, __fa$l28, __fi$l29, __fr_ca$l30, __fr_ch$l31, __fr$l32, __gl$l33, __he$l34, __hi$l35, __hr$l36, __hu$l37, __hy_am$l38, __id$l39, __is$l40, __it$l41, __ja$l42, __ka$l43, __kk$l44, __km$l45, __ko$l46, __ku$l47, __lb$l48, __lt$l49, __lv$l50, __mk$l51, __ms$l52, __nb$l53, __ne$l54, __nl$l55, __nn$l56, __pl$l57, __pt_br$l58, __pt$l59, __ro$l60, __ru$l61, __si_lk$l62, __sk$l63, __sl$l64, __sm$l65, __sq$l66, __sr_cyrl$l67, __sr$l68, __sv$l69, __ta_in$l70, __tg$l71, __th$l72, __tr$l73, __ug$l74, __uk$l75, __uz_cy$l76, __uz$l77, __vi$l78, __zh_cn$l79, __zh_tw$l80, 
+    __af$l0, __ar_dz$l1, __ar_kw$l2, __ar_ly$l3, __ar_ma$l4, __ar_sa$l5, __ar_tn$l6, __ar$l7, __az$l8, __be$l9, __bg$l10, __bn$l11, __bs$l12, __ca$l13, __cs$l14, __cy$l15, __da$l16, __de_at$l17, __de$l18, __el$l19, __en_au$l20, __en_gb$l21, __en_nz$l22, RAW_EN_LOCALE, __eo$l24, __es_us$l25, __es$l26, __et$l27, __eu$l28, __fa$l29, __fi$l30, __fr_ca$l31, __fr_ch$l32, __fr$l33, __gl$l34, __he$l35, __hi$l36, __hr$l37, __hu$l38, __hy_am$l39, __id$l40, __is$l41, __it$l42, __ja$l43, __ka$l44, __kk$l45, __km$l46, __ko$l47, __ku$l48, __lb$l49, __lt$l50, __lv$l51, __mk$l52, __ms$l53, __nb$l54, __ne$l55, __nl$l56, __nn$l57, __pl$l58, __pt_br$l59, __pt$l60, __ro$l61, __ru$l62, __si_lk$l63, __sk$l64, __sl$l65, __sm$l66, __sq$l67, __sr_cyrl$l68, __sr$l69, __sv$l70, __ta_in$l71, __tg$l72, __th$l73, __tr$l74, __ug$l75, __uk$l76, __uz_cy$l77, __uz$l78, __vi$l79, __zh_cn$l80, __zh_tw$l81, 
   );
 
 })(FullCalendar.Shared);

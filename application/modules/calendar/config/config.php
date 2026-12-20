@@ -15,7 +15,7 @@ class Config extends \Ilch\Config\Install
 {
     public $config = [
         'key' => 'calendar',
-        'version' => '1.12.0',
+        'version' => '1.12.1',
         'icon_small' => 'fa-solid fa-calendar',
         'author' => 'Veldscholten, Kevin',
         'link' => 'https://ilch.de',
@@ -281,6 +281,10 @@ class Config extends \Ilch\Config\Install
 
                 // Add new enabled column to the calendar_events table.
                 $this->db()->query('ALTER TABLE `[prefix]_calendar_events` ADD COLUMN `enabled` TINYINT(1) NOT NULL DEFAULT \'1\' AFTER `url`;');
+                // no break
+            case "1.20.0":
+                // Remove old version of FullCalendar as this version comes with version 7.2.0.
+                removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.1.5/');
                 // no break
         }
 

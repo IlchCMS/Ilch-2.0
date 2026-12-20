@@ -1,9 +1,9 @@
 /*!
-FullCalendar (Vanilla JS) v7.1.5
+FullCalendar (Vanilla JS) v7.2.0
 Docs & License: https://fullcalendar.io
 (c) 2026 Adam Shaw
 */
-(function ({ H: joinClassNames, u, G: globalPlugins }) {
+(function ({ H: joinClassNames, a, G: globalPlugins }) {
     
 
     // usually 11px font / 12px line-height
@@ -35,49 +35,55 @@ Docs & License: https://fullcalendar.io
     const dayRowCommonClasses = {
         /* Day Row > List-Item Event
         ----------------------------------------------------------------------------------------------- */
-        listItemEventClass: (info) => joinClassNames("fc-classic-Ika fc-classic-7A6 fc-classic-Fvv", info.isNarrow ? "fc-classic-148" : "fc-classic-cKZ", info.isSelected
+        listItemEventClass: (info) => joinClassNames("fc-classic-bEM fc-classic-7A6 fc-classic-FS1", info.isNarrow ? "fc-classic-148" : "fc-classic-t5x", info.isSelected
             ? joinClassNames("fc-classic-k3f", info.isDragging && "fc-classic-qNs")
             : (info.isInteractive ? mutedHoverPressableClass : mutedHoverClass)),
         listItemEventBeforeClass: (info) => joinClassNames("fc-classic-Mjo", info.isNarrow ? "fc-classic-148" : "fc-classic-rVY"),
-        listItemEventInnerClass: (info) => joinClassNames("fc-classic-dl1 fc-classic-1sP fc-classic-XpK fc-classic-z5u fc-classic-aTF", info.isNarrow ? xxsTextClass : "fc-classic-a3B"),
+        listItemEventInnerClass: (info) => joinClassNames("fc-classic-dl1 fc-classic-1sP fc-classic-XpK fc-classic-z5u fc-classic-aTF", info.isNarrow ? xxsTextClass : "fc-classic-XAf fc-classic-nq2"),
         listItemEventTimeClass: "fc-classic-F1o fc-classic-TZ4 fc-classic-pKG fc-classic-1Zl",
         listItemEventTitleClass: "fc-classic-F1o fc-classic-DIS fc-classic-TZ4 fc-classic-pKG fc-classic-OLq",
         /* Day Row > Row Event
         ----------------------------------------------------------------------------------------------- */
-        rowEventClass: (info) => joinClassNames(info.isStart && joinClassNames("fc-classic-kmj", info.isNarrow ? "fc-classic-qvL" : "fc-classic-Jzj"), info.isEnd && joinClassNames("fc-classic-Skl", info.isNarrow ? "fc-classic-9hC" : "fc-classic-3e1")),
-        rowEventInnerClass: "fc-classic-z5u fc-classic-aTF",
-        rowEventTimeClass: "fc-classic-F1o",
-        rowEventTitleClass: "fc-classic-F1o",
+        rowEventClass: (info) => joinClassNames(info.isStart && joinClassNames("fc-classic-Blx", info.isNarrow ? "fc-classic-qvL" : "fc-classic-y61"), info.isEnd && joinClassNames("fc-classic-4xc", info.isNarrow ? "fc-classic-9hC" : "fc-classic-VQn")),
+        rowEventInnerClass: "fc-classic-Mn2 fc-classic-aTF",
+        rowEventTimeClass: "fc-classic-6T9",
+        rowEventTitleClass: "fc-classic-6T9",
         /* Day Row > More-Link
         ----------------------------------------------------------------------------------------------- */
         rowMoreLinkClass: (info) => joinClassNames("fc-classic-Ika fc-classic-wsy fc-classic-Fvv", info.isNarrow
             ? "fc-classic-148 fc-classic-0Pr"
             : "fc-classic-sI7 fc-classic-cKZ fc-classic-d0j", mutedHoverPressableClass),
-        rowMoreLinkInnerClass: (info) => joinClassNames("fc-classic-7A6", info.isNarrow ? xxsTextClass : "fc-classic-a3B"),
+        rowMoreLinkInnerClass: (info) => joinClassNames("fc-classic-7A6", info.isNarrow ? xxsTextClass : "fc-classic-Wj5 fc-classic-nq2"),
     };
     const expanderIconClass = "fc-classic-vnf fc-classic-mAY";
     const continuationArrowClass = "fc-classic-rVY fc-classic-XM3 fc-classic-rif fc-classic-lMo";
     var index = {
         name: "theme-classic",
         optionDefaults: {
-            className: "fc-classic-yth fc-classic-n5m",
+            scopeClass: "fc-classic-n5m",
+            className: "fc-classic-pxD",
             viewClass: (info) => {
                 const hasBorderTop = info.options.headerToolbar || !info.borderlessTop;
                 const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom;
                 const hasBorderX = !info.borderlessX;
-                return joinClassNames("fc-classic-Jk3 fc-classic-GAX fc-classic-C1x", hasBorderTop && "fc-classic-ku3", hasBorderBottom && "fc-classic-zi1", hasBorderX && "fc-classic-1Wx");
+                return joinClassNames("fc-classic-Jk3 fc-classic-GAX fc-classic-C1x", hasBorderTop && "fc-classic-ku3", hasBorderBottom && "fc-classic-zi1", hasBorderX && "fc-classic-1Wx", (hasBorderTop && hasBorderX) && "fc-classic-5Px", (hasBorderBottom && hasBorderX) && "fc-classic-rv3");
             },
             /* Toolbar
             --------------------------------------------------------------------------------------------- */
-            toolbarClass: (info) => joinClassNames("fc-classic-dl1 fc-classic-1sP fc-classic-dNl fc-classic-XpK fc-classic-N2M fc-classic-wwb", info.borderlessX && "fc-classic-Apf"),
-            toolbarSectionClass: "fc-classic-yi0 fc-classic-dl1 fc-classic-1sP fc-classic-XpK fc-classic-wwb",
-            toolbarTitleClass: "fc-classic-AVD fc-classic-DIS",
+            toolbarLayout: "wrap",
+            toolbarClass: (info) => joinClassNames(info.layout !== "none" && "fc-classic-Dtk", info.borderlessX
+                ? "fc-classic-fTg"
+                : "fc-classic-IiE"),
+            toolbarSectionClass: (info) => info.layout !== "none" && "fc-classic-Dtk",
+            toolbarTitleClass: "fc-classic-BIC fc-classic-HRa fc-classic-Q0Y",
             buttonGroupClass: "fc-classic-dl1 fc-classic-1sP fc-classic-XpK",
-            buttonClass: (info) => joinClassNames("fc-classic-dl6 fc-classic-1Wx fc-classic-dl1 fc-classic-1sP fc-classic-XpK fc-classic-sOR fc-classic-lYz fc-classic-vwH fc-classic-9yp fc-classic-RnT fc-classic-cfp fc-classic-Z9U", info.isIconOnly ? "fc-classic-Eaq" : "fc-classic-Apf", info.buttonGroup
-                ? "fc-classic-uk6 fc-classic-Tuc"
-                : "fc-classic-Ig4", info.isSelected
+            buttonClass: (info) => joinClassNames("fc-classic-1Wx fc-classic-dl1 fc-classic-1sP fc-classic-XpK fc-classic-TZ4 fc-classic-sOR fc-classic-lYz fc-classic-vwH fc-classic-34i fc-classic-Eb7 fc-classic-RnT fc-classic-cfp fc-classic-Z9U", info.isIconOnly
+                ? "fc-classic-pcb"
+                : "fc-classic-NHS", info.buttonGroup
+                ? "fc-classic-abo fc-classic-bhG"
+                : "fc-classic-DbR", info.isSelected
                 ? "fc-classic-rQI fc-classic-Adi"
-                : "fc-classic-vXO fc-classic-bqK fc-classic-aIH fc-classic-nQ5 fc-classic-JWq fc-classic-9Rj fc-classic-5ky", info.isDisabled && "fc-classic-Q3Z fc-classic-3Lc"),
+                : "fc-classic-vXO fc-classic-bqK fc-classic-aIH fc-classic-nQ5 fc-classic-JWq fc-classic-9Rj fc-classic-5ky", info.isDisabled && "fc-classic-wIv fc-classic-3Lc"),
             buttons: {
                 prev: {
                     iconContent: () => chevronLeft(`${buttonIconClass} fc-classic-asP`),
@@ -96,7 +102,7 @@ Docs & License: https://fullcalendar.io
             --------------------------------------------------------------------------------------------- */
             eventColor: "var(--fc-classic-event)",
             eventContrastColor: "var(--fc-classic-event-contrast)",
-            eventClass: (info) => joinClassNames(info.isDragging && "fc-classic-n5m", info.event.url && "fc-classic-JiE", info.isSelected
+            eventClass: (info) => joinClassNames(info.event.url && "fc-classic-JiE", info.isSelected
                 ? joinClassNames(outlineWidthClass, info.isDragging ? "fc-classic-1kP" : "fc-classic-tkw")
                 : outlineWidthFocusClass, primaryOutlineColorClass),
             /* Background Event
@@ -115,50 +121,50 @@ Docs & License: https://fullcalendar.io
             --------------------------------------------------------------------------------------------- */
             blockEventClass: (info) => joinClassNames("fc-classic-bCs fc-classic-eYX fc-classic-d0j fc-classic-DO7 fc-classic-YjJ fc-classic-vwH", (info.isDragging && !info.isSelected) && "fc-classic-iTG", outlineOffsetClass),
             blockEventInnerClass: "fc-classic-i9F fc-classic-cfp",
-            blockEventTimeClass: "fc-classic-TZ4 fc-classic-pKG fc-classic-1Zl",
-            blockEventTitleClass: "fc-classic-TZ4 fc-classic-pKG fc-classic-OLq",
+            blockEventTimeClass: (info) => joinClassNames("fc-classic-TZ4 fc-classic-pKG", info.isShort ? "fc-classic-NPw fc-classic-OLq" : "fc-classic-1Zl"),
+            blockEventTitleClass: (info) => joinClassNames("fc-classic-TZ4 fc-classic-pKG fc-classic-CzD", info.isShort ? "fc-classic-1Zl" : "fc-classic-OLq"),
             /* Row Event
             --------------------------------------------------------------------------------------------- */
-            rowEventClass: (info) => joinClassNames("fc-classic-Ika fc-classic-JIC", info.isStart && "fc-classic-3J4", info.isEnd && "fc-classic-USt"),
+            rowEventClass: (info) => joinClassNames("fc-classic-bEM fc-classic-JIC", info.isStart && "fc-classic-3J4", info.isEnd && "fc-classic-USt"),
             rowEventBeforeClass: (info) => joinClassNames(info.isStartResizable && joinClassNames(info.isSelected ? rowTouchResizerClass : rowPointerResizerClass, "fc-classic-11a")),
-            rowEventAfterClass: (info) => joinClassNames(info.isEndResizable && joinClassNames(info.isSelected ? rowTouchResizerClass : rowPointerResizerClass, "fc-classic-bEw")),
-            rowEventInnerClass: (info) => joinClassNames("fc-classic-dl1 fc-classic-1sP fc-classic-XpK", info.isNarrow ? xxsTextClass : "fc-classic-a3B"),
+            rowEventAfterClass: (info) => joinClassNames(info.isEndResizable && joinClassNames(info.isSelected ? rowTouchResizerClass : rowPointerResizerClass, "fc-classic-Tuc")),
+            rowEventInnerClass: (info) => joinClassNames("fc-classic-dl1 fc-classic-1sP fc-classic-XpK", info.isNarrow ? xxsTextClass : "fc-classic-XAf fc-classic-nq2"),
             rowEventTimeClass: "fc-classic-DIS",
             /* Column Event
             --------------------------------------------------------------------------------------------- */
-            columnEventClass: (info) => joinClassNames("fc-classic-1Wx fc-classic-A3h fc-classic-yKG", info.isStart && "fc-classic-ku3 fc-classic-Z7Q", info.isEnd && "fc-classic-Ika fc-classic-zi1 fc-classic-2qh"),
+            columnEventClass: (info) => joinClassNames("fc-classic-1Wx fc-classic-A3h fc-classic-yKG", info.isStart && "fc-classic-ku3 fc-classic-PwO", info.isEnd && "fc-classic-bEM fc-classic-zi1 fc-classic-1eq"),
             columnEventBeforeClass: (info) => joinClassNames(info.isStartResizable && joinClassNames(info.isSelected ? columnTouchResizerClass : columnPointerResizerClass, "fc-classic-YDC")),
             columnEventAfterClass: (info) => joinClassNames(info.isEndResizable && joinClassNames(info.isSelected ? columnTouchResizerClass : columnPointerResizerClass, "fc-classic-fJL")),
             columnEventInnerClass: (info) => joinClassNames("fc-classic-dl1", info.isShort
                 ? "fc-classic-KUX fc-classic-1sP fc-classic-XpK fc-classic-NWN"
                 : "fc-classic-oQ2 fc-classic-sgX"),
             columnEventTimeClass: (info) => joinClassNames(!info.isShort && "fc-classic-166", xxsTextClass),
-            columnEventTitleClass: (info) => joinClassNames(!info.isShort && "fc-classic-2rx", (info.isShort || info.isNarrow) ? xxsTextClass : "fc-classic-a3B"),
+            columnEventTitleClass: (info) => joinClassNames(!info.isShort && "fc-classic-2rx", (info.isShort || info.isNarrow) ? xxsTextClass : "fc-classic-XAf fc-classic-nq2"),
             /* More-Link
             --------------------------------------------------------------------------------------------- */
             moreLinkClass: `${outlineWidthFocusClass} ${primaryOutlineColorClass}`,
             moreLinkInnerClass: "fc-classic-TZ4 fc-classic-pKG",
             columnMoreLinkClass: `fc-classic-Ika fc-classic-Fvv fc-classic-wsy fc-classic-d0j fc-classic-4MR ${strongSolidPressableClass} fc-classic-vwH fc-classic-A3h fc-classic-yKG ${outlineOffsetClass}`,
-            columnMoreLinkInnerClass: (info) => joinClassNames("fc-classic-KUX", info.isNarrow ? xxsTextClass : "fc-classic-a3B"),
+            columnMoreLinkInnerClass: (info) => joinClassNames("fc-classic-KUX", info.isNarrow ? xxsTextClass : "fc-classic-Wj5 fc-classic-nq2"),
             /* Day Header
             --------------------------------------------------------------------------------------------- */
             dayHeaderAlign: (info) => info.inPopover ? "start" : "center",
             dayHeaderClass: (info) => joinClassNames("fc-classic-E9P", info.isDisabled && "fc-classic-iYS", info.inPopover
                 ? "fc-classic-zi1 fc-classic-C1x fc-classic-k3f"
                 : joinClassNames("fc-classic-wsy", info.isMajor ? "fc-classic-C0k" : "fc-classic-C1x")),
-            dayHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3 fc-classic-dl1 fc-classic-sgX", info.isNarrow ? xxsTextClass : "fc-classic-9yp"),
+            dayHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3 fc-classic-dl1 fc-classic-sgX", info.isNarrow ? xxsTextClass : "fc-classic-2YO fc-classic-Eb7"),
             dayHeaderDividerClass: "fc-classic-zi1 fc-classic-C1x",
             /* Day Cell
             --------------------------------------------------------------------------------------------- */
             dayCellClass: getDayClass,
             dayCellTopClass: (info) => joinClassNames(info.isNarrow ? "fc-classic-toR" : "fc-classic-84e", "fc-classic-dl1 fc-classic-1sP fc-classic-LMv"),
-            dayCellTopInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-TZ4", info.isNarrow
-                ? `fc-classic-cJ3 ${xxsTextClass}`
-                : "fc-classic-V9v fc-classic-9yp", info.isOther && "fc-classic-taq", info.monthText && "fc-classic-DIS"),
+            dayCellTopInnerClass: (info) => joinClassNames("fc-classic-TZ4", info.isNarrow
+                ? `fc-classic-aCI fc-classic-2rx ${xxsTextClass}`
+                : "fc-classic-3aL fc-classic-ehM fc-classic-Eb7", info.isOther && "fc-classic-taq", info.monthText && "fc-classic-DIS"),
             dayCellInnerClass: (info) => joinClassNames(info.inPopover && "fc-classic-3N5"),
             /* Popover
             --------------------------------------------------------------------------------------------- */
-            popoverClass: "fc-classic-Jk3 fc-classic-GAX fc-classic-wsy fc-classic-C1x fc-classic-tkw fc-classic-aNc fc-classic-n5m",
+            popoverClass: "fc-classic-Jk3 fc-classic-GAX fc-classic-wsy fc-classic-C1x fc-classic-mVf fc-classic-pKG fc-classic-Hmx fc-classic-aNc",
             popoverCloseClass: `fc-classic-bCs fc-classic-1EY fc-classic-2ik fc-classic-2w8 ${outlineWidthFocusClass} ${primaryOutlineColorClass} fc-classic-Z9U`,
             popoverCloseContent: () => x("fc-classic-XUJ fc-classic-9yp fc-classic-mAY"),
             /* Lane
@@ -197,7 +203,7 @@ Docs & License: https://fullcalendar.io
             --------------------------------------------------------------------------------------------- */
             resourceDayHeaderAlign: "center",
             resourceDayHeaderClass: (info) => joinClassNames("fc-classic-wsy", info.isMajor ? "fc-classic-C0k" : "fc-classic-C1x"),
-            resourceDayHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3 fc-classic-dl1 fc-classic-sgX", info.isNarrow ? xxsTextClass : "fc-classic-9yp"),
+            resourceDayHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3 fc-classic-dl1 fc-classic-sgX", info.isNarrow ? xxsTextClass : "fc-classic-2YO fc-classic-Eb7"),
             /* Resource Data Grid
             --------------------------------------------------------------------------------------------- */
             resourceColumnHeaderClass: "fc-classic-wsy fc-classic-C1x fc-classic-E9P",
@@ -247,12 +253,12 @@ Docs & License: https://fullcalendar.io
                 /* TimeGrid > Slot Header
                 ------------------------------------------------------------------------------------------- */
                 slotHeaderClass: "fc-classic-LMv",
-                slotHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3", info.isNarrow ? xxsTextClass : "fc-classic-9yp"),
+                slotHeaderInnerClass: (info) => joinClassNames("fc-classic-rVY fc-classic-cJ3", info.isNarrow ? xxsTextClass : "fc-classic-XqF fc-classic-Eb7"),
                 slotHeaderDividerClass: "fc-classic-USt fc-classic-C1x",
                 /* TimeGrid > Now-Indicator
                 ------------------------------------------------------------------------------------------- */
                 nowIndicatorHeaderClass: "fc-classic-rbS fc-classic-a10 fc-classic-XM3 fc-classic-rif fc-classic-jIH fc-classic-0qY",
-                nowIndicatorLineClass: "fc-classic-ku3 fc-classic-sYT",
+                nowIndicatorLineClass: "fc-classic-3Q0 fc-classic-sYT",
             },
             list: {
                 /* List-View > List-Item Event
@@ -284,7 +290,7 @@ Docs & License: https://fullcalendar.io
                 /* Timeline > More-Link
                 ------------------------------------------------------------------------------------------- */
                 rowMoreLinkClass: `fc-classic-9hC fc-classic-Ika fc-classic-wsy fc-classic-d0j fc-classic-4MR ${strongSolidPressableClass} fc-classic-vwH`,
-                rowMoreLinkInnerClass: "fc-classic-KUX fc-classic-a3B",
+                rowMoreLinkInnerClass: "fc-classic-KUX fc-classic-Wj5 fc-classic-nq2",
                 /* Timeline > Slot Header
                 ------------------------------------------------------------------------------------------- */
                 slotHeaderAlign: (info) => info.isTime ? "start" : "center",
@@ -294,26 +300,26 @@ Docs & License: https://fullcalendar.io
                 /* Timeline > Now-Indicator
                 ------------------------------------------------------------------------------------------- */
                 nowIndicatorHeaderClass: "fc-classic-n9G fc-classic-J04 fc-classic-ybF fc-classic-Pqk fc-classic-bLA fc-classic-sYT",
-                nowIndicatorLineClass: "fc-classic-3J4 fc-classic-sYT",
+                nowIndicatorLineClass: "fc-classic-OLA fc-classic-sYT",
             },
         }
     };
     /* SVGs
     ------------------------------------------------------------------------------------------------- */
     function chevronLeft(className) {
-        return u("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: u("polyline", { points: "15 18 9 12 15 6" }) });
+        return a("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: a("polyline", { points: "15 18 9 12 15 6" }) });
     }
     function chevronsLeft(className) {
-        return u("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [u("polyline", { points: "11 17 6 12 11 7" }), u("polyline", { points: "18 17 13 12 18 7" })] });
+        return a("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [a("polyline", { points: "11 17 6 12 11 7" }), a("polyline", { points: "18 17 13 12 18 7" })] });
     }
     function x(className) {
-        return u("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [u("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), u("line", { x1: "6", y1: "6", x2: "18", y2: "18" })] });
+        return a("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [a("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), a("line", { x1: "6", y1: "6", x2: "18", y2: "18" })] });
     }
     function plusSquare(className) {
-        return u("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [u("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2", ry: "2" }), u("line", { x1: "12", y1: "8", x2: "12", y2: "16" }), u("line", { x1: "8", y1: "12", x2: "16", y2: "12" })] });
+        return a("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [a("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2", ry: "2" }), a("line", { x1: "12", y1: "8", x2: "12", y2: "16" }), a("line", { x1: "8", y1: "12", x2: "16", y2: "12" })] });
     }
     function minusSquare(className) {
-        return u("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [u("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2", ry: "2" }), u("line", { x1: "8", y1: "12", x2: "16", y2: "12" })] });
+        return a("svg", { xmlns: "http://www.w3.org/2000/svg", className: className, width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [a("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2", ry: "2" }), a("line", { x1: "8", y1: "12", x2: "16", y2: "12" })] });
     }
 
     globalPlugins.push(index);
