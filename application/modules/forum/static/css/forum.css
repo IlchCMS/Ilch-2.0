@@ -439,9 +439,8 @@ legend .forum.fa {
     font-size: 10px;
 }
 /* Topic status icon of the "last active topics" box (FontAwesome).
-   Replaces the old topic_read.png / topic_unread.png (visible glyph
-   22x26 px on a 37x37 px canvas). The line-height keeps the float's
-   box tall enough for the date line to wrap beside the icon. */
+   The line-height keeps the float's box tall enough for the date
+   line to wrap beside the icon. */
 .forum-box-topic-icon {
     float: left;
     margin: 8px 5px 0 0;
