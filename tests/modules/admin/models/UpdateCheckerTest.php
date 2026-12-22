@@ -190,6 +190,51 @@ class UpdateCheckerTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that a recent successful check counts as fresh.
+     */
+    public function testIsFreshReturnsTrueForRecentSuccessfulCheck(): void
+    {
+        self::assertTrue($this->makeChecker()->isFresh([
+            'last_check'  => time() - 60,
+            'last_error'  => null,
+            'in_progress' => false,
+        ]));
+    }
+
+    /**
+     * Tests that a successful check older than the freshness window does
+     * not count as fresh.
+     */
+    public function testIsFreshReturnsFalseWhenCheckIsOlderThanFreshWindow(): void
+    {
+        self::assertFalse($this->makeChecker()->isFresh([
+            'last_check'  => time() - (UpdateChecker::FRESH_WINDOW + 1),
+            'last_error'  => null,
+            'in_progress' => false,
+        ]));
+    }
+
+    /**
+     * Tests that a failed check never counts as fresh.
+     */
+    public function testIsFreshReturnsFalseWhenLastCheckFailed(): void
+    {
+        self::assertFalse($this->makeChecker()->isFresh([
+            'last_check'  => time() - 60,
+            'last_error'  => 'modules.json',
+            'in_progress' => false,
+        ]));
+    }
+
+    /**
+     * Tests that a missing status (fresh install) does not count as fresh.
+     */
+    public function testIsFreshReturnsFalseWithoutStatus(): void
+    {
+        self::assertFalse($this->makeChecker()->isFresh([]));
+    }
+
+    /**
      * Tests that a stale "in progress" status is ignored and the check runs.
      */
     public function testStaleInProgressIsIgnored(): void
@@ -270,6 +315,44 @@ class UpdateCheckerTest extends DatabaseTestCase
         // row. The delete path above remains the deterministically testable
         // half of the notification maintenance. The generated URL itself
         // is asserted in testNotificationUrlPointsThroughFrontController().
+    }
+
+    /**
+     * Tests that the maintenance (called directly by the admin start page
+     * with the cached module list) deletes the notification when no update
+     * of an installed module is available on the update server.
+     */
+    public function testMaintainDeletesNotificationWhenNoUpdatesAreAvailable(): void
+    {
+        $this->insertNotification();
+
+        // 'article' is not installed in the test database, so the module on
+        // the update server does not count as an available update.
+        $this->makeChecker()->maintainModuleUpdateNotifications([['key' => 'article', 'version' => '1.0.0']]);
+
+        self::assertCount(0, $this->notificationsByType('adminModuleUpdatesAvailable'));
+    }
+
+    /**
+     * Tests that the maintenance keeps the notification when an installed
+     * module has an update available on the update server (the add/update
+     * branch is a no-op in the test environment for the same URL validation
+     * reasons as testCheckSucceedsWhenUpdatesAreAvailable, but the delete
+     * branch must not run).
+     */
+    public function testMaintainKeepsNotificationWhenUpdatesAreAvailable(): void
+    {
+        // Install a module with an outdated version in the test database.
+        $this->db->insert('modules')
+            ->values(['key' => 'article', 'version' => '1.0.0', 'icon_small' => ''])
+            ->execute();
+
+        $this->insertNotification();
+
+        // The update server offers a newer version of the installed module.
+        $this->makeChecker()->maintainModuleUpdateNotifications([['key' => 'article', 'version' => '1.0.1']]);
+
+        self::assertCount(1, $this->notificationsByType('adminModuleUpdatesAvailable'));
     }
 
     /**

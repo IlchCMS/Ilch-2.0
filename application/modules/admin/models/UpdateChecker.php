@@ -21,6 +21,12 @@ use Modules\Admin\Models\Notification as NotificationModel;
  * hour) and a non-blocking file lock, so concurrent calls never run the
  * network check twice.
  *
+ * The admin start page additionally reconciles the "module updates
+ * available" notification with the cached module list on every page load
+ * (maintainModuleUpdateNotifications()), so the notification goes away as
+ * soon as no update is available instead of waiting for the next real
+ * check.
+ *
  * It is deliberately NOT a scheduler task: both callers (the admin AJAX
  * action for the webspace and the token-protected cron endpoint)
  * can trigger it and both benefit from the freshness guard.
@@ -177,10 +183,14 @@ class UpdateChecker
      * window. A failed check never counts as fresh, so failures are retried
      * on the next call.
      *
+     * Besides guarding the network check, the admin start page uses this to
+     * decide whether the cached module list matches the last successful
+     * check before reconciling the module update notification from it.
+     *
      * @param array $status
      * @return bool
      */
-    private function isFresh(array $status): bool
+    public function isFresh(array $status): bool
     {
         $lastCheck = $this->getLastCheck($status);
 
@@ -287,9 +297,14 @@ class UpdateChecker
      * there is none, update the latest one only if it is more than a day
      * old, and delete all of the type when no update is available.
      *
+     * Called after a real check (performCheck()) and by the admin start
+     * page, which reconciles the notification with the cached module list
+     * on every page load so it goes away as soon as no update of an
+     * installed module is available.
+     *
      * @param array $modulesOnUpdateServer Decoded modules.json.
      */
-    private function maintainModuleUpdateNotifications(array $modulesOnUpdateServer): void
+    public function maintainModuleUpdateNotifications(array $modulesOnUpdateServer): void
     {
         $moduleMapper = new ModuleMapper();
         $installedModules = $moduleMapper->getKeysInstalledModules();
