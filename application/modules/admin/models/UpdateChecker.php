@@ -21,6 +21,10 @@ use Modules\Admin\Models\Notification as NotificationModel;
  * hour) and a non-blocking file lock, so concurrent calls never run the
  * network check twice.
  *
+ * The admin start page additionally reconciles the module update
+ * notification with the cached module list on every page load (no network
+ * I/O).
+ *
  * It is deliberately NOT a scheduler task: both callers (the admin AJAX
  * action for the webspace and the token-protected cron endpoint)
  * can trigger it and both benefit from the freshness guard.
@@ -177,10 +181,13 @@ class UpdateChecker
      * window. A failed check never counts as fresh, so failures are retried
      * on the next call.
      *
+     * Also used by the admin start page to check whether the cached module
+     * list matches the last successful check.
+     *
      * @param array $status
      * @return bool
      */
-    private function isFresh(array $status): bool
+    public function isFresh(array $status): bool
     {
         $lastCheck = $this->getLastCheck($status);
 
@@ -287,9 +294,12 @@ class UpdateChecker
      * there is none, update the latest one only if it is more than a day
      * old, and delete all of the type when no update is available.
      *
+     * Called after a real check (performCheck()) and by the admin start
+     * page with the cached module list.
+     *
      * @param array $modulesOnUpdateServer Decoded modules.json.
      */
-    private function maintainModuleUpdateNotifications(array $modulesOnUpdateServer): void
+    public function maintainModuleUpdateNotifications(array $modulesOnUpdateServer): void
     {
         $moduleMapper = new ModuleMapper();
         $installedModules = $moduleMapper->getKeysInstalledModules();

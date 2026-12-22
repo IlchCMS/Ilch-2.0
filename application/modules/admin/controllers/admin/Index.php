@@ -45,6 +45,19 @@ class Index extends \Ilch\Controller\Admin
         // the entries as objects.
         $ilchNews = $this->readCachedUpdateFile($updateserver . 'ilchNews.json', false);
 
+        // Reconcile the module update notification with the cached module
+        // list (no network I/O), only when the last check was fresh and
+        // successful so the cache matches it.
+        $checker = new UpdateChecker(
+            buildPath(ROOT_PATH, 'cache'),
+            (string) $this->getConfig()->get('updateserver')
+        );
+
+        $cachedModules = $this->readCachedUpdateFile($updateserver . 'modules.json');
+        if (is_array($cachedModules) && $checker->isFresh($status)) {
+            $checker->maintainModuleUpdateNotifications($cachedModules);
+        }
+
         $foundNewVersions = false;
         $newestVersion = null;
         if ($versions !== null) {
