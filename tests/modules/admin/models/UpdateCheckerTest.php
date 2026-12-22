@@ -318,9 +318,8 @@ class UpdateCheckerTest extends DatabaseTestCase
     }
 
     /**
-     * Tests that the maintenance (called directly by the admin start page
-     * with the cached module list) deletes the notification when no update
-     * of an installed module is available on the update server.
+     * Tests that the maintenance deletes the notification when no update of
+     * an installed module is available.
      */
     public function testMaintainDeletesNotificationWhenNoUpdatesAreAvailable(): void
     {
@@ -334,11 +333,9 @@ class UpdateCheckerTest extends DatabaseTestCase
     }
 
     /**
-     * Tests that the maintenance keeps the notification when an installed
-     * module has an update available on the update server (the add/update
-     * branch is a no-op in the test environment for the same URL validation
-     * reasons as testCheckSucceedsWhenUpdatesAreAvailable, but the delete
-     * branch must not run).
+     * Tests that the notification is kept when an installed module has an
+     * update available (the add/update branch is a no-op in the test
+     * environment, see testCheckSucceedsWhenUpdatesAreAvailable).
      */
     public function testMaintainKeepsNotificationWhenUpdatesAreAvailable(): void
     {

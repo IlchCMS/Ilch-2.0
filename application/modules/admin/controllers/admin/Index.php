@@ -45,13 +45,9 @@ class Index extends \Ilch\Controller\Admin
         // the entries as objects.
         $ilchNews = $this->readCachedUpdateFile($updateserver . 'ilchNews.json', false);
 
-        // Reconcile the "module updates available" notification with the
-        // cached module list (no network I/O). It is only maintained when
-        // the last check was a fresh, successful check, so the cached
-        // module list matches what that check saw. This makes the
-        // notification go away on the next visit as soon as no update of an
-        // installed module is available, without waiting for the next real
-        // check of the UpdateChecker (one hour freshness window).
+        // Reconcile the module update notification with the cached module
+        // list (no network I/O), only when the last check was fresh and
+        // successful so the cache matches it.
         $checker = new UpdateChecker(
             buildPath(ROOT_PATH, 'cache'),
             (string) $this->getConfig()->get('updateserver')
