@@ -171,7 +171,8 @@ class Translator
     {
         return [
             'en_EN' => 'English',
-            'de_DE' => 'German'
+            'de_DE' => 'German',
+            'zh_TW' => '繁體中文（台灣）'
         ];
     }
 
