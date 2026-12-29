@@ -30,10 +30,11 @@ abstract class SearchFixtureTestCase extends DatabaseTestCase
 
     /**
      * Schema for the search tests: the search tables (queue, documents,
-     * progress), the FULLTEXT index the engine uses, and the admin module's
+     * progress), the FULLTEXT index the engine uses, the admin module's
      * logs table — \Ilch\Search\Queue writes failures there, mirroring
      * production where the admin module (a system module) is always
-     * installed.
+     * installed — and the modules table, which \Ilch\Search\Indexers uses
+     * to decide which indexer modules are still installed.
      *
      * @return string
      */
@@ -43,6 +44,17 @@ abstract class SearchFixtureTestCase extends DatabaseTestCase
 
         return $config->getInstallSql()
             . 'ALTER TABLE [prefix]_search_documents ADD FULLTEXT KEY ft_title_body (title, body);'
+            . 'CREATE TABLE IF NOT EXISTS `[prefix]_modules` ('
+            . ' `key` VARCHAR(191) NOT NULL,'
+            . ' `system` TINYINT(1) NOT NULL DEFAULT 0,'
+            . ' `layout` TINYINT(1) NOT NULL DEFAULT 0,'
+            . ' `hide_menu` TINYINT(1) NOT NULL DEFAULT 0,'
+            . ' `author` VARCHAR(255) NULL DEFAULT NULL,'
+            . ' `version` VARCHAR(255) NULL DEFAULT NULL,'
+            . ' `link` VARCHAR(255) NULL DEFAULT NULL,'
+            . ' `icon_small` VARCHAR(255) NOT NULL,'
+            . ' UNIQUE KEY `key` (`key`)'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;'
             . 'CREATE TABLE IF NOT EXISTS `[prefix]_logs` ('
             . ' `user_id` VARCHAR(255) NOT NULL,'
             . ' `date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
@@ -51,12 +63,28 @@ abstract class SearchFixtureTestCase extends DatabaseTestCase
             . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;';
     }
 
+    /**
+     * Registers the fixture module as installed (row in the modules table),
+     * so the installed-state checks of \Ilch\Search\Indexers and
+     * \Ilch\Search\Queue treat it like every other indexer module. The
+     * per-test transaction rolls the row back.
+     *
+     * @return void
+     */
+    protected function registerFixtureModule(): void
+    {
+        $this->db->query('INSERT INTO [prefix]_modules (`key`, `icon_small`) VALUES ('
+            . $this->db->escape(self::FIXTURE_MODULE_KEY, true)
+            . ', ' . $this->db->escape('fa-solid fa-cube', true) . ')');
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->resetIndexersCache();
         $this->installFixtureModule();
+        $this->registerFixtureModule();
         $this->resetFixtureIndexerState();
     }
 
@@ -158,7 +186,7 @@ use Ilch\Search\Store;
  * indexDoc() writes one document (docType 'entry') into the shared store;
  * doc ids listed in $failOn make indexDoc() throw (queue failure tests).
  * Unknown doc types drop a stale document. backfillBatch() has no source
- * table and returns the frontier unchanged.
+ * table, records the call and returns the frontier unchanged.
  */
 class Fixturemod implements Indexer
 {
@@ -227,6 +255,7 @@ class Fixturemod implements Indexer
 
     public function backfillBatch(int $frontier, int $limit): int
     {
+        self::$calls[] = ['op' => 'backfillBatch', 'frontier' => $frontier, 'limit' => $limit];
         return $frontier;
     }
 }

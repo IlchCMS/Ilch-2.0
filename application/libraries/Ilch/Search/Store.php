@@ -148,10 +148,14 @@ class Store
     }
 
     /**
-     * @return int number of deleted rows
+     * @param string $module
+     * @return int number of deleted rows (0 when the documents table is missing)
      */
     public function deleteByModule(string $module): int
     {
+        if (!$this->exists()) {
+            return 0;
+        }
         $sql = 'DELETE FROM ' . self::DOCUMENTS_TABLE . ' WHERE module = ' . $this->db->escape($module, true);
         $this->db->query($sql);
         return $this->db->getAffectedRows();

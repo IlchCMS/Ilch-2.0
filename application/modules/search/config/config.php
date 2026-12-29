@@ -142,9 +142,44 @@ class Config extends \Ilch\Config\Install
                     }
                     $boxMapper->install($boxModel);
                 }
+
+                $this->purgeOrphanedIndexRows();
+                break;
+            case "2.2.23":
+                // Deployments that uninstalled a module before uninstalls
+                // started purging the search index keep orphaned documents,
+                // frontiers and queued ops; clean them up on the next update.
+                $this->purgeOrphanedIndexRows();
                 break;
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
+    }
+
+    /**
+     * One-shot cleanup for deployments where a module was uninstalled
+     * before uninstalls started purging its search index: documents,
+     * frontiers and queued ops of modules that are no longer installed can
+     * never be refreshed or applied again, and orphaned queue rows would
+     * block the whole queue pipeline.
+     *
+     * Idempotent: it only deletes rows of modules that have no row in the
+     * modules table, and a no-op when the search tables do not exist yet.
+     *
+     * @return void
+     */
+    private function purgeOrphanedIndexRows(): void
+    {
+        $db = $this->db();
+        if (!$db->ifTableExists('[prefix]_modules')) {
+            return;
+        }
+
+        foreach (['search_documents', 'search_progress', 'search_queue'] as $table) {
+            if ($db->ifTableExists('[prefix]_' . $table)) {
+                $db->query('DELETE FROM [prefix]_' . $table
+                    . ' WHERE module NOT IN (SELECT `key` FROM [prefix]_modules)');
+            }
+        }
     }
 }

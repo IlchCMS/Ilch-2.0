@@ -17,9 +17,9 @@ use Modules\Admin\Mappers\Module as ModuleMapper;
  *
  * Shows the engine capability (FULLTEXT vs. LIKE fallback), the document
  * counts, the pending queue and the backfill frontiers. The per-module
- * "reindex" action deletes that module's documents and its persisted
- * frontier, so the scheduled search.backfill task rebuilds it from zero
- * gradually over several runs.
+ * "reindex" action deletes that module's documents, queued ops and
+ * persisted frontier, so the scheduled search.backfill task rebuilds it
+ * from zero gradually over several runs.
  */
 class Index extends \Ilch\Controller\Admin
 {
@@ -79,9 +79,11 @@ class Index extends \Ilch\Controller\Admin
         if ($this->getRequest()->isSecure() && is_string($module) && Indexers::get($module) !== null) {
             $store = new Store();
 
-            // Drop the module's documents and its persisted backfill frontier:
-            // the scheduled search.backfill task rebuilds it from zero.
+            // Drop the module's documents, its queued ops and its persisted
+            // backfill frontier: the scheduled search.backfill task rebuilds
+            // it from zero.
             $store->deleteByModule($module);
+            (new Queue())->deleteByModule($module);
             $store->resetFrontier($module);
 
             $this->addMessage('reindexStarted');
