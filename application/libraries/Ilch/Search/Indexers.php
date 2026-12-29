@@ -7,6 +7,8 @@
 
 namespace Ilch\Search;
 
+use Ilch\Registry;
+
 /**
  * Registry of available search indexers.
  *
@@ -89,6 +91,42 @@ class Indexers
         }
 
         return self::$all;
+    }
+
+    /**
+     * Indexer modules that are currently installed, i.e. the subset of
+     * modules() whose key still has a row in [prefix]_modules.
+     *
+     * Uninstalled modules have had their source tables dropped, so nothing
+     * can ever be indexed or backfilled for them again. Intended for the
+     * scheduler side (backfill, queue flush), not for the admin overview:
+     * it therefore deliberately has no per-request static cache — install
+     * and uninstall change the set, and a stale cache would be wrong within
+     * one request. Each call site invokes it exactly once per cycle, and
+     * the modules table is tiny.
+     *
+     * @return array<string, string> module key => indexer class FQCN
+     */
+    public static function installedModules(): array
+    {
+        $db = Registry::get('db');
+        if ($db === null || !$db->ifTableExists('[prefix]_modules')) {
+            return [];
+        }
+
+        $installed = [];
+        foreach ($db->queryArray('SELECT `key` FROM [prefix]_modules') as $row) {
+            $installed[(string)$row['key']] = true;
+        }
+
+        $result = [];
+        foreach (self::modules() as $module => $class) {
+            if (isset($installed[$module])) {
+                $result[$module] = $class;
+            }
+        }
+
+        return $result;
     }
 
     /**

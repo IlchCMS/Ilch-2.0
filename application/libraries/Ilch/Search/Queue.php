@@ -151,6 +151,21 @@ class Queue
     }
 
     /**
+     * Delete all queued ops for one module (module uninstall).
+     *
+     * @param string $module
+     * @return int number of deleted rows
+     */
+    public function deleteByModule(string $module): int
+    {
+        if (!$this->hasTables()) {
+            return 0;
+        }
+        $this->db->query('DELETE FROM ' . self::TABLE . ' WHERE module = ' . $this->db->escape($module, true));
+        return $this->db->getAffectedRows();
+    }
+
+    /**
      * Process queued ops oldest-first: dispatch via Indexers::get($module),
      * delete the processed rows in one DELETE ... WHERE id IN (...).
      *
@@ -163,8 +178,9 @@ class Queue
      * Scheduler instance is passed — never by the inline flush, so a page
      * write is never blocked by an ALTER.
      *
-     * Unknown module (no indexer) for ops 1–4: the row is deleted — nothing
-     * can ever index it, so it would be a permanent poison row.
+     * Unknown module (no indexer), or an indexer module that is no longer
+     * installed, for ops 1–4: the row is deleted — nothing can ever index
+     * it, so it would be a permanent poison row.
      *
      * @param int $maxRows max rows per loop
      * @param int $timeLimitMs hard wall-clock cap for this flush call
@@ -176,6 +192,10 @@ class Queue
         if (!$this->hasTables()) {
             return 0;
         }
+
+        // Modules that are no longer installed: their source tables are
+        // dropped, so no op for them can ever succeed.
+        $installed = Indexers::installedModules();
 
         $processed = 0;
         $done = [];
@@ -226,6 +246,15 @@ class Queue
             $indexer = Indexers::get($module);
             if ($indexer === null) {
                 // Unknown module: discard the row (poison-row prevention).
+                $done[] = $id;
+                $processed++;
+                continue;
+            }
+
+            if (!isset($installed[$module])) {
+                // Uninstalled module: discard the row instead of leaving it
+                // queued as a permanent poison row that would block
+                // search.drain and every other module.
                 $done[] = $id;
                 $processed++;
                 continue;

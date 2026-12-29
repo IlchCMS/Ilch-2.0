@@ -7,6 +7,8 @@
 
 namespace Modules\Admin\Controllers\Admin;
 
+use Ilch\Search\Queue;
+use Ilch\Search\Store;
 use Modules\Admin\Mappers\Module as ModuleMapper;
 use Modules\Admin\Models\Module as ModuleModel;
 use Modules\Admin\Models\ModuleUpdateCheck;
@@ -486,6 +488,20 @@ class Modules extends \Ilch\Controller\Admin
                 $config = new $configClass($this->getTranslator());
 
                 if (!isset($config->config['system_module'])) {
+                    // Purge the module's search index before its own tables are
+                    // dropped: if $config->uninstall() then fails, the module
+                    // stays installed and the scheduled backfill rebuilds the
+                    // index from zero (the reset frontier makes it resume from
+                    // scratch); if the purge itself fails, nothing else has
+                    // been touched, so no orphaned index rows can exist. All
+                    // three calls are idempotent no-ops for modules without an
+                    // indexer. No transaction around this: $config->uninstall()
+                    // contains DDL, which commits implicitly in MySQL.
+                    $store = new Store();
+                    $store->deleteByModule($key);
+                    $store->resetFrontier($key);
+                    (new Queue())->deleteByModule($key);
+
                     $config->uninstall();
                     $moduleMapper->delete($key);
 

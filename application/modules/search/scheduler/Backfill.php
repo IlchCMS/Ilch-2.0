@@ -45,7 +45,13 @@ final class Backfill
 
         $store = new Store();
 
-        foreach (array_keys(Indexers::modules()) as $module) {
+        // installedModules(), not modules(): uninstalled modules have had
+        // their source tables dropped, so their indexers can never run
+        // successfully again — iterating them would turn every backfill run
+        // into a permanent last_error loop. Leftover frontier rows of
+        // uninstalled modules are simply ignored here (a one-shot getUpdate
+        // step in the search module cleans them up).
+        foreach (array_keys(Indexers::installedModules()) as $module) {
             // Stop early: respect the request budget.
             if ($scheduler->timeLeftMs() < 500) {
                 break;

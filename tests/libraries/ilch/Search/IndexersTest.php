@@ -73,6 +73,32 @@ class IndexersTest extends SearchFixtureTestCase
     }
 
     /**
+     * Tests that installedModules() is the subset of modules() whose key
+     * still has a row in the modules table: the MAP indexers (forum,
+     * article) are filtered out when their modules are not installed, and
+     * a row re-registers them.
+     */
+    public function testInstalledModulesFiltersByModulesTable()
+    {
+        $installed = Indexers::installedModules();
+
+        self::assertSame('Modules\Fixturemod\Indexers\Fixturemod', $installed[self::FIXTURE_MODULE_KEY]);
+        self::assertArrayNotHasKey('forum', $installed);
+        self::assertArrayNotHasKey('article', $installed);
+        self::assertCount(1, $installed);
+
+        $this->db->query('INSERT INTO [prefix]_modules (`key`, `icon_small`) VALUES ('
+            . $this->db->escape('forum', true)
+            . ', ' . $this->db->escape('fa-solid fa-comments', true) . ')');
+
+        $installed = Indexers::installedModules();
+
+        self::assertSame(Forum::class, $installed['forum']);
+        self::assertArrayNotHasKey('article', $installed);
+        self::assertCount(2, $installed);
+    }
+
+    /**
      * Tests that the convention resolver rejects keys that cannot name a
      * class (uppercase start, leading digit, dashes).
      */

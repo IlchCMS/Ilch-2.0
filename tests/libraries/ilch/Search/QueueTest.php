@@ -73,6 +73,78 @@ class QueueTest extends SearchFixtureTestCase
     }
 
     /**
+     * Tests that deleteByModule() removes exactly the ops of one module
+     * (module uninstall) and leaves the other modules' ops queued.
+     */
+    public function testDeleteByModule()
+    {
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape(self::FIXTURE_MODULE_KEY, true) . ', ' . Queue::OP_INDEX . ", 'entry', 1, '', '', 0, NOW())"
+        );
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape(self::FIXTURE_MODULE_KEY, true) . ', ' . Queue::OP_DELETE . ", 'entry', 2, '', '', 0, NOW())"
+        );
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape('othermod', true) . ', ' . Queue::OP_INDEX . ", 'entry', 3, '', '', 0, NOW())"
+        );
+
+        self::assertSame(2, $this->queue->deleteByModule(self::FIXTURE_MODULE_KEY));
+        self::assertSame(1, $this->queue->count());
+
+        $remaining = $this->db->queryRow('SELECT module, doc_id FROM [prefix]_search_queue');
+        self::assertSame('othermod', $remaining['module']);
+        self::assertSame(3, (int)$remaining['doc_id']);
+    }
+
+    /**
+     * Tests that an op of an indexer module that is no longer installed is
+     * discarded by flush() instead of being dispatched (its source tables
+     * are dropped, so the op can never succeed).
+     */
+    public function testUninstalledModuleOpsAreDiscarded()
+    {
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape(self::FIXTURE_MODULE_KEY, true) . ', ' . Queue::OP_INDEX . ", 'entry', 1, '', '', 0, NOW())"
+        );
+        $this->db->query('DELETE FROM [prefix]_modules WHERE `key` = ' . $this->db->escape(self::FIXTURE_MODULE_KEY, true));
+
+        self::assertSame(1, $this->queue->flush());
+        self::assertSame(0, $this->queue->count());
+        self::assertSame([], Fixturemod::$calls);
+        self::assertArrayNotHasKey(self::FIXTURE_MODULE_KEY, $this->store->countDocumentsByModule());
+    }
+
+    /**
+     * Tests that an orphaned op of an uninstalled module (the forum indexer
+     * exists but the forum module has no modules-table row) does not break
+     * the flush loop: it is discarded and the ops of the installed module
+     * behind it are still dispatched (before this, one failing row poisoned
+     * the whole queue for every module).
+     */
+    public function testFlushDiscardsUninstalledButDispatchesInstalled()
+    {
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape('forum', true) . ', ' . Queue::OP_INDEX . ", 'entry', 1, '', '', 0, NOW())"
+        );
+        $this->db->query(
+            'INSERT INTO [prefix]_search_queue (module, op, doc_type, doc_id, locale, scope_key, scope_id, created) VALUES ('
+            . $this->db->escape(self::FIXTURE_MODULE_KEY, true) . ', ' . Queue::OP_INDEX . ", 'entry', 2, '', '', 0, NOW())"
+        );
+
+        self::assertSame(2, $this->queue->flush());
+        self::assertSame(0, $this->queue->count());
+
+        $docs = $this->store->getDocsByIds(self::FIXTURE_MODULE_KEY, 'entry', [2]);
+        self::assertCount(1, $docs);
+        self::assertSame('Fixture entry 2', $docs[2]['title']);
+    }
+
+    /**
      * Tests that a failing op stays queued (the scheduler retry picks it up
      * later), is reported in the admin logs (one row: the two failed
      * dispatches coalesce via the Logs mapper's per-minute dedup), and that
