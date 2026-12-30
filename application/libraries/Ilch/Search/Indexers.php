@@ -110,12 +110,13 @@ class Indexers
      * modules() whose key still has a row in [prefix]_modules.
      *
      * Uninstalled modules have had their source tables dropped, so nothing
-     * can ever be indexed or backfilled for them again. Intended for the
-     * scheduler side (backfill, queue flush), not for the admin overview:
-     * it therefore deliberately has no per-request static cache — install
-     * and uninstall change the set, and a stale cache would be wrong within
-     * one request. Each call site invokes it exactly once per cycle, and
-     * the modules table is tiny.
+     * can ever be indexed or backfilled for them again, and their
+     * documents are purged. Intended for every install-state-sensitive
+     * call site: the scheduler (backfill, queue flush), the admin
+     * overview and the frontend module filter. It deliberately has no
+     * per-request static cache — install and uninstall change the set,
+     * and a stale cache would be wrong within one request; the modules
+     * table is tiny, so the repeated lookups are cheap.
      *
      * @return array<string, string> module key => indexer class FQCN
      */

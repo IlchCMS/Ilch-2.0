@@ -16,10 +16,13 @@ use Modules\Admin\Mappers\Module as ModuleMapper;
  * Admin overview for the search module.
  *
  * Shows the engine capability (FULLTEXT vs. LIKE fallback), the document
- * counts, the pending queue and the backfill frontiers. The per-module
- * "reindex" action deletes that module's documents, queued ops and
- * persisted frontier, so the scheduled search.backfill task rebuilds it
- * from zero gradually over several runs.
+ * counts, the pending queue and the backfill frontiers. Only installed
+ * indexer modules are listed: uninstalled modules have had their
+ * documents purged, so there is nothing left to show or to reindex.
+ *
+ * The per-module "reindex" action deletes that module's documents, queued
+ * ops and persisted frontier, so the scheduled search.backfill task
+ * rebuilds it from zero gradually over several runs.
  */
 class Index extends \Ilch\Controller\Admin
 {
@@ -55,7 +58,7 @@ class Index extends \Ilch\Controller\Admin
         }
 
         $modules = [];
-        foreach (array_keys(Indexers::modules()) as $module) {
+        foreach (array_keys(Indexers::installedModules()) as $module) {
             $moduleModel = $modulesMapper->getModulesByKey($module, $this->getConfig()->get('locale'));
             $modules[] = [
                 'key'      => $module,
@@ -76,7 +79,12 @@ class Index extends \Ilch\Controller\Admin
     {
         $module = $this->getRequest()->getPost('module');
 
-        if ($this->getRequest()->isSecure() && is_string($module) && Indexers::get($module) !== null) {
+        if (
+            $this->getRequest()->isSecure()
+            && is_string($module)
+            && isset(Indexers::installedModules()[$module])
+            && Indexers::get($module) !== null
+        ) {
             $store = new Store();
 
             // Drop the module's documents, its queued ops and its persisted
