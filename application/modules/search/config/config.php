@@ -150,6 +150,10 @@ class Config extends \Ilch\Config\Install
                 // started purging the search index keep orphaned documents,
                 // frontiers and queued ops; clean them up on the next update.
                 $this->purgeOrphanedIndexRows();
+
+                // Delete no longer needed file: the article indexer moved to
+                // the article module's own indexers/ directory.
+                unlink(ROOT_PATH . '/application/modules/search/indexers/Article.php');
                 break;
         }
 
