@@ -7,26 +7,45 @@
 
 namespace Ilch\Search;
 
-use Modules\Search\Indexers\Article;
-use Modules\Search\Indexers\Forum;
-
 // The base class lives in this test directory and is not autoloadable
 // (same pattern as TestView in PaginationTest).
 require_once __DIR__ . '/SearchFixtureTestCase.php';
 
 /**
  * Tests for the two-layered indexer discovery (\Ilch\Search\Indexers):
- * the explicit MAP plus the <key>/indexers/<Key> convention scan.
+ * the <key>/indexers/<Key> convention scan (primary) plus the explicit
+ * MAP fallback for modules whose indexer still lives outside its own
+ * module directory.
+ *
+ * The forum module currently ships two indexer classes -
+ * Modules\Forum\Indexers\Forum (convention) and
+ * Modules\Search\Indexers\Forum (deprecated MAP fallback) - so the
+ * assertions reference both by FQCN: the short names would collide.
  */
 class IndexersTest extends SearchFixtureTestCase
 {
     /**
-     * Tests that the MAP indexers (forum/article) resolve through get().
+     * Tests that the module indexers (forum, article) resolve through
+     * their convention class in the module's own directory.
      */
-    public function testMapIndexersAreResolved()
+    public function testIndexersResolveViaConvention()
     {
-        self::assertInstanceOf(Forum::class, Indexers::get('forum'));
-        self::assertInstanceOf(Article::class, Indexers::get('article'));
+        self::assertInstanceOf(\Modules\Forum\Indexers\Forum::class, Indexers::get('forum'));
+        self::assertInstanceOf(\Modules\Article\Indexers\Article::class, Indexers::get('article'));
+    }
+
+    /**
+     * Tests that the convention class wins over the deprecated MAP
+     * fallback: forum has both Modules\Forum\Indexers\Forum (convention)
+     * and Modules\Search\Indexers\Forum (MAP fallback), and the
+     * convention class must be the one instantiated.
+     */
+    public function testConventionWinsOverMapFallback()
+    {
+        $indexer = Indexers::get('forum');
+
+        self::assertInstanceOf(\Modules\Forum\Indexers\Forum::class, $indexer);
+        self::assertNotInstanceOf(\Modules\Search\Indexers\Forum::class, $indexer);
     }
 
     /**
@@ -48,9 +67,10 @@ class IndexersTest extends SearchFixtureTestCase
 
     /**
      * Tests the phantom "search" guard: the convention requires the class
-     * name to equal the module key, and Modules\Search\Indexers\Search does
-     * not exist - so the search module's own indexers/ directory (Forum.php,
-     * Article.php) can never register a bogus "search" module.
+     * name to equal the module key, and Modules\Search\Indexers\Search
+     * does not exist - so the search module's own indexers/ directory
+     * (deprecated forum fallback) can never register a bogus "search"
+     * module.
      */
     public function testSearchModuleCannotRegisterItself()
     {
@@ -59,24 +79,25 @@ class IndexersTest extends SearchFixtureTestCase
     }
 
     /**
-     * Tests that modules() lists the MAP entries plus every convention
-     * module found on disk (here: the fixture module).
+     * Tests that modules() lists every convention module found on disk
+     * (here: forum, article, the fixture module) plus the MAP fallback
+     * entries for keys without a convention class.
      */
     public function testModulesListsMapAndConventionModules()
     {
         $modules = Indexers::modules();
 
-        self::assertSame(Forum::class, $modules['forum']);
-        self::assertSame(Article::class, $modules['article']);
+        self::assertSame(\Modules\Forum\Indexers\Forum::class, $modules['forum']);
+        self::assertSame(\Modules\Article\Indexers\Article::class, $modules['article']);
         self::assertSame('Modules\Fixturemod\Indexers\Fixturemod', $modules[self::FIXTURE_MODULE_KEY]);
         self::assertCount(3, $modules);
     }
 
     /**
      * Tests that installedModules() is the subset of modules() whose key
-     * still has a row in the modules table: the MAP indexers (forum,
-     * article) are filtered out when their modules are not installed, and
-     * a row re-registers them.
+     * still has a row in the modules table: the forum and article
+     * indexers are filtered out when their modules are not installed,
+     * and a row re-registers them.
      */
     public function testInstalledModulesFiltersByModulesTable()
     {
@@ -93,7 +114,7 @@ class IndexersTest extends SearchFixtureTestCase
 
         $installed = Indexers::installedModules();
 
-        self::assertSame(Forum::class, $installed['forum']);
+        self::assertSame(\Modules\Forum\Indexers\Forum::class, $installed['forum']);
         self::assertArrayNotHasKey('article', $installed);
         self::assertCount(2, $installed);
     }

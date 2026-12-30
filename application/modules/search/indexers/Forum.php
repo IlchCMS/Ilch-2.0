@@ -13,7 +13,18 @@ use Ilch\Search\Indexer;
 use Ilch\Search\Store;
 
 /**
- * Search indexer for the forum module.
+ * Search indexer for the forum module (deprecated fallback).
+ *
+ * Transition-period copy of Modules\Forum\Indexers\Forum, kept in the
+ * search module so that forum module versions without their own
+ * indexers/ directory are still indexed. \Ilch\Search\Indexers prefers
+ * the convention class and only uses this one as a MAP fallback. Both
+ * classes write identical documents, so search behavior is the same in
+ * either case.
+ *
+ * This class will be removed from the search module once the forum
+ * module ships its own indexer (see the MAP docblock in
+ * \Ilch\Search\Indexers).
  *
  * Document model:
  * - topic: one row per topic (locale ''), title = topic title, body = '',
