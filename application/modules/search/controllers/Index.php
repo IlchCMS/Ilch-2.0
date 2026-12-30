@@ -119,8 +119,10 @@ class Index extends \Ilch\Controller\Frontend
         // Module filter; the param is named "filter" (not "module") so it
         // never collides with the URL's own module key when links are rebuilt.
         $filter = $this->input('filter');
-        // Allowlist = every module that has an indexer (MAP + convention).
-        if (!isset(\Ilch\Search\Indexers::modules()[$filter])) {
+        // Allowlist = every installed module that has an indexer: the
+        // documents of uninstalled modules are purged on uninstall, so
+        // their filter can never match anything.
+        if (!isset(\Ilch\Search\Indexers::installedModules()[$filter])) {
             $filter = '';
         }
 
@@ -244,9 +246,9 @@ class Index extends \Ilch\Controller\Frontend
     }
 
     /**
-     * Localized module name for every module that has an indexer (from the
-     * module table, same pattern as the admin overview; the module key
-     * itself when the module is unknown or the locale row is missing).
+     * Localized module name for every installed module that has an indexer
+     * (from the module table, same pattern as the admin overview; the
+     * module key itself when the locale row is missing).
      *
      * @return array<string, string> module key => localized name
      */
@@ -258,7 +260,7 @@ class Index extends \Ilch\Controller\Frontend
             : '';
 
         $labels = [];
-        foreach (\Ilch\Search\Indexers::modules() as $moduleKey => $class) {
+        foreach (\Ilch\Search\Indexers::installedModules() as $moduleKey => $class) {
             $moduleModel = $modulesMapper->getModulesByKey((string)$moduleKey, $locale);
             $labels[(string)$moduleKey] = $moduleModel !== null
                 ? $moduleModel->getName()

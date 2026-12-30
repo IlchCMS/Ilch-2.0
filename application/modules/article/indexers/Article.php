@@ -5,7 +5,7 @@
  * @package ilch
  */
 
-namespace Modules\Search\Indexers;
+namespace Modules\Article\Indexers;
 
 use Ilch\Database\Mysql;
 use Ilch\Registry;
