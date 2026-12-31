@@ -16,12 +16,17 @@ class Module extends \Ilch\Mapper
     protected array $cache = [];
 
     /**
-     * Gets all modules.
+     * Gets all modules that have localized content.
+     *
+     * Modules without a single modules_content row are excluded, as they
+     * were before the locale fallback was introduced (modules such as
+     * admin, error or install are never listed).
      *
      * The name and description are resolved for the locale of the
      * registered translator. If no content exists for that locale, the
      * English content is used as a fallback and the module key as the last
-     * resort, so a module is never hidden, no matter which locale is active.
+     * resort, so a module with localized content is never hidden, no
+     * matter which locale is active.
      *
      * @return ModuleModel[]
      */
@@ -46,7 +51,14 @@ class Module extends \Ilch\Mapper
             $query->join(['cf' => 'modules_content'], ['m.key = cf.key', new Expression('cf.locale = ' . $this->db()->escape($fallbackLocale, true))], 'LEFT');
         }
 
-        $query->join(['ex' => 'modules_php_extensions'], 'm.key = ex.key', 'LEFT', ['phpExtensions' => 'GROUP_CONCAT(ex.extension ORDER BY ex.extension)'])
+        // Modules without a single content row have never been listed by
+        // getModules() before (the old WHERE c.locale condition filtered
+        // them out), so they stay excluded.
+        $query->where(['EXISTS' => $this->db()->select()
+            ->fields(['mc.key'])
+            ->from(['mc' => 'modules_content'])
+            ->where(['mc.key = m.key'])])
+            ->join(['ex' => 'modules_php_extensions'], 'm.key = ex.key', 'LEFT', ['phpExtensions' => 'GROUP_CONCAT(ex.extension ORDER BY ex.extension)'])
             ->join(['lr' => 'modules_folderrights'], 'm.key = lr.key', 'LEFT', ['folderRights' => 'GROUP_CONCAT(lr.folder ORDER BY lr.folder)'])
             ->order(['name' => 'ASC'])
             ->group(['m.key']);

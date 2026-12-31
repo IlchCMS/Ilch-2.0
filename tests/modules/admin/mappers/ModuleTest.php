@@ -135,17 +135,39 @@ class ModuleTest extends DatabaseTestCase
     }
 
     /**
-     * Tests that getModules() uses the module key as the name when no
-     * content exists at all, so no module is hidden.
+     * Tests that getModules() excludes modules without a single content
+     * row, as they were never listed before the locale fallback.
+     */
+    public function testGetModulesExcludesModulesWithoutContent()
+    {
+        $this->db->delete()->from('modules_content')->where(['key' => 'lastwar'])->execute();
+
+        $modules = $this->out->getModules();
+
+        self::assertCount(1, $modules);
+        self::assertSame('admin', $modules[0]->getKey());
+        self::assertSame('Administration', $modules[0]->getName());
+    }
+
+    /**
+     * Tests that getModules() uses the module key as the name when the
+     * module has content for neither the active locale nor English, so
+     * the module is still listed.
      */
     public function testGetModulesFallsBackToModuleKey()
     {
         $translator = Registry::get('translator');
         $originalLocale = $translator->getLocale();
+        // zh_TW is neither a fixture locale nor the English fallback.
         $translator->setLocale('zh_TW');
 
         try {
+            // "lastwar" only has content for a third locale, so the
+            // requested locale and the English fallback both miss.
             $this->db->delete()->from('modules_content')->where(['key' => 'lastwar'])->execute();
+            $this->db->insert('modules_content')
+                ->values(['key' => 'lastwar', 'locale' => 'fr_FR', 'name' => 'Guerre finale', 'description' => 'Guerre finale'])
+                ->execute();
 
             $modules = $this->out->getModules();
 
@@ -158,7 +180,7 @@ class ModuleTest extends DatabaseTestCase
 
             // "admin" has an en_EN row, so its English name is used.
             self::assertSame('Administration', $byKey['admin']->getName());
-            // "lastwar" has no content rows, so its key is used as name.
+            // "lastwar" has no zh_TW or en_EN row, so its key is used as name.
             self::assertSame('lastwar', $byKey['lastwar']->getName());
 
             $content = $byKey['lastwar']->getContentForLocale('zh_TW');
