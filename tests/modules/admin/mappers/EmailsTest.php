@@ -152,6 +152,43 @@ class EmailsTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getEmail() falls back to the en_EN locale before falling
+     * back to de_DE when no row exists for the requested locale.
+     */
+    public function testGetEmailFallsBackToEnEn()
+    {
+        // Make the en_EN text differ from the de_DE one so the fallback
+        // is observable.
+        $this->db->update('emails')
+            ->values(['text' => 'Your installation was successful (en).'])
+            ->where(['moduleKey' => 'admin', 'type' => 'installSuccess', 'locale' => 'en_EN'])
+            ->execute();
+
+        $email = $this->out->getEmail('admin', 'installSuccess', 'zh_TW');
+
+        self::assertNotNull($email);
+        self::assertEquals('admin', $email->getModuleKey());
+        self::assertEquals('installSuccess', $email->getType());
+        self::assertEquals('Your installation was successful (en).', $email->getText());
+        self::assertEquals('en_EN', $email->getLocale());
+    }
+
+    /**
+     * Tests that getEmail() falls back to the de_DE locale as a last
+     * resort when neither the requested locale nor en_EN exists.
+     */
+    public function testGetEmailFallsBackToDeDeAsLastResort()
+    {
+        $email = $this->out->getEmail('lastwar', 'warStarted', 'zh_TW');
+
+        self::assertNotNull($email);
+        self::assertEquals('lastwar', $email->getModuleKey());
+        self::assertEquals('warStarted', $email->getType());
+        self::assertEquals('A new war has started.', $email->getText());
+        self::assertEquals('de_DE', $email->getLocale());
+    }
+
+    /**
      * Tests that getEmail() returns null if neither the locale nor the de_DE fallback exists.
      */
     public function testGetEmailNotFound()

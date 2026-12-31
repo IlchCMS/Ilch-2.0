@@ -108,7 +108,8 @@ class Emails extends \Ilch\Mapper
 
     /**
      * Gets the email for the given module key, type and locale.
-     * Falls back to the "de_DE" locale if no row exists for the given locale.
+     * Falls back to the "en_EN" locale if no row exists for the given
+     * locale and to the "de_DE" locale as a last resort.
      *
      * @param string $moduleKey
      * @param string $type
@@ -117,18 +118,20 @@ class Emails extends \Ilch\Mapper
      */
     public function getEmail(string $moduleKey, string $type, string $locale): ?EmailsModel
     {
-        $result = $this->db()->select('*')
-            ->from('emails')
-            ->where(['moduleKey' => $moduleKey, 'type' => $type, 'locale' => $locale])
-            ->execute()
-            ->fetchAssoc();
+        $result = null;
 
-        if (!$result) {
+        // Prefer the requested locale, then English as the universal
+        // fallback and German as a last resort.
+        foreach (array_unique([$locale, 'en_EN', 'de_DE']) as $candidateLocale) {
             $result = $this->db()->select('*')
                 ->from('emails')
-                ->where(['moduleKey' => $moduleKey, 'type' => $type, 'locale' => 'de_DE'])
+                ->where(['moduleKey' => $moduleKey, 'type' => $type, 'locale' => $candidateLocale])
                 ->execute()
                 ->fetchAssoc();
+
+            if (!empty($result)) {
+                break;
+            }
         }
 
         if (empty($result)) {
