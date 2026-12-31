@@ -99,6 +99,100 @@ class ModuleTest extends DatabaseTestCase
     }
 
     /**
+     * Tests that getModules() falls back to the English content for a locale
+     * without content rows, so no module is hidden.
+     */
+    public function testGetModulesFallsBackToEnglishLocale()
+    {
+        $translator = Registry::get('translator');
+        $originalLocale = $translator->getLocale();
+        $translator->setLocale('zh_TW');
+
+        try {
+            // Make the en_EN name differ from the de_DE one so the
+            // fallback is observable.
+            $this->db->update('modules_content')
+                ->values(['name' => 'Admin', 'description' => 'Admin description'])
+                ->where(['key' => 'admin', 'locale' => 'en_EN'])
+                ->execute();
+
+            $modules = $this->out->getModules();
+
+            self::assertCount(2, $modules);
+            self::assertSame('admin', $modules[0]->getKey());
+            self::assertSame('Admin', $modules[0]->getName());
+            self::assertSame('lastwar', $modules[1]->getKey());
+            self::assertSame('Last War', $modules[1]->getName());
+
+            // The content must be resolvable for the requested locale.
+            $content = $modules[0]->getContentForLocale('zh_TW');
+            self::assertNotNull($content);
+            self::assertSame('Admin', $content['name']);
+            self::assertSame('Admin description', $content['description']);
+        } finally {
+            $translator->setLocale($originalLocale);
+        }
+    }
+
+    /**
+     * Tests that getModules() excludes modules without a single content
+     * row.
+     */
+    public function testGetModulesExcludesModulesWithoutContent()
+    {
+        $this->db->delete()->from('modules_content')->where(['key' => 'lastwar'])->execute();
+
+        $modules = $this->out->getModules();
+
+        self::assertCount(1, $modules);
+        self::assertSame('admin', $modules[0]->getKey());
+        self::assertSame('Administration', $modules[0]->getName());
+    }
+
+    /**
+     * Tests that getModules() uses the module key as the name when the
+     * module has content for neither the active locale nor English, so
+     * the module is still listed.
+     */
+    public function testGetModulesFallsBackToModuleKey()
+    {
+        $translator = Registry::get('translator');
+        $originalLocale = $translator->getLocale();
+        // zh_TW is neither a fixture locale nor the English fallback.
+        $translator->setLocale('zh_TW');
+
+        try {
+            // "lastwar" only has content for a third locale, so the
+            // requested locale and the English fallback both miss.
+            $this->db->delete()->from('modules_content')->where(['key' => 'lastwar'])->execute();
+            $this->db->insert('modules_content')
+                ->values(['key' => 'lastwar', 'locale' => 'fr_FR', 'name' => 'Guerre finale', 'description' => 'Guerre finale'])
+                ->execute();
+
+            $modules = $this->out->getModules();
+
+            self::assertCount(2, $modules);
+
+            $byKey = [];
+            foreach ($modules as $module) {
+                $byKey[$module->getKey()] = $module;
+            }
+
+            // "admin" has an en_EN row, so its English name is used.
+            self::assertSame('Administration', $byKey['admin']->getName());
+            // "lastwar" has no zh_TW or en_EN row, so its key is used as name.
+            self::assertSame('lastwar', $byKey['lastwar']->getName());
+
+            $content = $byKey['lastwar']->getContentForLocale('zh_TW');
+            self::assertNotNull($content);
+            self::assertSame('lastwar', $content['name']);
+            self::assertSame('', $content['description']);
+        } finally {
+            $translator->setLocale($originalLocale);
+        }
+    }
+
+    /**
      * Tests that searchModules() returns an empty array for an empty query.
      */
     public function testSearchModulesEmptyQuery()

@@ -8,6 +8,7 @@
 namespace Ilch\Layout\Helper;
 
 use Ilch\Layout\Frontend;
+use Ilch\Registry;
 use Ilch\Request;
 use Ilch\Router;
 use Ilch\Translator;
@@ -155,6 +156,70 @@ class GetMenuTest extends DatabaseTestCase
                 'currentUrlModule' => 'jobs'
             ],
         ];
+    }
+
+    /**
+     * Tests that a menu item pointing to a box that has no content for the
+     * requested locale and no unlocalized content is skipped instead of
+     * causing a fatal error.
+     */
+    public function testGetMenuSkipsBoxWithoutContentForLocale()
+    {
+        $config = Registry::get('config');
+        $originalMultilingualAcp = $config->get('multilingual_acp');
+        $originalContentLanguage = $config->get('content_language');
+
+        // Enable multilingual ACP mode with a requested locale that differs
+        // from the content language, so the menu model resolves boxes for
+        // the requested locale.
+        $config->set('multilingual_acp', '1');
+        $config->set('content_language', 'de_DE');
+
+        // Create a box that only has German content and no unlocalized
+        // content, plus a root menu item pointing to it.
+        $boxId = $this->db->insert('boxes')
+            ->values(['date_created' => '2024-01-01 10:00:00'])
+            ->execute();
+        $this->db->insert('boxes_content')
+            ->values([
+                'box_id' => $boxId,
+                'content' => '<p>Inhalt der deutschen Box</p>',
+                'title' => 'Deutsche Box',
+                'locale' => 'de_DE',
+            ])
+            ->execute();
+        $this->db->insert('menu_items')
+            ->values([
+                'menu_id' => 1,
+                'sort' => 50,
+                'parent_id' => 0,
+                'page_id' => 0,
+                'box_id' => $boxId,
+                'type' => 4,
+                'title' => 'Deutsche Box',
+            ])
+            ->execute();
+
+        try {
+            $request = new Request();
+            $request->setModuleName('article');
+            $request->setControllerName('index');
+            $request->setActionName('index');
+            $layout = new Frontend($request, new Translator('en_EN'), new Router($request), '');
+            $layout->initializeHtmlPurifier();
+
+            $out = new GetMenu($layout);
+            $menu = $out->getMenu(1, '<h2>%s</h2>%c', GetMenu::DEFAULT_OPTIONS);
+
+            // The item without content for the requested locale is skipped.
+            self::assertStringNotContainsString('Deutsche Box', $menu);
+            // The other menu items and boxes are rendered as usual.
+            self::assertStringContainsString('Artikel', $menu);
+            self::assertStringContainsString('Inhalt der Testbox', $menu);
+        } finally {
+            $config->set('multilingual_acp', $originalMultilingualAcp);
+            $config->set('content_language', $originalContentLanguage);
+        }
     }
 
     /**

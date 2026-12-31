@@ -7,6 +7,7 @@
 
 namespace Modules\Admin\Mappers;
 
+use Ilch\Database\Mysql\Expression\Expression;
 use Modules\Admin\Models\Module as ModuleModel;
 use Modules\Admin\Mappers\Menu as MenuMapper;
 
@@ -15,23 +16,49 @@ class Module extends \Ilch\Mapper
     protected array $cache = [];
 
     /**
-     * Gets all modules.
+     * Gets all modules that have localized content. Modules without a
+     * single modules_content row are not listed.
+     *
+     * The name and description are resolved for the locale of the
+     * registered translator. If no content exists for that locale, the
+     * English content is used as a fallback and the module key as the last
+     * resort, so a module with localized content is never hidden, no
+     * matter which locale is active.
      *
      * @return ModuleModel[]
      */
     public function getModules(): array
     {
-        $modulesRows = $this->db()->select()
-            ->fields(['m.key', 'm.system', 'm.layout', 'm.hide_menu', 'm.version', 'm.link', 'm.icon_small', 'm.author'])
+        $locale = \Ilch\Registry::get('translator')->getLocale();
+        $fallbackLocale = 'en_EN';
+
+        $name = 'COALESCE(c.name, m.key)';
+        $description = 'COALESCE(c.description)';
+        if ($locale !== $fallbackLocale) {
+            $name = 'COALESCE(c.name, cf.name, m.key)';
+            $description = 'COALESCE(c.description, cf.description)';
+        }
+
+        $query = $this->db()->select()
+            ->fields(['m.key', 'm.system', 'm.layout', 'm.hide_menu', 'm.version', 'm.link', 'm.icon_small', 'm.author', 'name' => $name, 'description' => $description])
             ->from(['m' => 'modules'])
-            ->join(['c' => 'modules_content'], 'm.key = c.key', 'LEFT', ['c.locale', 'c.description', 'c.name'])
+            ->join(['c' => 'modules_content'], ['m.key = c.key', new Expression('c.locale = ' . $this->db()->escape($locale, true))], 'LEFT');
+
+        if ($locale !== $fallbackLocale) {
+            $query->join(['cf' => 'modules_content'], ['m.key = cf.key', new Expression('cf.locale = ' . $this->db()->escape($fallbackLocale, true))], 'LEFT');
+        }
+
+        // Only list modules that have at least one content row.
+        $query->where(['EXISTS' => $this->db()->select()
+            ->fields(['mc.key'])
+            ->from(['mc' => 'modules_content'])
+            ->where(['mc.key = m.key'])])
             ->join(['ex' => 'modules_php_extensions'], 'm.key = ex.key', 'LEFT', ['phpExtensions' => 'GROUP_CONCAT(ex.extension ORDER BY ex.extension)'])
             ->join(['lr' => 'modules_folderrights'], 'm.key = lr.key', 'LEFT', ['folderRights' => 'GROUP_CONCAT(lr.folder ORDER BY lr.folder)'])
-            ->where(['c.locale' => $this->db()->escape(\Ilch\Registry::get('translator')->getLocale())])
-            ->order(['c.name' => 'ASC'])
-            ->group(['m.key'])
-            ->execute()
-            ->fetchRows();
+            ->order(['name' => 'ASC'])
+            ->group(['m.key']);
+
+        $modulesRows = $query->execute()->fetchRows();
 
         $modules = [];
         foreach ($modulesRows as $moduleRow) {
@@ -41,7 +68,13 @@ class Module extends \Ilch\Mapper
             $moduleModel = new ModuleModel();
             $moduleModel->setByArray($moduleRow);
 
-            $moduleModel->addContent($moduleRow['locale'], ['name' => $moduleRow['name'], 'description' => $moduleRow['description']]);
+            // Key the content under the requested locale, so views can resolve
+            // it via getContentForLocale() even when the name and description
+            // came from the English fallback or the module key.
+            $moduleModel->addContent($locale, [
+                'name' => $moduleRow['name'] ?? $moduleRow['key'],
+                'description' => $moduleRow['description'] ?? ''
+            ]);
 
             $modules[] = $moduleModel;
             $this->cache[$moduleRow['key']] = $moduleModel;

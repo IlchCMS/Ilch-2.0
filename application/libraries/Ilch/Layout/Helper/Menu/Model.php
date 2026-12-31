@@ -187,6 +187,12 @@ class Model
                         // one instead of failing with an error or showing nothing.
                         $box = $this->boxMapper->getSelfBoxByIdLocale($item->getBoxId(), $locale) ?: $this->boxMapper->getSelfBoxByIdLocale($item->getBoxId());
 
+                        // Skip the menu item if the box has no content for the
+                        // requested locale and no unlocalized content.
+                        if ($box === null) {
+                            continue;
+                        }
+
                         // Purify content of user created box
                         $contentHtml = $this->layout->purify($box->getContent());
                     } else {
