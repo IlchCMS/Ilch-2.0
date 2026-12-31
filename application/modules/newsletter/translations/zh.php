@@ -1,0 +1,52 @@
+<?php
+
+/**
+ * @copyright Ilch 2
+ * @package ilch
+ */
+
+return [
+    'menuNewsletter' => '電子報',
+    'subject' => '主旨',
+    'date' => '日期',
+    'text' => '文字',
+    'from' => '寄件者',
+    'noNewsletter' => '無可用電子報。',
+    'sendSuccess' => '電子報已成功傳送。',
+    'show' => '顯示',
+    'add' => '寫',
+    'send' => '傳送',
+    'entry' => '訂閱',
+    'email' => '電子郵件',
+    'noEmails' => '無可用電子郵件地址。',
+    'subscribeSuccess' => '電子郵件地址已成功新增。',
+    'doubleOptInConfirm' => '請在寄給你的電子郵件中確認訂閱。',
+    'unsubscribeSuccess' => '電子郵件地址已成功移除。',
+    'subscribeFailed' => '訂閱失敗。',
+    'noReplyMailFooter' => '請勿回覆此電子郵件。此信箱無人監控，你將不會收到回覆。',
+    'mailUnreadable' => '若你無法閱讀 HTML 電子郵件，請點按<a href="' . BASE_URL . '/index.php/newsletter/index/show/id/%s">這裡</a>。',
+    'mailUnsubscribe' => '若你不希望收到我們的電子報，可隨時點按<a href="' . BASE_URL . '/index.php/newsletter/index/unsubscribe/selector/%s/code/%s">這裡</a>取消訂閱。',
+    'incompleteUnsubscribeUrl' => '取消訂閱電子報的 URL 無效。',
+    'incompleteDoubleOptInUrl' => '確認訂閱電子報的 URL 無效。',
+    'userName' => '使用者名稱',
+    'userEmail' => '電子郵件地址',
+    'userDateCreated' => '註冊日期',
+    'userGroups' => '使用者群組',
+    'groupName' => '群組名稱',
+    'groupAssignedUsers' => '「指派使用者」數量',
+    'receiver' => '收件者',
+    'doubleOptIn' => '雙重選擇加入',
+    'doubleOptInInfo' => '新訂閱者要求加入郵寄清單，但與未確認或單一選擇加入不同，會寄送確認電子郵件以驗證真的是他們本人。',
+    'doubleOptInSuccess' => '你已成功確認訂閱此電子報。',
+    'menuPanel' => '使用者面板',
+    'menuSettings' => '設定',
+    'setting' => '設定',
+    'submit' => '傳送',
+    'acceptNewsletter' => '接收電子報？',
+    'yes' => '是',
+    'no' => '否',
+    'panel' => '面板',
+    'dialog' => '訊息',
+    'gallery' => '圖庫',
+    'settingsSettings' => '設定',
+];

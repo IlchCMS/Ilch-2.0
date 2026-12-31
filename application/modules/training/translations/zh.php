@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * @copyright Ilch 2
+ * @package ilch
+ */
+
+return [
+    'menuTraining' => '訓練',
+    'noTraining' => '無可用項目',
+    'title' => '標題',
+    'text' => '文字',
+    'start' => '開始',
+    'end' => '結束',
+    'place' => '集合點',
+    'clock' => '點',
+    'at' => '於',
+    'otherInfo' => '其他資訊',
+    'visibleFor' => '可見對象',
+    'calendarShow' => '在行事曆中顯示訓練？',
+    'noOtherInfo' => '無其他可用資訊',
+    'entrant' => '參與者',
+    'trainDetails' => '訓練詳細資料',
+    'options' => '選項',
+    'join' => '加入',
+    'decline' => '拒絕',
+    'entrys' => '項目',
+    'voiceServer' => '語音伺服器',
+    'voiceServerIP' => '語音伺服器 IP 地址',
+    'voiceServerPW' => '語音伺服器密碼',
+    'gameServer' => '遊戲伺服器',
+    'gameServerIP' => '遊戲伺服器 IP 地址',
+    'gameServerPW' => '遊戲伺服器密碼',
+    'note' => '備註',
+    'contactPerson' => '聯絡人',
+    'searchUserHint' => '輸入名稱以搜尋使用者',
+    'noTrainings' => '無可用訓練',
+    'boxNexttrainingLimit' => '下一個訓練上限',
+    'periodEntry' => '週期',
+    'noPeriodEntry' => '無週期',
+    'repeatUntil' => '重複至',
+    'daily' => '每日',
+    'weekly' => '每週',
+    'monthly' => '每月',
+    'quarterly' => '每季',
+    'yearly' => '每年',
+    'days' => '天',
+    'periodEvery' => '每',
+    'weeks' => '週',
+    'months' => '月',
+    'quarter' => '季',
+    'years' => '年',
+];

@@ -11,7 +11,7 @@ class Config extends \Ilch\Config\Install
 {
     public $config = [
         'key' => 'sample',
-        'version' => '1.0.1',
+        'version' => '1.0.2',
         'icon_small' => '',
         'author' => '',
         'link' => '',

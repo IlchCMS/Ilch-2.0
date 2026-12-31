@@ -14,7 +14,7 @@ class Config extends Install
 {
     public array $config = [
         'key' => 'shop',
-        'version' => '1.5.0',
+        'version' => '1.5.1',
         'icon_small' => 'fa-solid fa-cart-shopping',
         'author' => 'blackcoder & LordSchirmer',
         'link' => 'https://ilch.de',
