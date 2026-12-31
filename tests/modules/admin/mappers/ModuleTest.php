@@ -136,7 +136,7 @@ class ModuleTest extends DatabaseTestCase
 
     /**
      * Tests that getModules() excludes modules without a single content
-     * row, as they were never listed before the locale fallback.
+     * row.
      */
     public function testGetModulesExcludesModulesWithoutContent()
     {

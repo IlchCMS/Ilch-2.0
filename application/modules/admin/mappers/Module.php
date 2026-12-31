@@ -16,11 +16,8 @@ class Module extends \Ilch\Mapper
     protected array $cache = [];
 
     /**
-     * Gets all modules that have localized content.
-     *
-     * Modules without a single modules_content row are excluded, as they
-     * were before the locale fallback was introduced (modules such as
-     * admin, error or install are never listed).
+     * Gets all modules that have localized content. Modules without a
+     * single modules_content row are not listed.
      *
      * The name and description are resolved for the locale of the
      * registered translator. If no content exists for that locale, the
@@ -51,9 +48,7 @@ class Module extends \Ilch\Mapper
             $query->join(['cf' => 'modules_content'], ['m.key = cf.key', new Expression('cf.locale = ' . $this->db()->escape($fallbackLocale, true))], 'LEFT');
         }
 
-        // Modules without a single content row have never been listed by
-        // getModules() before (the old WHERE c.locale condition filtered
-        // them out), so they stay excluded.
+        // Only list modules that have at least one content row.
         $query->where(['EXISTS' => $this->db()->select()
             ->fields(['mc.key'])
             ->from(['mc' => 'modules_content'])
