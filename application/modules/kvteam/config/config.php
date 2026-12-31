@@ -11,7 +11,7 @@ class Config extends \Ilch\Config\Install
 {
     public array $config = [
         'key' => 'kvteam',
-        'version' => '1.3.5',
+        'version' => '1.3.6',
         'icon_small' => 'fa-solid fa-users',
         'author' => 'Veldscholten, Kevin',
         'link' => 'https://ilch.de',

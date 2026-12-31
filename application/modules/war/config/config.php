@@ -15,7 +15,7 @@ class Config extends Install
 {
     public array $config = [
         'key' => 'war',
-        'version' => '1.16.8',
+        'version' => '1.16.9',
         'icon_small' => 'fa-solid fa-shield',
         'author' => 'Stantin, Thomas',
         'link' => 'https://ilch.de',

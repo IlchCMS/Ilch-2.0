@@ -15,7 +15,7 @@ class Config extends Install
 {
     public array $config = [
         'key' => 'gallery',
-        'version' => '1.24.5',
+        'version' => '1.24.6',
         'icon_small' => 'fa-regular fa-image',
         'author' => 'Stantin, Thomas',
         'link' => 'https://ilch.de',
