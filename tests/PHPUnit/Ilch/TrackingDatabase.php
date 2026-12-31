@@ -86,7 +86,6 @@ class TrackingDatabase extends Mysql
                 continue;
             }
 
-            $property->setAccessible(true);
             $property->setValue($this, $property->getValue($real));
         }
     }

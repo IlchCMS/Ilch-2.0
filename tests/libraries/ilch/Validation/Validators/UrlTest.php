@@ -93,7 +93,6 @@ class UrlTest extends TestCase
     public function testValidatorWithoutKnownHost()
     {
         $regExp = new ReflectionProperty(Url::class, 'regExp');
-        $regExp->setAccessible(true);
         $cachedRegExp = $regExp->getValue(null);
         $host = $_SERVER['HTTP_HOST'] ?? null;
 

@@ -701,12 +701,15 @@ class Modules extends \Ilch\Controller\Admin
      * loading its Config class.
      *
      * @param string $key Module key
+     * @param string|null $modulesBasePath Base directory of the module folders
      *
      * @return string|null Null if the version cannot be determined
      */
-    private function getOnDiskModuleVersion(string $key): ?string
+    private function getOnDiskModuleVersion(string $key, ?string $modulesBasePath = null): ?string
     {
-        $configPath = ROOT_PATH . '/application/modules/' . $key . '/config/config.php';
+        $modulesBasePath ??= ROOT_PATH . '/application/modules';
+
+        $configPath = $modulesBasePath . '/' . $key . '/config/config.php';
         if (!is_file($configPath)) {
             return null;
         }
