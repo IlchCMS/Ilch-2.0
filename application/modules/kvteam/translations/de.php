@@ -17,9 +17,6 @@ return [
     'privateMessage' => 'Private Nachricht',
     'email' => 'E-Mail',
     'profileHomepage' => 'Homepage',
-    'profileFacebook' => 'Facebook',
-    'profileTwitter' => 'Twitter',
-    'profileGoogle' => 'Google+',
 
     'notfound' => 'Eintrag nicht gefunden',
 ];

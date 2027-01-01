@@ -366,11 +366,10 @@ class Config extends \Ilch\Config\Install
                 (1, "website", 2, "fa-solid fa-globe", "", "", 1, 0),
                 (2, "facebook", 2, "fa-brands fa-facebook", "https://www.facebook.com/", "", 1, 1),
                 (3, "x", 2, "fa-brands fa-x-twitter", "https://x.com/", "", 1, 2),
-                (4, "google+", 2, "fa-brands fa-google-plus", "https://plus.google.com/", "", 1, 3),
-                (5, "steam", 2, "fa-brands fa-steam-square", "https://steamcommunity.com/id/", "", 1, 4),
-                (6, "twitch", 2, "fa-brands fa-twitch", "https://www.twitch.tv/", "", 1, 5),
-                (7, "teamspeak", 2, "fa-solid fa-headphones", "ts3server://", "", 1, 6),
-                (8, "discord", 2, "fa-brands fa-discord", "https://discord.gg/", "", 1, 7);
+                (4, "steam", 2, "fa-brands fa-steam-square", "https://steamcommunity.com/id/", "", 1, 3),
+                (5, "twitch", 2, "fa-brands fa-twitch", "https://www.twitch.tv/", "", 1, 4),
+                (6, "teamspeak", 2, "fa-solid fa-headphones", "ts3server://", "", 1, 5),
+                (7, "discord", 2, "fa-brands fa-discord", "https://discord.gg/", "", 1, 6);
 
             INSERT INTO `[prefix]_profile_trans` (`field_id`, `locale`, `name`) VALUES
                 (1, "de_DE", "Webseite"),
@@ -379,24 +378,21 @@ class Config extends \Ilch\Config\Install
                 (2, "en_EN", "Facebook"),
                 (3, "de_DE", "X"),
                 (3, "en_EN", "X"),
-                (4, "de_DE", "Google+"),
-                (4, "en_EN", "Google+"),
-                (5, "de_DE", "Steam"),
-                (5, "en_EN", "Steam"),
-                (6, "de_DE", "Twitch"),
-                (6, "en_EN", "Twitch"),
-                (7, "de_DE", "Teamspeak"),
-                (7, "en_EN", "Teamspeak"),
-                (8, "de_DE", "Discord"),
-                (8, "en_EN", "Discord"),
+                (4, "de_DE", "Steam"),
+                (4, "en_EN", "Steam"),
+                (5, "de_DE", "Twitch"),
+                (5, "en_EN", "Twitch"),
+                (6, "de_DE", "Teamspeak"),
+                (6, "en_EN", "Teamspeak"),
+                (7, "de_DE", "Discord"),
+                (7, "en_EN", "Discord"),
                 (1, "zh_TW", "網站"),
                 (2, "zh_TW", "Facebook"),
                 (3, "zh_TW", "X"),
-                (4, "zh_TW", "Google+"),
-                (5, "zh_TW", "Steam"),
-                (6, "zh_TW", "Twitch"),
-                (7, "zh_TW", "Teamspeak"),
-                (8, "zh_TW", "Discord");
+                (4, "zh_TW", "Steam"),
+                (5, "zh_TW", "Twitch"),
+                (6, "zh_TW", "Teamspeak"),
+                (7, "zh_TW", "Discord");
 
             INSERT INTO `[prefix]_user_menu` (`id`, `key`, `icon`, `position`) VALUES
                 (1, "user/panel/index", "fa-solid fa-house", 1),
@@ -1251,6 +1247,10 @@ class Config extends \Ilch\Config\Install
                 (6, "zh_TW", "Twitch"),
                 (7, "zh_TW", "Teamspeak"),
                 (8, "zh_TW", "Discord");');
+
+                // Remove the legacy Google+ profile field; stored content and
+                // labels are deleted via FK cascade.
+                $this->db()->query("DELETE FROM `[prefix]_profile_fields` WHERE `key` = 'google+';");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

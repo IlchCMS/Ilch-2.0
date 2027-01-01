@@ -97,8 +97,4 @@ return [
     'notificationMessage' => '%s 的新申請',
     'privateMessage' => '私人訊息',
     'website' => '首頁',
-    'profileFacebook' => 'Facebook',
-    'profileTwitter' => 'Twitter',
-    'profileGoogle' => 'Google+',
-    'profileSteam' => 'Steam',
 ];

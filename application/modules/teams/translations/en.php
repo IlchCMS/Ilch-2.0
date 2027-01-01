@@ -99,8 +99,4 @@ return [
 
     'privateMessage' => 'Private message',
     'website' => 'Homepage',
-    'profileFacebook' => 'Facebook',
-    'profileTwitter' => 'Twitter',
-    'profileGoogle' => 'Google+',
-    'profileSteam' => 'Steam',
 ];
