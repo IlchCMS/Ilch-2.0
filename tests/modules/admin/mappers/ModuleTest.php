@@ -338,11 +338,37 @@ class ModuleTest extends DatabaseTestCase
     }
 
     /**
-     * Tests that getModulesByKey() returns null when no content exists.
+     * Tests that getModulesByKey() falls back to the en_EN locale when no
+     * content exists for the given locale.
+     */
+    public function testGetModulesByKeyFallbackToEnglish()
+    {
+        $module = $this->out->getModulesByKey('admin', 'fr_FR');
+
+        self::assertNotNull($module);
+        self::assertSame('Administration', $module->getName());
+    }
+
+    /**
+     * Tests that getModulesByKey() falls back to the de_DE locale as a
+     * last resort when no content exists for the given locale or English.
+     */
+    public function testGetModulesByKeyFallbackToGerman()
+    {
+        $this->createTestModule('germanfallback', 'German Fallback');
+
+        $module = $this->out->getModulesByKey('germanfallback', 'fr_FR');
+
+        self::assertNotNull($module);
+        self::assertSame('German Fallback', $module->getName());
+    }
+
+    /**
+     * Tests that getModulesByKey() returns null when no content exists for
+     * the requested locale nor for the fallback locales.
      */
     public function testGetModulesByKeyNotFound()
     {
-        self::assertNull($this->out->getModulesByKey('admin', 'fr_FR'));
         self::assertNull($this->out->getModulesByKey('unknown', 'de_DE'));
     }
 
@@ -551,6 +577,31 @@ class ModuleTest extends DatabaseTestCase
         // The other module must remain untouched.
         $modules = $this->out->getModules();
         self::assertSame('Administration', $modules[0]->getName());
+    }
+
+    /**
+     * Tests that save() inserts a content row for a locale that does not
+     * exist yet, even when content for other locales exists.
+     */
+    public function testSaveInsertsNewLocaleContent()
+    {
+        $this->createTestModule('localeinsert', 'Locale Insert');
+
+        $module = $this->out->getModuleByKey('localeinsert', true);
+        $module->addContent('zh_TW', ['name' => 'Locale Insert (zh)', 'description' => 'A test module']);
+
+        $result = $this->out->save($module);
+
+        self::assertTrue($result);
+
+        $content = $this->out->getModulesByKey('localeinsert', 'zh_TW');
+        self::assertNotNull($content);
+        self::assertSame('Locale Insert (zh)', $content->getName());
+
+        // The existing de_DE row must remain untouched.
+        $contentDe = $this->out->getModulesByKey('localeinsert', 'de_DE');
+        self::assertNotNull($contentDe);
+        self::assertSame('Locale Insert', $contentDe->getName());
     }
 
     /**
