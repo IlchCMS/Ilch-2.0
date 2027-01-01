@@ -13,26 +13,34 @@ class ProfileFieldsTranslation extends \Ilch\Mapper
 {
     /**
      * Returns all ProfileFieldTranslation found by the locale.
+     * Falls back to the "en_EN" locale if no row exists for the given
+     * locale and to the "de_DE" locale as a last resort.
      *
      * @param string $locale
      * @return array()|\Modules\User\Models\ProfileFieldTranslation
      */
     public function getProfileFieldTranslationByLocale(string $locale): array
     {
-        $profileFieldTranslationRows = $this->db()->select('*')
-            ->from('profile_trans')
-            ->where(['locale' => $locale])
-            ->execute()
-            ->fetchRows();
-
         $profileFieldsTranslation = [];
-        if (!empty($profileFieldTranslationRows)) {
+
+        // Prefer the requested locale, then English as the universal
+        // fallback and German as a last resort.
+        foreach (array_unique([$locale, 'en_EN', 'de_DE']) as $candidateLocale) {
+            $profileFieldTranslationRows = $this->db()->select('*')
+                ->from('profile_trans')
+                ->where(['locale' => $candidateLocale])
+                ->execute()
+                ->fetchRows();
+
             foreach ($profileFieldTranslationRows as $profileFieldTranslationRow) {
-                $profileFieldTranslation = $this->loadFromArray($profileFieldTranslationRow);
-                $profileFieldsTranslation[] = $profileFieldTranslation;
+                $fieldId = (int) $profileFieldTranslationRow['field_id'];
+                if (!isset($profileFieldsTranslation[$fieldId])) {
+                    $profileFieldsTranslation[$fieldId] = $this->loadFromArray($profileFieldTranslationRow);
+                }
             }
         }
-        return $profileFieldsTranslation;
+
+        return array_values($profileFieldsTranslation);
     }
 
     /**
