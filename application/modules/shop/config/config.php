@@ -271,6 +271,12 @@ class Config extends Install
                         <p>&nbsp;</p>
                         <p>Best regards</p>
                         <p>Administrator</p>", "en_EN"),
+                    ("shop", "order_confirmed_mail", "訂單已收到", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>您在 <i>{shopname}</i> 上的訂單已收到。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW"),
                     ("shop", "send_invoice_mail", "Ihre Rechnung", "<p>Sehr geehrte(r) <b>{name}</b>,</p>
                         <p>&nbsp;</p>
                         <p>hiermit erhalten Sie die Rechnung für Ihre Bestellung auf <i>{shopname}</i>. Die Rechnung befindet sich im Anhang dieser E-Mail.</p>
@@ -287,6 +293,14 @@ class Config extends Install
                         <p>&nbsp;</p>
                         <p>Best regards</p>
                         <p>Administrator</p>", "en_EN"),
+                    ("shop", "send_invoice_mail", "您的發票", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>隨附您在 <i>{shopname}</i> 上訂單的發票。發票位於本郵件的附件中。</p>
+                        <p>您可以使用以下連結直接支付該發票：</p>
+                        <p>{paymentLink}</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW"),
                     ("shop", "send_invoice_mail_no_paymentlink", "Ihre Rechnung", "<p>Sehr geehrte(r) <b>{name}</b>,</p>
                         <p>&nbsp;</p>
                         <p>hiermit erhalten Sie die Rechnung für Ihre Bestellung auf <i>{shopname}</i>. Die Rechnung befindet sich im Anhang dieser E-Mail.</p>
@@ -298,7 +312,13 @@ class Config extends Install
                         <p>hereby you receive the invoice for your order at <i>{shopname}</i>. The invoice is in the attachment of this e-mail.</p>
                         <p>&nbsp;</p>
                         <p>Best regards</p>
-                        <p>Administrator</p>", "en_EN");
+                        <p>Administrator</p>", "en_EN"),
+                    ("shop", "send_invoice_mail_no_paymentlink", "您的發票", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>隨附您在 <i>{shopname}</i> 上訂單的發票。發票位於本郵件的附件中。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");
 
 /***   example entries   ***/
 
@@ -495,6 +515,31 @@ class Config extends Install
             case '1.5.0':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('shop', 'zh_TW', '商店', '在這裡，你可以建立一個小商店。');");
+
+                // Add missing zh_TW email templates.
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                    ("shop", "order_confirmed_mail", "訂單已收到", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>您在 <i>{shopname}</i> 上的訂單已收到。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                    ("shop", "send_invoice_mail", "您的發票", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>隨附您在 <i>{shopname}</i> 上訂單的發票。發票位於本郵件的附件中。</p>
+                        <p>您可以使用以下連結直接支付該發票：</p>
+                        <p>{paymentLink}</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                    ("shop", "send_invoice_mail_no_paymentlink", "您的發票", "<p>親愛的 <b>{name}</b>：</p>
+                        <p>&nbsp;</p>
+                        <p>隨附您在 <i>{shopname}</i> 上訂單的發票。發票位於本郵件的附件中。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");');
         }
     }
 
