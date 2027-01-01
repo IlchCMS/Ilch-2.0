@@ -388,7 +388,15 @@ class Config extends \Ilch\Config\Install
                 (7, "de_DE", "Teamspeak"),
                 (7, "en_EN", "Teamspeak"),
                 (8, "de_DE", "Discord"),
-                (8, "en_EN", "Discord");
+                (8, "en_EN", "Discord"),
+                (1, "zh_TW", "網站"),
+                (2, "zh_TW", "Facebook"),
+                (3, "zh_TW", "X"),
+                (4, "zh_TW", "Google+"),
+                (5, "zh_TW", "Steam"),
+                (6, "zh_TW", "Twitch"),
+                (7, "zh_TW", "Teamspeak"),
+                (8, "zh_TW", "Discord");
 
             INSERT INTO `[prefix]_user_menu` (`id`, `key`, `icon`, `position`) VALUES
                 (1, "user/panel/index", "fa-solid fa-house", 1),
@@ -1232,6 +1240,17 @@ class Config extends \Ilch\Config\Install
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('user', 'zh_TW', '使用者', '在這裡，您可以建立使用者。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('login', 'user', 'zh_TW', '登入');");
+
+                // Add missing zh_TW profile field labels.
+                $this->db()->query('INSERT INTO `[prefix]_profile_trans` (`field_id`, `locale`, `name`) VALUES
+                (1, "zh_TW", "網站"),
+                (2, "zh_TW", "Facebook"),
+                (3, "zh_TW", "X"),
+                (4, "zh_TW", "Google+"),
+                (5, "zh_TW", "Steam"),
+                (6, "zh_TW", "Twitch"),
+                (7, "zh_TW", "Teamspeak"),
+                (8, "zh_TW", "Discord");');
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
