@@ -213,7 +213,7 @@ return [
     'lang_sr' => '塞爾維亞語',
     'lang_ss' => '斯瓦濟語',
     'lang_st' => '塞索托語',
-    'lang_su' => '蘇丹語',
+    'lang_su' => '巽他語',
     'lang_sv' => '瑞典語',
     'lang_sw' => '斯瓦希里語',
     'lang_ta' => '坦米爾語',
