@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Statistic',
                 'description' => 'Here you can show the Site statistic.',
             ],
+            'zh_TW' => [
+                'name' => '統計',
+                'description' => '在此可查看網站統計。',
+            ],
         ],
         'boxes' => [
             'online' => [
@@ -30,6 +34,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Online'
+                ],
+                'zh_TW' => [
+                    'name' => '線上'
                 ]
             ],
             'stats' => [
@@ -38,6 +45,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Statistic'
+                ],
+                'zh_TW' => [
+                    'name' => '統計'
                 ]
             ],
         ]
@@ -269,6 +279,11 @@ class Config extends \Ilch\Config\Install
                         ->updateTask('statistic.aggregateVisits', ['payload' => $payload]);
                 }
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('statistic', 'zh_TW', '統計', '在此可查看網站統計。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('online', 'statistic', 'zh_TW', '線上');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('stats', 'statistic', 'zh_TW', '統計');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Cookie Consent',
                 'description' => 'Here you can manage the cookie consent.',
             ],
+            'zh_TW' => [
+                'name' => 'Cookie 同意',
+                'description' => '在此可管理 Cookie 同意設定。',
+            ],
         ]
     ];
 
@@ -72,6 +76,9 @@ class Config extends \Ilch\Config\Install
             case "2.2.16":
                 removeDir(ROOT_PATH . '/static/js/cookieconsent');
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('cookieconsent', 'zh_TW', 'Cookie 同意', '在此可管理 Cookie 同意設定。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

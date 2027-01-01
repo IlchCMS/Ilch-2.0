@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Privacy Policy',
                 'description' => 'Here you can manage your Privacy Policy.',
             ],
+            'zh_TW' => [
+                'name' => '隱私權政策',
+                'description' => '在此可管理隱私權政策。',
+            ],
         ]
     ];
 
@@ -66,6 +70,9 @@ class Config extends \Ilch\Config\Install
             case "2.1.60":
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('privacy', 'zh_TW', '隱私權政策', '在此可管理隱私權政策。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

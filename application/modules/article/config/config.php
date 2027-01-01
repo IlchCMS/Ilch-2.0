@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Articles',
                 'description' => 'Here you can manage the Articles / News.',
             ],
+            'zh_TW' => [
+                'name' => '文章',
+                'description' => '在此可管理文章／新聞。',
+            ],
         ],
         'boxes' => [
             'article' => [
@@ -32,6 +36,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Article'
+                ],
+                'zh_TW' => [
+                    'name' => '文章'
                 ]
             ],
             'archive' => [
@@ -40,6 +47,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Article Archive'
+                ],
+                'zh_TW' => [
+                    'name' => '文章封存'
                 ]
             ],
             'categories' => [
@@ -48,6 +58,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Article Categories'
+                ],
+                'zh_TW' => [
+                    'name' => '文章分類'
                 ]
             ],
             'keywords' => [
@@ -56,6 +69,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Article Keywords'
+                ],
+                'zh_TW' => [
+                    'name' => '文章關鍵字'
                 ]
             ]
         ]
@@ -147,6 +163,13 @@ class Config extends \Ilch\Config\Install
             case "2.1.60":
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('article', 'zh_TW', '文章', '在此可管理文章／新聞。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('article', 'article', 'zh_TW', '文章');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('archive', 'article', 'zh_TW', '文章封存');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('categories', 'article', 'zh_TW', '文章分類');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('keywords', 'article', 'zh_TW', '文章關鍵字');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

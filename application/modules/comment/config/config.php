@@ -23,6 +23,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Comments',
                 'description' => 'Here you can manage all comments.',
             ],
+            'zh_TW' => [
+                'name' => '留言',
+                'description' => '在此可管理所有留言。',
+            ],
         ],
         'boxes' => [
             'comments' => [
@@ -31,6 +35,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Comments'
+                ],
+                'zh_TW' => [
+                    'name' => '留言'
                 ]
             ]
         ]
@@ -76,6 +83,10 @@ class Config extends \Ilch\Config\Install
                     $databaseConfig->set('comment_commentsPerPage', '50');
                 }
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('comment', 'zh_TW', '留言', '在此可管理所有留言。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('comments', 'comment', 'zh_TW', '留言');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

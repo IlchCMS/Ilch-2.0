@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Contact',
                 'description' => 'Here you can manage your contacts.',
             ],
+            'zh_TW' => [
+                'name' => '聯絡',
+                'description' => '在此可管理聯絡資料。',
+            ],
         ]
     ];
 
@@ -60,6 +64,9 @@ class Config extends \Ilch\Config\Install
             case "2.1.51":
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-envelope' WHERE `key` = 'contact';");
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('contact', 'zh_TW', '聯絡', '在此可管理聯絡資料。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -23,6 +23,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Cron job',
                 'description' => 'Token-protected endpoint for the update check and due scheduler tasks.',
             ],
+            'zh_TW' => [
+                'name' => '排程任務',
+                'description' => '令牌保護的端點，用於更新檢查與到期的排程任務。',
+            ],
         ],
     ];
 
@@ -56,6 +60,9 @@ class Config extends \Ilch\Config\Install
                         ->execute();
                 }
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('cron', 'zh_TW', '排程任務', '令牌保護的端點，用於更新檢查與到期的排程任務。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
