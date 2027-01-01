@@ -16,8 +16,5 @@ return [
     'privateMessage' => '私人訊息',
     'email' => '電子郵件',
     'profileHomepage' => '首頁',
-    'profileFacebook' => 'Facebook',
-    'profileTwitter' => 'Twitter',
-    'profileGoogle' => 'Google+',
     'notfound' => '找不到項目',
 ];
