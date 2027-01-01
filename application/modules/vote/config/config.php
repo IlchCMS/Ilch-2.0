@@ -26,6 +26,10 @@ class Config extends \Ilch\Config\Install
             'en_EN' => [
                 'name' => 'Vote',
                 'description' => 'Enables you to create and manage votes, which can be shown on a page or inside of a box.',
+            ],
+            'zh_TW' => [
+                'name' => '投票',
+                'description' => '讓你建立並管理投票，可顯示在頁面或盒中。'
             ]
         ],
         'boxes' => [
@@ -35,6 +39,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Vote'
+                ],
+                'zh_TW' => [
+                    'name' => '投票'
                 ]
             ]
         ],
@@ -258,6 +265,11 @@ class Config extends \Ilch\Config\Install
 
                 // Prevent duplicate poll_id/ip combinations in the database itself.
                 $this->db()->query('ALTER TABLE `[prefix]_poll_ip` ADD UNIQUE KEY `UNQ_[prefix]_poll_ip` (`poll_id`, `ip`) USING BTREE;');
+                // no break
+            case '1.14.3':
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('vote', 'zh_TW', '投票', '讓你建立並管理投票，可顯示在頁面或盒中。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('vote', 'vote', 'zh_TW', '投票');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

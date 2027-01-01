@@ -26,6 +26,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Link Us',
                 'description' => 'Provides HTML code or BBCode for others to link to your website.',
             ],
+            'zh_TW' => [
+                'name' => '連結我們',
+                'description' => '提供 HTML 程式碼或 BBCode，讓其他人連結到你的網站。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -82,6 +86,11 @@ class Config extends \Ilch\Config\Install
             case "1.7.0":
             case "1.7.1":
             case "1.7.2":
+            case "1.7.3":
+                // no break
+            case "1.7.4":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('linkus', 'zh_TW', '連結我們', '提供 HTML 程式碼或 BBCode，讓其他人連結到你的網站。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

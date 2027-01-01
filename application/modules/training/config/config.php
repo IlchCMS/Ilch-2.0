@@ -27,6 +27,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Training',
                 'description' => 'Can be used to plan trainings, which optionally can be added to the calendar. The next trainings can be shown with a box.',
             ],
+            'zh_TW' => [
+                'name' => '訓練',
+                'description' => '可用來規劃訓練，並可選擇性地加入行事曆。可以使用盒顯示接下來幾場訓練。'
+            ],
         ],
         'boxes' => [
             'nexttraining' => [
@@ -35,6 +39,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Next Training'
+                ],
+                'zh_TW' => [
+                    'name' => '下次訓練'
                 ]
             ]
         ],
@@ -304,6 +311,14 @@ class Config extends \Ilch\Config\Install
             case "1.10.1":
             case "1.10.2":
             case "1.10.3":
+            case "1.10.4":
+                // no break
+            case "1.10.5":
+                // no break
+            case "1.10.6":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('training', 'zh_TW', '訓練', '可用來規劃訓練，並可選擇性地加入行事曆。可以使用盒顯示接下來幾場訓練。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('nexttraining', 'training', 'zh_TW', '下次訓練');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Birthday',
                 'description' => 'Provides an overview page of birthdays and a birthday-box.',
             ],
+            'zh_TW' => [
+                'name' => '生日',
+                'description' => '提供生日一覽頁面與生日盒。'
+            ],
         ],
         'boxes' => [
             'birthday' => [
@@ -32,6 +36,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Birthday'
+                ],
+                'zh_TW' => [
+                    'name' => '生日'
                 ]
             ]
         ],
@@ -66,6 +73,7 @@ class Config extends \Ilch\Config\Install
         switch ($installedVersion) {
             case '1.0':
             case '1.1':
+            case '1.2':
             case '1.2.0':
             case '1.3.0':
                 // Update description
@@ -80,6 +88,11 @@ class Config extends \Ilch\Config\Install
             case '1.6.0':
             case '1.7.0':
             case '1.7.1':
+                // no break
+            case '1.7.2':
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('birthday', 'zh_TW', '生日', '提供生日一覽頁面與生日盒。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('birthday', 'birthday', 'zh_TW', '生日');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

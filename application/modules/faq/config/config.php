@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'F.A.Q.',
                 'description' => 'A FAQ module (frequently asked questions) with categories, options regarding the sorting and a search function.',
             ],
+            'zh_TW' => [
+                'name' => '常見問題',
+                'description' => '一個常見問題（FAQ）模組，具有分類、排序選項與搜尋功能。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -193,6 +197,13 @@ class Config extends \Ilch\Config\Install
             case "1.10.0":
             case "1.10.1":
             case "1.10.2":
+            case "1.10.3":
+                // no break
+            case "1.10.4":
+                // no break
+            case "1.10.5":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('faq', 'zh_TW', '常見問題', '一個常見問題（FAQ）模組，具有分類、排序選項與搜尋功能。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -29,6 +29,10 @@ class Config extends Install
                 'name' => 'Gallery',
                 'description' => 'Here you can create galleries, which can be sorted in categories.',
             ],
+            'zh_TW' => [
+                'name' => '圖庫',
+                'description' => '在這裡，你可以建立可按分類排序的圖庫。'
+            ],
         ],
         'boxes' => [
             'pictureofx' => [
@@ -37,6 +41,9 @@ class Config extends Install
                 ],
                 'en_EN' => [
                     'name' => 'Picture of X'
+                ],
+                'zh_TW' => [
+                    'name' => '圖片 X'
                 ]
             ]
         ],
@@ -250,6 +257,14 @@ class Config extends Install
             case "1.24.0":
             case "1.24.1":
             case "1.24.2":
+            case "1.24.3":
+                // no break
+            case "1.24.4":
+                // no break
+            case "1.24.5":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('gallery', 'zh_TW', '圖庫', '在這裡，你可以建立可按分類排序的圖庫。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('pictureofx', 'gallery', 'zh_TW', '圖片 X');");
         }
 
         return '"' . $this->config['key'] . '" Update function executed.';

@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Partner',
                 'description' => 'You can create new partners, which can be shown on a site or inside of a box.',
             ],
+            'zh_TW' => [
+                'name' => '合作夥伴',
+                'description' => '你可以建立新夥伴，並顯示在頁面或盒中。'
+            ],
         ],
         'boxes' => [
             'partner' => [
@@ -32,6 +36,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Partner'
+                ],
+                'zh_TW' => [
+                    'name' => '合作夥伴'
                 ]
             ]
         ],
@@ -115,6 +122,14 @@ class Config extends \Ilch\Config\Install
             case "1.13.0":
             case "1.14.0":
             case "1.14.1":
+            case "1.14.2":
+                // no break
+            case "1.14.3":
+                // no break
+            case "1.14.4":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('partner', 'zh_TW', '合作夥伴', '你可以建立新夥伴，並顯示在頁面或盒中。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('partner', 'partner', 'zh_TW', '合作夥伴');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

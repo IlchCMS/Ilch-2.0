@@ -27,6 +27,10 @@ class Config extends Install
                 'name' => 'Newsletter',
                 'description' => 'Module to send newsletters. Visitors can subscribe to your newsletter in a box.',
             ],
+            'zh_TW' => [
+                'name' => '電子報',
+                'description' => '用於發送電子報的模組。訪客可以在盒中訂閱你的電子報。'
+            ],
         ],
         'boxes' => [
             'newsletter' => [
@@ -35,6 +39,9 @@ class Config extends Install
                 ],
                 'en_EN' => [
                     'name' => 'Newsletter'
+                ],
+                'zh_TW' => [
+                    'name' => '電子報'
                 ]
             ]
         ],
@@ -151,6 +158,14 @@ class Config extends Install
             case "1.8.0":
             case "1.8.1":
             case "1.8.2":
+            case "1.8.3":
+                // no break
+            case "1.8.4":
+                // no break
+            case "1.8.5":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('newsletter', 'zh_TW', '電子報', '用於發送電子報的模組。訪客可以在盒中訂閱你的電子報。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('newsletter', 'newsletter', 'zh_TW', '電子報');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -27,6 +27,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Guestbook',
                 'description' => 'A guestbook with optional welcome message. New entries can be shown only after approval if wished.',
             ],
+            'zh_TW' => [
+                'name' => '留言板',
+                'description' => '可選歡迎訊息的留言板。如有需要，新條目須經核准後才會顯示。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '8.1'
@@ -96,6 +100,13 @@ class Config extends \Ilch\Config\Install
             case "1.14.1":
             case "1.14.2":
             case "1.14.3":
+            case "1.14.4":
+                // no break
+            case "1.14.5":
+                // no break
+            case "1.14.6":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('guestbook', 'zh_TW', '留言板', '可選歡迎訊息的留言板。如有需要，新條目須經核准後才會顯示。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

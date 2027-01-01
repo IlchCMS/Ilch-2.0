@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Checkout',
                 'description' => 'The basic version of the checkout-module. Here you can manage your clan cash.',
             ],
+            'zh_TW' => [
+                'name' => '結帳',
+                'description' => '結帳模組的基本版。在這裡，你可以管理氏族現金。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -92,6 +96,13 @@ class Config extends \Ilch\Config\Install
                 $this->db()->update('modules')->values(['icon_small' => $this->config['icon_small']])->where(['key' => $this->config['key']])->execute();
                 // no break
             case "1.5.0":
+            case "1.6.0":
+                // no break
+            case "1.6.1":
+                // no break
+            case "1.6.2":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('checkoutbasic', 'zh_TW', '結帳', '結帳模組的基本版。在這裡，你可以管理氏族現金。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

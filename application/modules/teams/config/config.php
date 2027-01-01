@@ -27,6 +27,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Teams',
                 'description' => 'You can add or edit teams and manage applications for these teams.',
             ],
+            'zh_TW' => [
+                'name' => '團隊',
+                'description' => '你可以新增或編輯團隊，並管理這些團隊的申請。'
+            ],
         ],
         'ilchCore' => '2.2.23',
         'phpVersion' => '8.1',
@@ -247,6 +251,7 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-users' WHERE `key` = 'teams';");
                 // no break
             case "1.22.0":
+            case "1.22.1":
             case "1.23.0":
             case "1.23.1":
             case "1.24.0":
@@ -270,6 +275,9 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_teams` ADD COLUMN `optCollapse` TINYINT(1) NOT NULL DEFAULT 0 AFTER `notifyLeader`;');
                 $this->db()->query('ALTER TABLE `[prefix]_teams` ADD COLUMN `optAvatars` TINYINT(1) NOT NULL DEFAULT 0 AFTER `optCollapse`;');
                 // no break
+            case "1.26.0":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('teams', 'zh_TW', '團隊', '你可以新增或編輯團隊，並管理這些團隊的申請。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -27,6 +27,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Events',
                 'description' => 'You can add or modify events. These events can be shown on a page or inside a box.',
             ],
+            'zh_TW' => [
+                'name' => '活動',
+                'description' => '你可以新增或修改活動。這些活動可以顯示在頁面或盒中。'
+            ],
         ],
         'boxes' => [
             'events' => [
@@ -35,6 +39,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Events'
+                ],
+                'zh_TW' => [
+                    'name' => '活動'
                 ]
             ]
         ],
@@ -246,6 +253,10 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('ALTER TABLE `[prefix]_events_entrants` ADD CONSTRAINT `FK_[prefix]_events_entrants_events` FOREIGN KEY (`event_id`) REFERENCES `[prefix]_events` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 }
                 // no break
+            case "1.23.10":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('events', 'zh_TW', '活動', '你可以新增或修改活動。這些活動可以顯示在頁面或盒中。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('events', 'events', 'zh_TW', '活動');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Jobs',
                 'description' => 'With this module you can show job openinings on your website.',
             ],
+            'zh_TW' => [
+                'name' => '工作',
+                'description' => '使用此模組，你可以在網站上展示工作機會。'
+            ],
         ],
         'boxes' => [
             'jobs' => [
@@ -32,6 +36,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Jobs'
+                ],
+                'zh_TW' => [
+                    'name' => '工作'
                 ]
             ]
         ],
@@ -84,6 +91,11 @@ class Config extends \Ilch\Config\Install
             case "1.6.1":
             case "1.7.0":
             case "1.7.1":
+                // no break
+            case "1.7.2":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('jobs', 'zh_TW', '工作', '使用此模組，你可以在網站上展示工作機會。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('jobs', 'jobs', 'zh_TW', '工作');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
