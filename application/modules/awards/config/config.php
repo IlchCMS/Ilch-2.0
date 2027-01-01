@@ -25,6 +25,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Awards',
                 'description' => 'Here you can award users or teams an award.',
             ],
+            'zh_TW' => [
+                'name' => '獎項',
+                'description' => '在這裡，你可以授予使用者或團隊獎項。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -140,6 +144,13 @@ class Config extends \Ilch\Config\Install
                 // no break
             case '1.12.2':
                 // no break
+            case '1.12.3':
+                // no break
+            case '1.12.4':
+                // no break
+            case '1.12.5':
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('awards', 'zh_TW', '獎項', '在這裡，你可以授予使用者或團隊獎項。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

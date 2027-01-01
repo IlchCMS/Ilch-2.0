@@ -28,6 +28,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Calendar',
                 'description' => 'A simple calendar. Appointments can be entered in the admincenter.',
             ],
+            'zh_TW' => [
+                'name' => '行事曆',
+                'description' => '一個簡單的行事曆。可以在管理中心新增項目。'
+            ],
         ],
         'boxes' => [
             'calendar' => [
@@ -36,6 +40,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Calendar'
+                ],
+                'zh_TW' => [
+                    'name' => '行事曆'
                 ]
             ]
         ],
@@ -282,10 +289,13 @@ class Config extends \Ilch\Config\Install
                 // Add new enabled column to the calendar_events table.
                 $this->db()->query('ALTER TABLE `[prefix]_calendar_events` ADD COLUMN `enabled` TINYINT(1) NOT NULL DEFAULT \'1\' AFTER `url`;');
                 // no break
-            case "1.20.0":
+            case "1.12.0":
                 // Remove old version of FullCalendar as this version comes with version 7.2.0.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.1.5/');
-                // no break
+
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('calendar', 'zh_TW', '行事曆', '一個簡單的行事曆。可以在管理中心新增項目。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('calendar', 'calendar', 'zh_TW', '行事曆');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Checkout INTL',
                 'description' => 'Here you can manage your clan cash.',
             ],
+            'zh_TW' => [
+                'name' => '國際結帳',
+                'description' => '在這裡，你可以管理氏族現金。'
+            ],
         ],
         'phpExtensions' => [
             'intl'
@@ -95,6 +99,11 @@ class Config extends \Ilch\Config\Install
                 $this->db()->update('modules')->values(['icon_small' => $this->config['icon_small']])->where(['key' => $this->config['key']])->execute();
                 // no break
             case "1.5.0":
+            case "1.6.2":
+                // no break
+            case "1.6.3":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('checkout', 'zh_TW', '國際結帳', '在這裡，你可以管理氏族現金。');");
         }
 
         return 'Update function executed.';

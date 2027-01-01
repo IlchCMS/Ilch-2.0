@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Links',
                 'description' => 'With this you can link other websites with banners and descriptions. Further they can be categorized.',
             ],
+            'zh_TW' => [
+                'name' => '連結',
+                'description' => '你可以用橫幅與說明將其他網站連結起來，也可以將它們分類。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -140,6 +144,12 @@ class Config extends \Ilch\Config\Install
                     CONSTRAINT `FK_[prefix]_link_links_access_groups` FOREIGN KEY (`group_id`) REFERENCES `[prefix]_groups` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
                     CONSTRAINT `FK_[prefix]_link_links_access_links` FOREIGN KEY (`link_id`) REFERENCES `[prefix]_link_links` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+                // no break
+            case "1.12.0":
+                // no break
+            case "1.12.1":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('link', 'zh_TW', '連結', '你可以用橫幅與說明將其他網站連結起來，也可以將它們分類。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

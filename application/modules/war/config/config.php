@@ -29,6 +29,10 @@ class Config extends Install
                 'name' => 'War',
                 'description' => 'Module to manage wars. You can add own groups and opponents.',
             ],
+            'zh_TW' => [
+                'name' => '戰爭',
+                'description' => '用於管理戰爭的模組。你可以新增自己的團隊與對手。'
+            ],
         ],
         'boxes' => [
             'nextwar' => [
@@ -37,6 +41,9 @@ class Config extends Install
                 ],
                 'en_EN' => [
                     'name' => 'Next War'
+                ],
+                'zh_TW' => [
+                    'name' => '下一場戰爭'
                 ]
             ],
             'lastwar' => [
@@ -45,6 +52,9 @@ class Config extends Install
                 ],
                 'en_EN' => [
                     'name' => 'Last War'
+                ],
+                'zh_TW' => [
+                    'name' => '上一場戰爭'
                 ]
             ]
         ],
@@ -439,6 +449,15 @@ class Config extends Install
                 // no break
             case "1.16.5":
                 // no break
+            case "1.16.6":
+                // no break
+            case "1.16.7":
+                // no break
+            case "1.16.8":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('war', 'zh_TW', '戰爭', '用於管理戰爭的模組。你可以新增自己的團隊與對手。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('nextwar', 'war', 'zh_TW', '下一場戰爭');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('lastwar', 'war', 'zh_TW', '上一場戰爭');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

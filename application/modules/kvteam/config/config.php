@@ -25,6 +25,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Team',
                 'description' => 'With this module you can add and change your team site.',
             ],
+            'zh_TW' => [
+                'name' => '團隊',
+                'description' => '使用此模組，你可以新增與修改你的團隊頁面。'
+            ],
         ],
         'ilchCore' => '2.2.23',
         'phpVersion' => '8.1'
@@ -61,6 +65,14 @@ class Config extends \Ilch\Config\Install
                 // no break
             case "1.2":
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
+                // no break
+            case "1.3.3":
+                // no break
+            case "1.3.4":
+                // no break
+            case "1.3.5":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('kvteam', 'zh_TW', '團隊', '使用此模組，你可以新增與修改你的團隊頁面。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

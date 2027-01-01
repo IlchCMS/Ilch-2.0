@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'History',
                 'description' => 'With this module you can tell the story of your website, club etc.',
             ],
+            'zh_TW' => [
+                'name' => '歷史',
+                'description' => '使用此模組，你可以講述你的網站、俱樂部等的故事。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -120,6 +124,11 @@ class Config extends \Ilch\Config\Install
                 // no break
             case "1.10.2":
                 // no break
+            case "1.10.3":
+                // no break
+            case "1.10.4":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('history', 'zh_TW', '歷史', '使用此模組，你可以講述你的網站、俱樂部等的故事。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

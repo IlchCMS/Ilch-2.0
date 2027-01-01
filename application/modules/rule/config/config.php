@@ -24,6 +24,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Rules',
                 'description' => 'Can be used to write down a ruleset, which can be shown on the websites. Supports paragraphs, easy changing the order and adjusting read access.',
             ],
+            'zh_TW' => [
+                'name' => '規則',
+                'description' => '可用來書寫規則集並顯示在網站上。支援段落、輕鬆調整順序與調整讀取權限。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '7.4'
@@ -164,6 +168,9 @@ class Config extends \Ilch\Config\Install
             case "1.9.0":
             case "1.9.1":
             case "1.9.2":
+            case "1.9.3":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('rule', 'zh_TW', '規則', '可用來書寫規則集並顯示在網站上。支援段落、輕鬆調整順序與調整讀取權限。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

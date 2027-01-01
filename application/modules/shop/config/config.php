@@ -28,6 +28,10 @@ class Config extends Install
                 'name' => 'Shop',
                 'description' => 'A small shop can be created here.',
             ],
+            'zh_TW' => [
+                'name' => '商店',
+                'description' => '在這裡，你可以建立一個小商店。'
+            ],
         ],
         'ilchCore' => '2.2.13',
         'phpVersion' => '8.1'
@@ -488,6 +492,9 @@ class Config extends Install
                     MODIFY `invoicefilename` VARCHAR(255) NULL DEFAULT NULL,
                     MODIFY `datetimeInvoiceSent` DATETIME NULL DEFAULT NULL;');
                 // no break
+            case '1.5.0':
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('shop', 'zh_TW', '商店', '在這裡，你可以建立一個小商店。');");
         }
     }
 

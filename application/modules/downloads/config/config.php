@@ -26,6 +26,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Downloads',
                 'description' => 'You can create downloads and add information to them. Further you can add them to categories.',
             ],
+            'zh_TW' => [
+                'name' => '下載',
+                'description' => '你可以建立下載項目並補充相關資訊，也可以將它們歸入分類。'
+            ],
         ],
         'ilchCore' => '2.2.7',
         'phpVersion' => '8.1'
@@ -183,6 +187,13 @@ class Config extends \Ilch\Config\Install
                     CONSTRAINT `FK_[prefix]_downloads_files_access_groups` FOREIGN KEY (`group_id`) REFERENCES `[prefix]_groups` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
                 // no break
+            case "1.15.0":
+                // no break
+            case "1.15.1":
+                // no break
+            case "1.15.2":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('downloads', 'zh_TW', '下載', '你可以建立下載項目並補充相關資訊，也可以將它們歸入分類。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

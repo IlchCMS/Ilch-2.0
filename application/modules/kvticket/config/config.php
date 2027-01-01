@@ -25,6 +25,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Tickets',
                 'description' => 'With this module, your users can report tickets/bugs.',
             ],
+            'zh_TW' => [
+                'name' => '票券',
+                'description' => '使用此模組，你的使用者可以回報問題／錯誤。'
+            ],
         ],
         'ilchCore' => '2.2.0',
         'phpVersion' => '7.4'
@@ -114,6 +118,11 @@ class Config extends \Ilch\Config\Install
             case "1.6.0":
             case "1.6.1":
                 // no break
+            case "1.6.2":
+                // no break
+            case "1.6.3":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('kvticket', 'zh_TW', '票券', '使用此模組，你的使用者可以回報問題／錯誤。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

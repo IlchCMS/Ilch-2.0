@@ -26,6 +26,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Sample',
                 'description' => '',
             ],
+            'zh_TW' => [
+                'name' => 'Sample',
+                'description' => ''
+            ],
         ],
         'ilchCore' => '2.0.0',
         'phpVersion' => '7.3'

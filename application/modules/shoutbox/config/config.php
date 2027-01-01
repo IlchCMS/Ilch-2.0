@@ -50,6 +50,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Shoutbox',
                 'description' => 'A shoutbox you can show as a site or box. Supports setting write access (for example only members).',
             ],
+            'zh_TW' => [
+                'name' => '喊話框',
+                'description' => '可以顯示為頁面或盒的喊話框。支援設定撰寫權限（例如僅限成員）。'
+            ],
         ],
         'boxes' => [
             'shoutbox' => [
@@ -58,6 +62,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Shoutbox'
+                ],
+                'zh_TW' => [
+                    'name' => '喊話框'
                 ]
             ]
         ],
@@ -138,6 +145,12 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 // no break
+            case "1.8.0":
+                // no break
+            case "1.8.1":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('shoutbox', 'zh_TW', '喊話框', '可以顯示為頁面或盒的喊話框。支援設定撰寫權限（例如僅限成員）。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('shoutbox', 'shoutbox', 'zh_TW', '喊話框');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

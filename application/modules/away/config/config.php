@@ -25,6 +25,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Away',
                 'description' => 'User can enter when they are away (e.g. on holidays). There is an overview of this and the entries can be mananged in the admincenter.',
             ],
+            'zh_TW' => [
+                'name' => '請假清單',
+                'description' => '使用者可以填寫他們離站的時間（例如度假）。系統會顯示一覽表，並可在管理中心管理這些條目。'
+            ],
         ],
         'ilchCore' => '2.2.21',
         'phpVersion' => '8.1'
@@ -127,6 +131,11 @@ class Config extends \Ilch\Config\Install
                 // no break
             case "1.8.1":
                 // no break
+            case "1.8.2":
+                // no break
+            case "1.8.3":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('away', 'zh_TW', '請假清單', '使用者可以填寫他們離站的時間（例如度假）。系統會顯示一覽表，並可在管理中心管理這些條目。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
