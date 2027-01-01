@@ -4,7 +4,7 @@
 
 $statisticMapper = new \Modules\Statistic\Mappers\Statistic();
 $modulesMapper = new \Modules\Admin\Mappers\Module();
-$languageCodes = new \Modules\Statistic\Plugins\languageCodes();
+$languageCodes = new \Modules\Statistic\Plugins\LanguageCodes($this->getTranslator());
 $date = new \Ilch\Date();
 $dateCmsInstalled = new \Ilch\Date($this->get('dateCmsInstalled'));
 /** @var \Modules\User\Models\User $registNewUser */
@@ -418,7 +418,7 @@ $statistic_config = $this->get('statistic_config');
                                 <?php if ($statisticList->getLang() == '') : ?>
                                     <?php $barLabel = $this->getTrans('unknown') ?>
                                 <?php else : ?>
-                                    <?php $language = $languageCodes->statisticLanguage($statisticList->getLang(), $this->getTranslator()->getLocale()); ?>
+                                    <?php $language = $languageCodes->statisticLanguage($statisticList->getLang()); ?>
                                     <?php $barLabel = ($language == '') ? $this->getTrans('unknown') : $language ?>
                                 <?php endif; ?>
                                 <div class="list-group-item">

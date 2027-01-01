@@ -3,7 +3,7 @@
 /** @var \Ilch\View $this */
 
 $statisticMapper = new \Modules\Statistic\Mappers\Statistic();
-$languageCodes = new \Modules\Statistic\Plugins\languageCodes();
+$languageCodes = new \Modules\Statistic\Plugins\LanguageCodes($this->getTranslator());
 $month = $this->getRequest()->getParam('month');
 $year = $this->getRequest()->getParam('year');
 $os = $this->getRequest()->getParam('os');
@@ -244,7 +244,8 @@ $browser = $this->getRequest()->getParam('browser');
                                 <?=$this->getTrans('unknown') ?>
                                 <?php $barLabel = $this->getTrans('unknown') ?>
                             <?php else : ?>
-                                <?php $barLabel = $languageCodes->statisticLanguage($statisticList->getLang(), $this->getTranslator()->getLocale()) ?>
+                                <?php $language = $languageCodes->statisticLanguage($statisticList->getLang()) ?>
+                                <?php $barLabel = ($language == '') ? $this->getTrans('unknown') : $language ?>
                                 <?=$barLabel ?>
                             <?php endif; ?>
                             <div class="list-group-item">
@@ -470,7 +471,8 @@ $browser = $this->getRequest()->getParam('browser');
                             <?php if ($statisticList->getLang() == '') : ?>
                                 <?php $barLabel = $this->getTrans('unknown') ?>
                             <?php else : ?>
-                                <?php $barLabel = $languageCodes->statisticLanguage($statisticList->getLang(), $this->getTranslator()->getLocale()) ?>
+                                <?php $language = $languageCodes->statisticLanguage($statisticList->getLang()) ?>
+                                <?php $barLabel = ($language == '') ? $this->getTrans('unknown') : $language ?>
                             <?php endif; ?>
                             <div class="list-group-item">
                                 <strong>
