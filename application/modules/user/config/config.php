@@ -29,6 +29,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'User',
                 'description' => 'Here you can create the users.',
             ],
+            'zh_TW' => [
+                'name' => '使用者',
+                'description' => '在這裡，您可以建立使用者。'
+            ],
         ],
         'boxes' => [
             'login' => [
@@ -37,6 +41,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Login'
+                ],
+                'zh_TW' => [
+                    'name' => '登入'
                 ]
             ]
         ]
@@ -407,6 +414,14 @@ class Config extends \Ilch\Config\Install
                     <p>&nbsp;</p>
                     <p>Best regards</p>
                     <p>Administrator</p>", "en_EN"),
+                ("user", "regist_confirm_mail", "註冊確認", "<p>您好 <b>{name}</b>，</p>
+                    <p>&nbsp;</p>
+                    <p>歡迎來到 <i>{sitetitle}</i>。</p>
+                    <p>若要完成註冊，請點選以下連結。</p>
+                    <p>{confirm}</p>
+                    <p>&nbsp;</p>
+                    <p>此致敬禮</p>
+                    <p>管理員</p>", "zh_TW"),
                 ("user", "manually_confirm_mail", "Manuelle Registrierbestätigung", "<p>Hallo <b>{name}</b>,</p>
                     <p>&nbsp;</p>
                     <p>Willkommen auf <i>{sitetitle}</i>.</p>
@@ -421,6 +436,13 @@ class Config extends \Ilch\Config\Install
                     <p>&nbsp;</p>
                     <p>Best regards</p>
                     <p>Administrator</p>", "en_EN"),
+                ("user", "manually_confirm_mail", "手動註冊確認", "<p>您好 <b>{name}</b>，</p>
+                    <p>&nbsp;</p>
+                    <p>歡迎來到 <i>{sitetitle}</i>。</p>
+                    <p>您的帳戶已啟用。</p>
+                    <p>&nbsp;</p>
+                    <p>此致敬禮</p>
+                    <p>管理員</p>", "zh_TW"),
                 ("user", "password_change_mail", "Neues Passwort", "<p>Hallo <b>{name}</b>,</p>
                     <p>&nbsp;</p>
                     <p>um Ihr Passwort auf <i>{sitetitle}</i> zu ändern klicken Sie Bitte auf folgenden Link.</p>
@@ -437,6 +459,14 @@ class Config extends \Ilch\Config\Install
                     <p>Best regards</p>
                     <p>Administrator</p>
                     <p class=\"small text-muted\">This action was requested from ip address {remoteaddr}.</p>", "en_EN"),
+                ("user", "password_change_mail", "新密碼", "<p>您好 <b>{name}</b>，</p>
+                    <p>&nbsp;</p>
+                    <p>若要變更您在 <i>{sitetitle}</i> 上的密碼，請點選以下連結。</p>
+                    <p>{confirm}</p>
+                    <p>&nbsp;</p>
+                    <p>此致敬禮</p>
+                    <p>管理員</p>
+                    <p class=\"small text-muted\">此操作是由 IP 位址 {remoteaddr} 發起的。</p>", "zh_TW"),
                 ("user", "password_change_fail_mail", "Passwort ändern fehlgeschlagen", "<p>Hallo,</p>
                     <p>&nbsp;</p>
                     <p>Sie oder jemand anderes hat versucht Ihr Passwort zu ändern, aber es wurde kein Benutzer mit dieser E-Mail-Adresse auf {siteurl} gefunden.</p>
@@ -457,6 +487,15 @@ class Config extends \Ilch\Config\Install
                     <p>Best regards</p>
                     <p>Administrator</p>
                     <p class=\"small text-muted\">This action was requested from ip address {remoteaddr}.</p>", "en_EN"),
+                ("user", "password_change_fail_mail", "密碼重設失敗", "<p>您好，</p>
+                    <p>&nbsp;</p>
+                    <p>您或其他人嘗試在 {siteurl} 上變更您的密碼，但未找到使用此電子郵件地址的帳戶。</p>
+                    <p>如果您在此網站註冊過並預期收到這封郵件，請使用您註冊時提供的電子郵件地址再試一次。</p>
+                    <p>如果您未在此網站註冊，請忽略這封郵件。</p>
+                    <p>&nbsp;</p>
+                    <p>此致敬禮</p>
+                    <p>管理員</p>
+                    <p class=\"small text-muted\">此操作是由 IP 位址 {remoteaddr} 發起的。</p>", "zh_TW"),
                 ("user", "assign_password_mail", "Benutzerkonto angelegt", "<p>Hallo <b>{name}</b>,</p>
                     <p>&nbsp;</p>
                     <p>es wurde ein Benutzerkonto auf <i>{sitetitle}</i> angelegt.
@@ -472,7 +511,15 @@ class Config extends \Ilch\Config\Install
                     <p>{confirm}</p>
                     <p>&nbsp;</p>
                     <p>Best regards</p>
-                    <p>Administrator</p>", "en_EN");';
+                    <p>Administrator</p>", "en_EN"),
+                ("user", "assign_password_mail", "新密碼", "<p>您好 <b>{name}</b>，</p>
+                    <p>&nbsp;</p>
+                    <p>已在 <i>{sitetitle}</i> 上建立您的使用者帳戶。
+                    <p>若要啟用您的使用者帳戶並設定密碼，請點選以下連結。</p>
+                    <p>{confirm}</p>
+                    <p>&nbsp;</p>
+                    <p>此致敬禮</p>
+                    <p>管理員</p>", "zh_TW");';
     }
 
     public function getUpdate(string $installedVersion): string
@@ -1134,6 +1181,53 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('signature_maxlength', '500');
                 break;
+            case "2.2.23":
+                // Add missing zh_TW email templates.
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("user", "regist_confirm_mail", "註冊確認", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>歡迎來到 <i>{sitetitle}</i>。</p>
+                      <p>若要完成註冊，請點選以下連結。</p>
+                      <p>{confirm}</p>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("user", "manually_confirm_mail", "手動註冊確認", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>歡迎來到 <i>{sitetitle}</i>。</p>
+                      <p>您的帳戶已啟用。</p>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("user", "password_change_mail", "新密碼", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>若要變更您在 <i>{sitetitle}</i> 上的密碼，請點選以下連結。</p>
+                      <p>{confirm}</p>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>
+                      <p class=\"small text-muted\">此操作是由 IP 位址 {remoteaddr} 發起的。</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("user", "password_change_fail_mail", "密碼重設失敗", "<p>您好，</p>
+                      <p>&nbsp;</p>
+                      <p>您或其他人嘗試在 {siteurl} 上變更您的密碼，但未找到使用此電子郵件地址的帳戶。</p>
+                      <p>如果您在此網站註冊過並預期收到這封郵件，請使用您註冊時提供的電子郵件地址再試一次。</p>
+                      <p>如果您未在此網站註冊，請忽略這封郵件。</p>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>
+                      <p class=\"small text-muted\">此操作是由 IP 位址 {remoteaddr} 發起的。</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("user", "assign_password_mail", "新密碼", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>已在 <i>{sitetitle}</i> 上建立您的使用者帳戶。
+                      <p>若要啟用您的使用者帳戶並設定密碼，請點選以下連結。</p>
+                      <p>{confirm}</p>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");');
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

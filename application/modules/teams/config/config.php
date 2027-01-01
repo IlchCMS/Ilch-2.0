@@ -122,6 +122,14 @@ class Config extends \Ilch\Config\Install
                   <p>&nbsp;</p>
                   <p>Best regards</p>
                   <p>Administrator</p>", "en_EN"),
+            ("teams", "teams_accept_mail", "接受申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被接受。</p>
+                  <p>接受申請後已建立一個帳戶，請點選以下連結以設定密碼。</p>
+                  <p>{confirm}</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
             ("teams", "teams_accept_user_mail", "User Bewerbung annehmen", "<p>Hallo <b>{name}</b>,</p>
                   <p>&nbsp;</p>
                   <p>deine Bewerbung auf <i>{sitetitle}</i> im Team <i>{teamname}</i> wurde angenommen.</p>
@@ -134,6 +142,12 @@ class Config extends \Ilch\Config\Install
                   <p>&nbsp;</p>
                   <p>Best regards</p>
                   <p>Administrator</p>", "en_EN"),
+            ("teams", "teams_accept_user_mail", "使用者申請已接受", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被接受。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
             ("teams", "teams_reject_mail", "Bewerbung ablehnen", "<p>Hallo <b>{name}</b>,</p>
                   <p>&nbsp;</p>
                   <p>deine Bewerbung auf <i>{sitetitle}</i> im Team <i>{teamname}</i> wurde leider abgelehnt.</p>
@@ -146,6 +160,12 @@ class Config extends \Ilch\Config\Install
                   <p>&nbsp;</p>
                   <p>Best regards</p>
                   <p>Administrator</p>", "en_EN"),
+            ("teams", "teams_reject_mail", "拒絕申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>很遺憾，您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被拒絕。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
             ("teams", "teams_notifyLeader", "Neue Bewerbung", "<p>Hallo <b>{name}</b>,</p>
                   <p>&nbsp;</p>
                   <p>Es ist eine neue Bewerbung auf <i>{sitetitle}</i> für das Team <i>{teamname}</i> vorhanden.</p>
@@ -157,7 +177,13 @@ class Config extends \Ilch\Config\Install
                   <p>There is a new application at <i>{sitetitle}</i> for the team <i>{teamname}</i> available.</p>
                   <p>&nbsp;</p>
                   <p>Best regards</p>
-                  <p>Administrator</p>", "en_EN");';
+                  <p>Administrator</p>", "en_EN"),
+            ("teams", "teams_notifyLeader", "新申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p><i>{sitetitle}</i> 上有一則針對團隊 <i>{teamname}</i> 的新申請。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW");';
     }
 
     /**
@@ -278,6 +304,35 @@ class Config extends \Ilch\Config\Install
             case "1.26.0":
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('teams', 'zh_TW', '團隊', '你可以新增或編輯團隊，並管理這些團隊的申請。');");
+
+                // Add missing zh_TW email templates.
+                $this->db()->queryMulti('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+            ("teams", "teams_accept_mail", "接受申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被接受。</p>
+                  <p>接受申請後已建立一個帳戶，請點選以下連結以設定密碼。</p>
+                  <p>{confirm}</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
+            ("teams", "teams_accept_user_mail", "使用者申請已接受", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被接受。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
+            ("teams", "teams_reject_mail", "拒絕申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p>很遺憾，您在 <i>{sitetitle}</i> 上對團隊 <i>{teamname}</i> 的申請已被拒絕。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW"),
+            ("teams", "teams_notifyLeader", "新申請", "<p>您好 <b>{name}</b>，</p>
+                  <p>&nbsp;</p>
+                  <p><i>{sitetitle}</i> 上有一則針對團隊 <i>{teamname}</i> 的新申請。</p>
+                  <p>&nbsp;</p>
+                  <p>此致敬禮</p>
+                  <p>管理員</p>", "zh_TW");');
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

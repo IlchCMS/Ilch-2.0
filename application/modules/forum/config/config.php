@@ -25,6 +25,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Forum',
                 'description' => 'The by default supplied forum module with many functions of a forum.',
             ],
+            'zh_TW' => [
+                'name' => '論壇',
+                'description' => '預設提供的論壇模組，具備論壇的多項功能。'
+            ],
         ],
         'boxes' => [
             'forum' => [
@@ -33,6 +37,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Forum'
+                ],
+                'zh_TW' => [
+                    'name' => '論壇'
                 ]
             ]
         ],
@@ -297,6 +304,14 @@ class Config extends \Ilch\Config\Install
                       <p>&nbsp;</p>
                       <p>Best regards</p>
                       <p>Administrator</p>", "en_EN"),
+                ("forum", "topic_subscription_mail", "您訂閱的主題有新文章", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>您在 <i>{sitetitle}</i> 上論壇所訂閱的主題中有新的文章。
+                      <p>若要查看新的文章，請點選以下連結：</p>
+                      <a href=\"{url}\">{topicTitle}</a>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW"),
                 ("forum", "post_reportedPost_mail", "Ein Beitrag wurde gemeldet", "<p>Hallo <b>{name}</b>,</p>
                       <p>&nbsp;</p>
                       <p>ein Beitrag im Forum auf <i>{sitetitle}</i> wurde gemeldet.</p>
@@ -314,7 +329,16 @@ class Config extends \Ilch\Config\Install
                       <a href=\"{url}\">Manage reported posts</a>
                       <p>&nbsp;</p>
                       <p>Best regards</p>
-                      <p>Administrator</p>", "en_EN");';
+                      <p>Administrator</p>", "en_EN"),
+                ("forum", "post_reportedPost_mail", "一篇文章已被檢舉。", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p><i>{sitetitle}</i> 上的論壇中有一篇文章已被檢舉。</p>
+                      <p>您收到這封郵件，是因為您是管理員，或對該論壇擁有管理員權限。</p>
+                      <p>若要查看該篇文章，請點選以下連結：</p>
+                      <a href=\"{url}\">管理被檢舉的文章</a>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");';
     }
 
     public function getUpdate(string $installedVersion): string
@@ -1053,6 +1077,32 @@ class Config extends \Ilch\Config\Install
                 unlink(ROOT_PATH . '/application/modules/forum/static/img/icon_post_target.png');
                 rmdir(ROOT_PATH . '/application/modules/forum/static/img');
                 // no break
+            case "1.36.0":
+            case "1.36.1":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('forum', 'zh_TW', '論壇', '預設提供的論壇模組，具備論壇的多項功能。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('forum', 'forum', 'zh_TW', '論壇');");
+
+                // Add missing zh_TW email templates.
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("forum", "topic_subscription_mail", "您訂閱的主題有新文章", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p>您在 <i>{sitetitle}</i> 上論壇所訂閱的主題中有新的文章。
+                      <p>若要查看新的文章，請點選以下連結：</p>
+                      <a href=\"{url}\">{topicTitle}</a>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");');
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                ("forum", "post_reportedPost_mail", "一篇文章已被檢舉。", "<p>您好 <b>{name}</b>，</p>
+                      <p>&nbsp;</p>
+                      <p><i>{sitetitle}</i> 上的論壇中有一篇文章已被檢舉。</p>
+                      <p>您收到這封郵件，是因為您是管理員，或對該論壇擁有管理員權限。</p>
+                      <p>若要查看該篇文章，請點選以下連結：</p>
+                      <a href=\"{url}\">管理被檢舉的文章</a>
+                      <p>&nbsp;</p>
+                      <p>此致敬禮</p>
+                      <p>管理員</p>", "zh_TW");');
         }
 
         return '"' . $this->config['key'] . '" Update function executed.';

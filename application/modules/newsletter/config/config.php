@@ -106,7 +106,14 @@ class Config extends Install
                         <p>You can ignore this e-mail if you haven\'t subscribed to the newsletter.
                         <p>&nbsp;</p>
                         <p>Best regards</p>
-                        <p>Administrator</p>", "en_EN");';
+                        <p>Administrator</p>", "en_EN"),
+                    ("newsletter", "newsletter_doubleOptIn", "電子報確認", "<p>感謝您對 <i>{sitetitle}</i> 電子報的關注。</p>
+                        <p>若要確認電子報的訂閱，請在 24 小時內點選以下連結：</p>
+                        <p>{confirm}</p>
+                        <p>如果您未訂閱電子報，可以忽略這封郵件。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");';
     }
 
     public function getUpdate($installedVersion)
@@ -166,6 +173,16 @@ class Config extends Install
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('newsletter', 'zh_TW', '電子報', '用於發送電子報的模組。訪客可以在盒中訂閱你的電子報。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('newsletter', 'newsletter', 'zh_TW', '電子報');");
+
+                // Add missing zh_TW email templates.
+                $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
+                    ("newsletter", "newsletter_doubleOptIn", "電子報確認", "<p>感謝您對 <i>{sitetitle}</i> 電子報的關注。</p>
+                        <p>若要確認電子報的訂閱，請在 24 小時內點選以下連結：</p>
+                        <p>{confirm}</p>
+                        <p>如果您未訂閱電子報，可以忽略這封郵件。</p>
+                        <p>&nbsp;</p>
+                        <p>此致敬禮</p>
+                        <p>管理員</p>", "zh_TW");');
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';
