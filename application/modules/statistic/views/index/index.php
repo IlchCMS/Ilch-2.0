@@ -157,7 +157,7 @@ $statistic_config = $this->get('statistic_config');
                                                     <?=$smallIcon ?>
                                                 </div>
                                                 <div class="info">
-                                                    <h3 class="title"><strong><?=$this->escape($module->getName()) ?></strong></h3>
+                                                    <h3 class="title"><strong><?=$this->escape($module ? $module->getName() : $modules->getKey()) ?></strong></h3>
                                                 </div>
                                             </div>
                                             <div class="space"></div>

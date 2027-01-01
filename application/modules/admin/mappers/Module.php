@@ -224,6 +224,8 @@ class Module extends \Ilch\Mapper
 
     /**
      * Gets the module with the given key and locale.
+     * Falls back to the "en_EN" locale if no content exists for the given
+     * locale and to the "de_DE" locale as a last resort.
      *
      * @param string $key
      * @param string $locale
@@ -231,11 +233,21 @@ class Module extends \Ilch\Mapper
      */
     public function getModulesByKey(string $key, string $locale): ?ModuleModel
     {
-        $modulesRows = $this->db()->select('*')
-            ->from('modules_content')
-            ->where(['key' => $key, 'locale' => $locale])
-            ->execute()
-            ->fetchAssoc();
+        $modulesRows = null;
+
+        // Prefer the requested locale, then English as the universal
+        // fallback and German as a last resort.
+        foreach (array_unique([$locale, 'en_EN', 'de_DE']) as $candidateLocale) {
+            $modulesRows = $this->db()->select('*')
+                ->from('modules_content')
+                ->where(['key' => $key, 'locale' => $candidateLocale])
+                ->execute()
+                ->fetchAssoc();
+
+            if (!empty($modulesRows)) {
+                break;
+            }
+        }
 
         if (empty($modulesRows)) {
             return null;
@@ -380,8 +392,17 @@ class Module extends \Ilch\Mapper
             $infosMapper->saveModulesFolderRights($module->getKey(), $module->getFolderRights())
                 ->saveModulesPHPExtensions($module->getKey(), $module->getPHPExtension());
 
+            // The locale check must stay strict (no fallback), so a content
+            // row that does not exist yet is inserted instead of being
+            // updated away.
+            $existingLocales = $this->db()->select('locale')
+                ->from('modules_content')
+                ->where(['key' => $module->getKey()])
+                ->execute()
+                ->fetchList();
+
             foreach ($module->getContent() as $locale => $value) {
-                if ($this->getModulesByKey($module->getKey(), $locale)) {
+                if (in_array($locale, $existingLocales)) {
                     $this->db()->update('modules_content')
                         ->where(['key' => $module->getKey(), 'locale' => $locale])
                         ->values([

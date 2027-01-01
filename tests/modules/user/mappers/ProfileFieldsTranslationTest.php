@@ -57,14 +57,46 @@ class ProfileFieldsTranslationTest extends DatabaseTestCase
     }
 
     /**
-     * Tests that getProfileFieldTranslationByLocale() returns an empty array for an unknown locale.
+     * Tests that getProfileFieldTranslationByLocale() falls back to the en_EN
+     * locale for a locale without translations.
      */
-    public function testGetProfileFieldTranslationByLocaleNotFound()
+    public function testGetProfileFieldTranslationByLocaleFallbackToEnglish()
     {
         $translations = $this->out->getProfileFieldTranslationByLocale('fr_FR');
 
         self::assertIsArray($translations);
-        self::assertCount(0, $translations);
+        self::assertCount(2, $translations);
+
+        $names = [];
+        foreach ($translations as $translation) {
+            $names[$translation->getFieldId()] = $translation->getName();
+        }
+
+        self::assertEquals('Website', $names[1]);
+        self::assertEquals('Discord', $names[2]);
+    }
+
+    /**
+     * Tests that getProfileFieldTranslationByLocale() falls back to the de_DE
+     * locale as a last resort when no en_EN translation exists.
+     */
+    public function testGetProfileFieldTranslationByLocaleFallbackToGerman()
+    {
+        $this->out->deleteProfileFieldTranslation('en_EN', 1);
+        $this->out->deleteProfileFieldTranslation('en_EN', 2);
+
+        $translations = $this->out->getProfileFieldTranslationByLocale('fr_FR');
+
+        self::assertIsArray($translations);
+        self::assertCount(2, $translations);
+
+        $names = [];
+        foreach ($translations as $translation) {
+            $names[$translation->getFieldId()] = $translation->getName();
+        }
+
+        self::assertEquals('Webseite', $names[1]);
+        self::assertEquals('Discord', $names[2]);
     }
 
     /**
@@ -133,10 +165,18 @@ class ProfileFieldsTranslationTest extends DatabaseTestCase
 
         $this->out->save($model);
 
+        // The fr_FR row is returned for field 1, the en_EN row falls back
+        // for field 2 which has no fr_FR translation.
         $translations = $this->out->getProfileFieldTranslationByLocale('fr_FR');
-        self::assertCount(1, $translations);
-        self::assertEquals(1, $translations[0]->getFieldId());
-        self::assertEquals('Site web', $translations[0]->getName());
+        self::assertCount(2, $translations);
+
+        $names = [];
+        foreach ($translations as $translation) {
+            $names[$translation->getFieldId()] = $translation->getName();
+        }
+
+        self::assertEquals('Site web', $names[1]);
+        self::assertEquals('Discord', $names[2]);
 
         self::assertCount(3, $this->out->getProfileFieldTranslationByFieldId(1));
     }
@@ -210,9 +250,17 @@ class ProfileFieldsTranslationTest extends DatabaseTestCase
         self::assertCount(1, $translations);
         self::assertEquals('de_DE', $translations[0]->getLocale());
 
+        // Field 2 keeps its en_EN row, field 1 falls back to the de_DE row.
         $byLocale = $this->out->getProfileFieldTranslationByLocale('en_EN');
-        self::assertCount(1, $byLocale);
-        self::assertEquals(2, $byLocale[0]->getFieldId());
+        self::assertCount(2, $byLocale);
+
+        $names = [];
+        foreach ($byLocale as $translation) {
+            $names[$translation->getFieldId()] = $translation->getName();
+        }
+
+        self::assertEquals('Webseite', $names[1]);
+        self::assertEquals('Discord', $names[2]);
     }
 
     /**
