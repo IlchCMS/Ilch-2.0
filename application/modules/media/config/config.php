@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Media',
                 'description' => 'Here you can manage your media',
             ],
+            'zh_TW' => [
+                'name' => '媒體',
+                'description' => '在此可管理媒體檔案。',
+            ],
         ]
     ];
 
@@ -68,6 +72,9 @@ class Config extends \Ilch\Config\Install
                 // Delete unused image.
                 unlink(APPLICATION_PATH . '/modules/media/static/img/check.png');
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('media', 'zh_TW', '媒體', '在此可管理媒體檔案。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

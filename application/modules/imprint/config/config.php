@@ -22,6 +22,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Imprint',
                 'description' => 'Here you can manage your imprint.',
             ],
+            'zh_TW' => [
+                'name' => '法律資訊',
+                'description' => '在此可管理法律資訊（Impressum）。',
+            ],
         ]
     ];
 
@@ -70,6 +74,9 @@ E-Mail: mustermann@musterfirma.de</p>
             case "2.1.60":
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 break;
+            case "2.2.23":
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('imprint', 'zh_TW', '法律資訊', '在此可管理法律資訊（Impressum）。');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

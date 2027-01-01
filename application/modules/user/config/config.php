@@ -1228,6 +1228,10 @@ class Config extends \Ilch\Config\Install
                       <p>&nbsp;</p>
                       <p>此致敬禮</p>
                       <p>管理員</p>", "zh_TW");');
+
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('user', 'zh_TW', '使用者', '在這裡，您可以建立使用者。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('login', 'user', 'zh_TW', '登入');");
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

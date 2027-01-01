@@ -23,6 +23,10 @@ class Config extends \Ilch\Config\Install
                 'name' => 'Search',
                 'description' => 'Global search across forums, articles and other modules.',
             ],
+            'zh_TW' => [
+                'name' => '搜尋',
+                'description' => '跨論壇、文章及其他模組的全域搜尋。',
+            ],
         ],
         'boxes' => [
             'search' => [
@@ -31,6 +35,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Search',
+                ],
+                'zh_TW' => [
+                    'name' => '搜尋',
                 ],
             ],
         ]
@@ -154,6 +161,10 @@ class Config extends \Ilch\Config\Install
                 // Delete no longer needed file: the article indexer moved to
                 // the article module's own indexers/ directory.
                 unlink(ROOT_PATH . '/application/modules/search/indexers/Article.php');
+
+                // Add missing zh_TW entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('search', 'zh_TW', '搜尋', '跨論壇、文章及其他模組的全域搜尋。');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('search', 'search', 'zh_TW', '搜尋');");
                 break;
         }
 

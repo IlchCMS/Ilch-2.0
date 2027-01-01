@@ -19,6 +19,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Language selection'
+                ],
+                'zh_TW' => [
+                    'name' => '語言選擇'
                 ]
             ],
             'layoutswitch' => [
@@ -27,6 +30,9 @@ class Config extends \Ilch\Config\Install
                 ],
                 'en_EN' => [
                     'name' => 'Layout selection'
+                ],
+                'zh_TW' => [
+                    'name' => '佈局選擇'
                 ]
             ]
         ]
@@ -1488,6 +1494,10 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();
                 break;
+            case "2.2.23":
+                // Add missing zh_TW box entries.
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('langswitch', 'admin', 'zh_TW', '語言選擇');");
+                $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('layoutswitch', 'admin', 'zh_TW', '佈局選擇');");
         }
 
         return 'Update function executed.';
