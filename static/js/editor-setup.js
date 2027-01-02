@@ -62,18 +62,16 @@ import {
 
 import { Ilchps } from 'Ilchps';
 import { Ilchmedia } from 'Ilchmedia';
-import ilchmediaTranslations from './ckeditor5/ckeditor5-ilchmedia/translations/de.js';
+import ilchmediaDeTranslations from './ckeditor5/ckeditor5-ilchmedia/translations/de.js';
+import ilchmediaZhTranslations from './ckeditor5/ckeditor5-ilchmedia/translations/zh.js';
 
-// Editor UI language: prefer the site locale injected by the layouts
-// (window.IlchCkeditorLocale) over the browser language, so the editor UI
-// always matches the site language.
+// Editor UI language: the site locale injected by the layouts, falling back to the browser language.
 const ckeditorLocale = window.IlchCkeditorLocale || navigator.language.split("-")[0];
 
-// Merge the Ilchmedia plugin translations into the global CKEditor
-// dictionary. This must not be done through the editor config "translations"
-// option: in CKEditor 5 49.x that option replaces window.CKEDITOR_TRANSLATIONS
-// instead of merging with it and would therefore drop the core translations
-// of the current locale.
+// Merge the plugin translations into the global CKEditor dictionary. This must
+// not be done through the editor config "translations" option, which replaces
+// window.CKEDITOR_TRANSLATIONS instead of extending it.
+const ilchmediaTranslations = { ...ilchmediaDeTranslations, ...ilchmediaZhTranslations };
 const ilchmediaDict = ilchmediaTranslations[ckeditorLocale];
 if (ilchmediaDict) {
     window.CKEDITOR_TRANSLATIONS = window.CKEDITOR_TRANSLATIONS || {};

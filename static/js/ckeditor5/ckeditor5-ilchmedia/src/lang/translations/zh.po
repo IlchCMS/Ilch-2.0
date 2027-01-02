@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+
+msgctxt "A category name."
+msgid "Pick image"
+msgstr "選擇圖片"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Pick image"
+msgstr "選擇圖片"
+
+msgctxt "A category name."
+msgid "Upload image"
+msgstr "上傳圖片"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Upload image"
+msgstr "上傳圖片"
+
+
+msgctxt "A category name."
+msgid "Pick file"
+msgstr "選擇檔案"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Pick file"
+msgstr "選擇檔案"
+
+msgctxt "A category name."
+msgid "Upload file"
+msgstr "上傳檔案"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Upload file"
+msgstr "上傳檔案"
+
+
+msgctxt "A category name."
+msgid "Pick video"
+msgstr "選擇影片"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Pick video"
+msgstr "選擇影片"
+
+msgctxt "A category name."
+msgid "Upload video"
+msgstr "上傳影片"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Upload video"
+msgstr "上傳影片"
+
+msgctxt "A category name."
+msgid "Pick image from user gallery"
+msgstr "從使用者圖庫選擇圖片"
+
+msgctxt "A label for a tooltip showing when the user hovers over the plugin icon."
+msgid "Pick image from user gallery"
+msgstr "從使用者圖庫選擇圖片"
