@@ -155,16 +155,16 @@ class Config extends Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
-            case "1.3":
+            case '1.0':
+            case '1.1':
+            case '1.2':
+            case '1.3':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_gallery_imgs` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_gallery_items` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.4.0":
-            case "1.5.0":
+            case '1.4.0':
+            case '1.5.0':
                 // Add "picture of x" box to list of boxes.
                 $boxMapper = new \Modules\Admin\Mappers\Box();
 
@@ -190,25 +190,25 @@ class Config extends Install
                     $boxMapper->install($boxModel);
                 }
                 // no break
-            case "1.6.0":
-            case "1.7.0":
-            case "1.8.0":
-            case "1.9.0":
-            case "1.10.0":
-            case "1.11.0":
-            case "1.12.0":
-            case "1.13.0":
+            case '1.6.0':
+            case '1.7.0':
+            case '1.8.0':
+            case '1.9.0':
+            case '1.10.0':
+            case '1.11.0':
+            case '1.12.0':
+            case '1.13.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'gallery' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.14.0":
-            case "1.15.0":
-            case "1.16.0":
-            case "1.17.0":
-            case "1.18.0":
-            case "1.19.0":
+            case '1.14.0':
+            case '1.15.0':
+            case '1.16.0':
+            case '1.17.0':
+            case '1.18.0':
+            case '1.19.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-image' WHERE `key` = 'gallery';");
 
                 // Drop useless column that had always the value of 1.
@@ -243,25 +243,25 @@ class Config extends Install
                 $this->db()->query('ALTER TABLE `[prefix]_gallery_imgs` ADD INDEX `FK_[prefix]_gallery_imgs_[prefix]_gallery_items` (`gallery_id`) USING BTREE;');
                 $this->db()->query('ALTER TABLE `[prefix]_gallery_imgs` ADD CONSTRAINT `FK_[prefix]_gallery_imgs_[prefix]_gallery_items` FOREIGN KEY (`gallery_id`) REFERENCES `[prefix]_gallery_items` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 // no break
-            case "1.20.0":
-            case "1.20.1":
-            case "1.21.0":
-            case "1.21.1":
-            case "1.22.0":
-            case "1.22.1":
-            case "1.22.2":
-            case "1.23.0":
-            case "1.23.1":
-            case "1.23.2":
-            case "1.23.3":
-            case "1.24.0":
-            case "1.24.1":
-            case "1.24.2":
-            case "1.24.3":
+            case '1.20.0':
+            case '1.20.1':
+            case '1.21.0':
+            case '1.21.1':
+            case '1.22.0':
+            case '1.22.1':
+            case '1.22.2':
+            case '1.23.0':
+            case '1.23.1':
+            case '1.23.2':
+            case '1.23.3':
+            case '1.24.0':
+            case '1.24.1':
+            case '1.24.2':
+            case '1.24.3':
                 // no break
-            case "1.24.4":
+            case '1.24.4':
                 // no break
-            case "1.24.5":
+            case '1.24.5':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('gallery', 'zh_TW', '圖庫', '在這裡，你可以建立可按分類排序的圖庫。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('pictureofx', 'gallery', 'zh_TW', '圖片 X');");

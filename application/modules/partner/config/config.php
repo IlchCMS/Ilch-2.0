@@ -88,23 +88,23 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('partners_slider_mode', 'vertical');
                 // no break
-            case "1.1":
-            case "1.2":
+            case '1.1':
+            case '1.2':
                 $this->db()->query('ALTER TABLE `[prefix]_partners` ADD `target` TINYINT(1) NOT NULL DEFAULT 0 AFTER `link`;');
                 // no break
-            case "1.3":
+            case '1.3':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_partners` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.7.0":
-            case "1.8.0":
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.7.0':
+            case '1.8.0':
                 // Update possible existing entry for ilch to use HTTPS.
                 $this->db()->query('UPDATE `[prefix]_partners` SET `banner` = \'https://www.ilch.de/include/images/linkus/88x31.png\', `link` = \'https://ilch.de\' WHERE `id` = \'1\' AND `banner` = \'http://www.ilch.de/include/images/linkus/88x31.png\'');
 
@@ -113,20 +113,20 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'partner' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.9.0":
-            case "1.10.0":
-            case "1.11.0":
+            case '1.9.0':
+            case '1.10.0':
+            case '1.11.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-handshake' WHERE `key` = 'partner';");
                 // no break
-            case "1.12.0":
-            case "1.13.0":
-            case "1.14.0":
-            case "1.14.1":
-            case "1.14.2":
+            case '1.12.0':
+            case '1.13.0':
+            case '1.14.0':
+            case '1.14.1':
+            case '1.14.2':
                 // no break
-            case "1.14.3":
+            case '1.14.3':
                 // no break
-            case "1.14.4":
+            case '1.14.4':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('partner', 'zh_TW', '合作夥伴', '你可以建立新夥伴，並顯示在頁面或盒中。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('partner', 'partner', 'zh_TW', '合作夥伴');");

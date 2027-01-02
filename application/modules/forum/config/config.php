@@ -349,10 +349,10 @@ class Config extends \Ilch\Config\Install
         }
 
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
-            case "1.3":
+            case '1.0':
+            case '1.1':
+            case '1.2':
+            case '1.3':
                 $this->db()->query('ALTER TABLE `[prefix]_forum_items` DROP COLUMN `forum_id`;');
 
                 $this->db()->queryMulti('CREATE TABLE IF NOT EXISTS `[prefix]_forum_ranks` (
@@ -373,27 +373,27 @@ class Config extends \Ilch\Config\Install
                 (8, "Aufsteigender-Historiker", 5000),
                 (9, "Dichter", 10000);');
                 // no break
-            case "1.4":
-            case "1.5":
-            case "1.6":
-            case "1.7":
+            case '1.4':
+            case '1.5':
+            case '1.6':
+            case '1.7':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
 
                 $databaseConfig->set('forum_postVoting', '0');
                 $this->db()->query('ALTER TABLE `[prefix]_forum_posts` ADD COLUMN `votes` LONGTEXT NOT NULL AFTER `visits`;');
                 // no break
-            case "1.8":
+            case '1.8':
                 if (!$this->db()->ifColumnExists('[prefix]_forum_posts', 'votes')) {
                     $this->db()->query('ALTER TABLE `[prefix]_forum_posts` ADD COLUMN `votes` LONGTEXT NOT NULL AFTER `visits`;');
                 }
                 // no break
-            case "1.9":
+            case '1.9':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
 
                 $databaseConfig->set('forum_floodInterval', '0');
                 $databaseConfig->set('forum_excludeFloodProtection', '1');
                 // no break
-            case "1.10.0":
+            case '1.10.0':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_forum_items` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_forum_topics` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
@@ -403,13 +403,13 @@ class Config extends \Ilch\Config\Install
                 // Delete no longer needed file.
                 unlink(ROOT_PATH . '/application/modules/forum/controllers/admin/Base.php');
                 // no break
-            case "1.11.0":
-            case "1.12.0":
-            case "1.13.0":
-            case "1.14.0":
-            case "1.15.0":
-            case "1.16.0":
-            case "1.17.0":
+            case '1.11.0':
+            case '1.12.0':
+            case '1.13.0':
+            case '1.14.0':
+            case '1.15.0':
+            case '1.16.0':
+            case '1.17.0':
                 // Add default appearance for admin group
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $appearance[1]['active'] = 'on';
@@ -460,7 +460,7 @@ class Config extends \Ilch\Config\Install
                           <p>Best regards</p>
                           <p>Administrator</p>", "en_EN");');
                 // no break
-            case "1.18.0":
+            case '1.18.0':
                 // Add table for reported posts.
                 $this->db()->query('CREATE TABLE IF NOT EXISTS `[prefix]_forum_reports` (
                         `id` INT(11) NOT NULL AUTO_INCREMENT,
@@ -515,20 +515,20 @@ class Config extends \Ilch\Config\Install
                     $databaseConfig->set('forum_filenameGroupappearanceCSS', $filename);
                 }
                 // no break
-            case "1.19.0":
-            case "1.20.0":
+            case '1.19.0':
+            case '1.20.0':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('forum_DESCPostorder', '0');
                 // no break
-            case "1.21.0":
+            case '1.21.0':
                 // convert forum_groupAppearance to new format
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $appearance = unserialize($databaseConfig->get('forum_groupAppearance'));
                 $databaseConfig->set('forum_groupAppearance', json_encode($appearance));
                 // no break
-            case "1.22.0":
-            case "1.23.0":
-            case "1.24.0":
+            case '1.22.0':
+            case '1.23.0':
+            case '1.24.0':
                 // Add table for remembered posts.
                 $this->db()->query('CREATE TABLE IF NOT EXISTS `[prefix]_forum_remember` (
                             `id` INT(11) NOT NULL AUTO_INCREMENT,
@@ -544,18 +544,18 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'forum' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.25.0":
-            case "1.26.0":
-            case "1.27.0":
-            case "1.28.0":
-            case "1.29.0":
-            case "1.30.0":
-            case "1.30.1":
-            case "1.31.0":
+            case '1.25.0':
+            case '1.26.0':
+            case '1.27.0':
+            case '1.28.0':
+            case '1.29.0':
+            case '1.30.0':
+            case '1.30.1':
+            case '1.31.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-list' WHERE `key` = 'forum';");
                 // no break
-            case "1.32.0":
-            case "1.33.0":
+            case '1.32.0':
+            case '1.33.0':
                 // Create new table 'forum_votes' to keep track of what users voted for a post.
                 $this->db()->query('CREATE TABLE IF NOT EXISTS `[prefix]_forum_votes` (
                             `post_id` INT(11) NOT NULL,
@@ -811,7 +811,7 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_forum_remember` ADD CONSTRAINT `FK_[prefix]_forum_remember_[prefix]_users` FOREIGN KEY (`user_id`) REFERENCES `[prefix]_users` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
 
                 // no break
-            case "1.34.0":
+            case '1.34.0':
                 // Add FKCs for the 'forum_id' columns in the tables 'forum_posts' and 'forum_topics' after deleting possibly orphaned posts and topics.
                 // Added additional FKCs and therefore indices to the posts and topics table to improve the performance of a query.
                 $existingForums = $this->db()->select('id')
@@ -853,10 +853,10 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_forum_topics` ADD CONSTRAINT `FK_[prefix]_forum_topics_[prefix]_forum_items` FOREIGN KEY (`forum_id`) REFERENCES `[prefix]_forum_items` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
 
                 // no break
-            case "1.34.1":
-            case "1.34.2":
-            case "1.34.3":
-            case "1.34.4":
+            case '1.34.1':
+            case '1.34.2':
+            case '1.34.3':
+            case '1.34.4':
                 // Create new tables 'forum_prefixes' and 'forum_prefixes_items'.
                 $this->db()->queryMulti('CREATE TABLE IF NOT EXISTS `[prefix]_forum_prefixes` (
                             `id` INT(11) NOT NULL AUTO_INCREMENT,
@@ -963,22 +963,22 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_forum_items` DROP COLUMN `prefix`;');
 
                 // no break
-            case "1.34.5":
-            case "1.34.6":
-            case "1.34.7":
-            case "1.35.0":
-            case "1.35.1":
-            case "1.35.2":
+            case '1.34.5':
+            case '1.34.6':
+            case '1.34.7':
+            case '1.35.0':
+            case '1.35.1':
+            case '1.35.2':
                 // Change datatype of the text column from TEXT to MEDIUMTEXT. This obviously allows longer forum posts.
                 $this->db()->query('ALTER TABLE `[prefix]_forum_posts` MODIFY COLUMN `text` MEDIUMTEXT NOT NULL;');
 
                 // no break
-            case "1.35.3":
-            case "1.35.4":
-            case "1.35.5":
-            case "1.35.6":
-            case "1.35.7":
-            case "1.35.8":
+            case '1.35.3':
+            case '1.35.4':
+            case '1.35.5':
+            case '1.35.6':
+            case '1.35.7':
+            case '1.35.8':
                 // Add composite index for the access lookups.
                 $this->db()->query('ALTER TABLE `[prefix]_forum_accesses` ADD INDEX `idx_item_type_group` (`item_id`, `access_type`, `group_id`);');
 
@@ -1022,7 +1022,7 @@ class Config extends \Ilch\Config\Install
                                         WHERE p.forum_id <> t.forum_id;');
 
                 // no break
-            case "1.35.9":
+            case '1.35.9':
                 // Fresh installs of 1.35.9 created the denormalized last-post
                 // columns, but the seed data (welcome topic/post) was never populated,
                 // and the 1.35.8 forum-items backfill only set 'last_post_date' but
@@ -1066,7 +1066,7 @@ class Config extends \Ilch\Config\Install
                                         SET f.`last_post_date` = m.d, f.`last_post_id` = m.pid');
 
                 // no break
-            case "1.35.10":
+            case '1.35.10':
                 // Remove the PNG icons that were replaced by FontAwesome and
                 // the directory that is left empty by doing so.
                 unlink(ROOT_PATH . '/application/modules/forum/static/img/topic_read.png');
@@ -1077,8 +1077,8 @@ class Config extends \Ilch\Config\Install
                 unlink(ROOT_PATH . '/application/modules/forum/static/img/icon_post_target.png');
                 rmdir(ROOT_PATH . '/application/modules/forum/static/img');
                 // no break
-            case "1.36.0":
-            case "1.36.1":
+            case '1.36.0':
+            case '1.36.1':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('forum', 'zh_TW', '論壇', '預設提供的論壇模組，具備論壇的多項功能。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('forum', 'forum', 'zh_TW', '論壇');");

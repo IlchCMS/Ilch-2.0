@@ -107,35 +107,35 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
+            case '1.0':
+            case '1.1':
+            case '1.2':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_shoutbox` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
-            case "1.4.0":
-            case "1.4.1":
+            case '1.3.0':
+            case '1.4.0':
+            case '1.4.1':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'shoutbox' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.4.2":
+            case '1.4.2':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->delete('shoutbox_maxwordlength');
                 // no break
-            case "1.5.1":
-            case "1.6.0":
-            case "1.6.1":
-            case "1.6.2":
-            case "1.6.3":
-            case "1.7.0":
-            case "1.7.1":
-            case "1.7.2":
+            case '1.5.1':
+            case '1.6.0':
+            case '1.6.1':
+            case '1.6.2':
+            case '1.6.3':
+            case '1.7.0':
+            case '1.7.1':
+            case '1.7.2':
                 // Add default values for settings added in later versions.
                 // Only adds missing settings without overwriting existing values.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
@@ -145,9 +145,9 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 // no break
-            case "1.8.0":
+            case '1.8.0':
                 // no break
-            case "1.8.1":
+            case '1.8.1':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('shoutbox', 'zh_TW', '喊話框', '可以顯示為頁面或盒的喊話框。支援設定撰寫權限（例如僅限成員）。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('shoutbox', 'shoutbox', 'zh_TW', '喊話框');");

@@ -63,14 +63,14 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.52":
+            case '2.1.52':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 $this->db()->query('ALTER TABLE `[prefix]_privacy` ADD `position` INT(11) NOT NULL DEFAULT 0;');
                 break;
-            case "2.1.60":
+            case '2.1.60':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('privacy', 'zh_TW', '隱私權政策', '在此可管理隱私權政策。');");
         }

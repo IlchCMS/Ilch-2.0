@@ -71,40 +71,40 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_gbook` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.2.0":
-            case "1.3.0":
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.7.0":
-            case "1.8.0":
-            case "1.9.0":
-            case "1.10.0":
+            case '1.2.0':
+            case '1.3.0':
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.7.0':
+            case '1.8.0':
+            case '1.9.0':
+            case '1.10.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'guestbook' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.11.0":
+            case '1.11.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-book' WHERE `key` = 'guestbook';");
                 // no break
-            case "1.12.0":
-            case "1.13.0":
-            case "1.13.1":
-            case "1.14.0":
-            case "1.14.1":
-            case "1.14.2":
-            case "1.14.3":
-            case "1.14.4":
+            case '1.12.0':
+            case '1.13.0':
+            case '1.13.1':
+            case '1.14.0':
+            case '1.14.1':
+            case '1.14.2':
+            case '1.14.3':
+            case '1.14.4':
                 // no break
-            case "1.14.5":
+            case '1.14.5':
                 // no break
-            case "1.14.6":
+            case '1.14.6':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('guestbook', 'zh_TW', '留言板', '可選歡迎訊息的留言板。如有需要，新條目須經核准後才會顯示。');");
         }

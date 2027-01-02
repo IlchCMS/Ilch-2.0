@@ -88,14 +88,14 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_away` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.2.0":
-            case "1.3.0":
-            case "1.4.0":
+            case '1.2.0':
+            case '1.3.0':
+            case '1.4.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'away' AND `locale` = '%s';", $value['description'], $key));
@@ -111,29 +111,29 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('away_adminNotification', 1);
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-calendar-xmark' WHERE `key` = 'away';");
                 // no break
-            case "1.6.0":
+            case '1.6.0':
                 if ($this->db()->ifTableExists('[prefix]_calendar_events')) {
                     if (!$this->db()->select('url', 'calendar_events', ['url' => 'away/aways/index/'])->execute()->getNumRows()) {
                         $this->db()->query("INSERT INTO `[prefix]_calendar_events` (`url`) VALUES ('away/aways/index/');");
                     }
                 }
                 // no break
-            case "1.6.1":
+            case '1.6.1':
                 // no break
-            case "1.7.0":
+            case '1.7.0':
                 // no break
-            case "1.7.1":
+            case '1.7.1':
                 // no break
-            case "1.8.0":
+            case '1.8.0':
                 // no break
-            case "1.8.1":
+            case '1.8.1':
                 // no break
-            case "1.8.2":
+            case '1.8.2':
                 // no break
-            case "1.8.3":
+            case '1.8.3':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('away', 'zh_TW', '請假清單', '使用者可以填寫他們離站的時間（例如度假）。系統會顯示一覽表，並可在管理中心管理這些條目。');");
         }

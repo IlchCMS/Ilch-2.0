@@ -94,19 +94,19 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
+            case '1.0':
+            case '1.1':
+            case '1.2':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_links` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_link_cats` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.7.0":
-            case "1.8.0":
+            case '1.3.0':
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.7.0':
+            case '1.8.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'link' AND `locale` = '%s';", $value['description'], $key));
@@ -115,14 +115,14 @@ class Config extends \Ilch\Config\Install
                 // Update possibly existing default Ilch entry
                 $this->db()->query("UPDATE `[prefix]_links` SET `banner` = 'https://www.ilch.de/include/images/linkus/468x60.png', `link` = 'https://ilch.de' WHERE `id` = 1 AND `banner` = 'http://www.ilch.de/include/images/linkus/468x60.png' AND `link` = 'http://ilch.de';");
                 // no break
-            case "1.9.0":
+            case '1.9.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-arrow-up-right-from-square' WHERE `key` = 'link';");
                 // no break
-            case "1.10.0":
-            case "1.10.1":
-            case "1.11.0":
-            case "1.11.1":
-            case "1.11.2":
+            case '1.10.0':
+            case '1.10.1':
+            case '1.11.0':
+            case '1.11.1':
+            case '1.11.2':
                 // Rename table "links" to "link_links".
                 $this->db()->query('RENAME TABLE `[prefix]_links` TO `[prefix]_link_links`;');
 
@@ -145,9 +145,9 @@ class Config extends \Ilch\Config\Install
                     CONSTRAINT `FK_[prefix]_link_links_access_links` FOREIGN KEY (`link_id`) REFERENCES `[prefix]_link_links` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
                 // no break
-            case "1.12.0":
+            case '1.12.0':
                 // no break
-            case "1.12.1":
+            case '1.12.1':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('link', 'zh_TW', '連結', '你可以用橫幅與說明將其他網站連結起來，也可以將它們分類。');");
         }

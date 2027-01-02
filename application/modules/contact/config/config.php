@@ -57,14 +57,14 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.42":
+            case '2.1.42':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('contact_welcomeMessage', '');
                 break;
-            case "2.1.51":
+            case '2.1.51':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-envelope' WHERE `key` = 'contact';");
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('contact', 'zh_TW', '聯絡', '在此可管理聯絡資料。');");
         }

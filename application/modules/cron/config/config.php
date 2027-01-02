@@ -40,7 +40,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.2.22":
+            case '2.2.22':
                 // Install the cron module.
                 $moduleMapper = new \Modules\Admin\Mappers\Module();
                 $moduleModel = new \Modules\Admin\Models\Module();
@@ -60,7 +60,7 @@ class Config extends \Ilch\Config\Install
                         ->execute();
                 }
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('cron', 'zh_TW', '排程任務', '令牌保護的端點，用於更新檢查與到期的排程任務。');");
         }

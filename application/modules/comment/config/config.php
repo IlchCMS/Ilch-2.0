@@ -75,7 +75,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.2.22":
+            case '2.2.22':
                 // Add default value for the new setting.
                 // Only adds the missing setting without overwriting an existing value.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
@@ -83,7 +83,7 @@ class Config extends \Ilch\Config\Install
                     $databaseConfig->set('comment_commentsPerPage', '50');
                 }
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('comment', 'zh_TW', '留言', '在此可管理所有留言。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('comments', 'comment', 'zh_TW', '留言');");

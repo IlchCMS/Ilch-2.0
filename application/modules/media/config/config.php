@@ -65,14 +65,14 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.60":
+            case '2.1.60':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
                 break;
-            case "2.2.21":
+            case '2.2.21':
                 // Delete unused image.
                 unlink(APPLICATION_PATH . '/modules/media/static/img/check.png');
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('media', 'zh_TW', '媒體', '在此可管理媒體檔案。');");
         }

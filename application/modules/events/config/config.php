@@ -157,21 +157,21 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 $this->db()->query('ALTER TABLE `[prefix]_events` ADD `website` VARCHAR(255) NOT NULL AFTER `place`;');
                 $this->db()->query('ALTER TABLE `[prefix]_events` ADD `read_access` VARCHAR(255) NOT NULL DEFAULT \'2,3\' AFTER `show`;');
                 unlink(APPLICATION_PATH . '/modules/events/views/show/my.php');
                 // no break
-            case "1.1":
-            case "1.2":
-            case "1.3":
-            case "1.4":
-            case "1.5":
-            case "1.6":
+            case '1.1':
+            case '1.2':
+            case '1.3':
+            case '1.4':
+            case '1.5':
+            case '1.6':
                 $this->db()->query('ALTER TABLE `[prefix]_events` ADD `user_limit` INT(11) NOT NULL AFTER `show`;');
                 // no break
-            case "1.7":
-            case "1.8":
+            case '1.7':
+            case '1.8':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_events` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_events_entrants` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
@@ -179,17 +179,17 @@ class Config extends \Ilch\Config\Install
 
                 $this->db()->query('INSERT INTO `[prefix]_config` (`key`, `value`) VALUES ("event_show_members_accesses", "2,3");');
                 // no break
-            case "1.9.0":
-            case "1.10.0":
-            case "1.11.0":
+            case '1.9.0':
+            case '1.10.0':
+            case '1.11.0':
                 // Add default values for the new settings
                 $databaseConfig = new IlchDatabase($this->db());
                 $databaseConfig->set('event_upcoming_event_limit', '5')
                     ->set('event_current_event_limit', '5')
                     ->set('event_past_event_limit', '5');
                 // no break
-            case "1.12.0":
-            case "1.13.0":
+            case '1.12.0':
+            case '1.13.0':
                 // Remove forbidden file extensions.
                 $databaseConfig = new IlchDatabase($this->db());
                 $blacklist = explode(' ', $databaseConfig->get('media_extensionBlacklist'));
@@ -197,39 +197,39 @@ class Config extends \Ilch\Config\Install
                 $imageExtensions = array_diff($imageExtensions, $blacklist);
                 $databaseConfig->set('event_filetypes', implode(' ', $imageExtensions));
                 // no break
-            case "1.14.0":
-            case "1.15.0":
-            case "1.16.0":
-            case "1.17.0":
-            case "1.18.0":
+            case '1.14.0':
+            case '1.15.0':
+            case '1.16.0':
+            case '1.17.0':
+            case '1.18.0':
                 // Add new type column.
                 $this->db()->query('ALTER TABLE `[prefix]_events` ADD `type` VARCHAR(255) NOT NULL AFTER `place`;');
                 // no break
-            case "1.19.0":
-            case "1.20.0":
-            case "1.21.0":
-            case "1.21.1":
+            case '1.19.0':
+            case '1.20.0':
+            case '1.21.0':
+            case '1.21.1':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'events' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.21.2":
+            case '1.21.2':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-ticket' WHERE `key` = 'events';");
                 // no break
-            case "1.22.0":
-            case "1.22.1":
-            case "1.22.2":
-            case "1.23.0":
-            case "1.23.1":
-            case "1.23.2":
-            case "1.23.3":
-            case "1.23.4":
-            case "1.23.5":
-            case "1.23.6":
-            case "1.23.7":
-            case "1.23.8":
-            case "1.23.9":
+            case '1.22.0':
+            case '1.22.1':
+            case '1.22.2':
+            case '1.23.0':
+            case '1.23.1':
+            case '1.23.2':
+            case '1.23.3':
+            case '1.23.4':
+            case '1.23.5':
+            case '1.23.6':
+            case '1.23.7':
+            case '1.23.8':
+            case '1.23.9':
                 // Delete (orphaned) rows with an "event_id" that does not exist in the "events" table.
                 $eventIds = $this->db()->select('event_id')
                     ->from('events_entrants')
@@ -253,7 +253,7 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('ALTER TABLE `[prefix]_events_entrants` ADD CONSTRAINT `FK_[prefix]_events_entrants_events` FOREIGN KEY (`event_id`) REFERENCES `[prefix]_events` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 }
                 // no break
-            case "1.23.10":
+            case '1.23.10':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('events', 'zh_TW', '活動', '你可以新增或修改活動。這些活動可以顯示在頁面或盒中。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('events', 'events', 'zh_TW', '活動');");

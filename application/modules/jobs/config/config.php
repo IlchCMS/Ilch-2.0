@@ -71,28 +71,28 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
+            case '1.0':
+            case '1.1':
+            case '1.2':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_jobs` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
-            case "1.4.0":
+            case '1.3.0':
+            case '1.4.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'jobs' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-briefcase' WHERE `key` = 'jobs';");
                 // no break
-            case "1.6.0":
-            case "1.6.1":
-            case "1.7.0":
-            case "1.7.1":
+            case '1.6.0':
+            case '1.6.1':
+            case '1.7.0':
+            case '1.7.1':
                 // no break
-            case "1.7.2":
+            case '1.7.2':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('jobs', 'zh_TW', '工作', '使用此模組，你可以在網站上展示工作機會。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('jobs', 'jobs', 'zh_TW', '工作');");

@@ -289,12 +289,12 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.0.1":
+            case '2.0.1':
                 // Add new hide_menu column
                 $this->db()->query('ALTER TABLE `[prefix]_modules` ADD COLUMN `hide_menu` TINYINT(1) NOT NULL DEFAULT 0;');
                 $this->db()->query('UPDATE `[prefix]_modules` SET `hide_menu` = 1 WHERE `key` = "comment";');
                 break;
-            case "2.0.3":
+            case '2.0.3':
                 // Add new top column for the top article feature
                 // Add new read_access column to restrict who can read an article
                 $this->db()->query('ALTER TABLE `[prefix]_articles` ADD COLUMN `top` TINYINT(1) NOT NULL DEFAULT 0;');
@@ -302,31 +302,31 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.1":
+            case '2.1.1':
                 // Remove no longer needed gallery_id column.
                 $this->db()->query('ALTER TABLE `[prefix]_users_gallery_items` DROP COLUMN `gallery_id`;');
                 break;
-            case "2.1.2":
+            case '2.1.2':
                 // Add new votes column for the article rating feature
                 $this->db()->query('ALTER TABLE `[prefix]_articles_content` ADD COLUMN `votes` LONGTEXT NOT NULL;');
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.3":
+            case '2.1.3':
                 $this->db()->query('ALTER TABLE `[prefix]_menu_items` MODIFY COLUMN `access` VARCHAR(255) NOT NULL DEFAULT "";');
                 $this->db()->query('ALTER TABLE `[prefix]_users` MODIFY COLUMN `locale` VARCHAR(255) NOT NULL DEFAULT "";');
                 break;
-            case "2.1.4":
+            case '2.1.4':
                 // Add new columns for user profile
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `steam` VARCHAR(255) NOT NULL;');
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `twitch` VARCHAR(255) NOT NULL;');
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `teamspeak` VARCHAR(255) NOT NULL;');
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `discord` VARCHAR(255) NOT NULL;');
                 break;
-            case "2.1.5":
+            case '2.1.5':
                 replaceVendorDirectory();
                 break;
-            case "2.1.7":
+            case '2.1.7':
                 // Create statistic_visibleStats and convert old settings into new format
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $visibilitySettings = $databaseConfig->get('statistic_site');
@@ -355,7 +355,7 @@ class Config extends \Ilch\Config\Install
                 // Add default value for the captcha setting, which indicates that administrators should not need to solve captchas.
                 $databaseConfig->set('hideCaptchaFor', '1');
                 break;
-            case "2.1.8":
+            case '2.1.8':
                 // Imprint module
                 // Create new needed column "imprint"
                 $this->db()->query('ALTER TABLE `[prefix]_imprint` ADD COLUMN `imprint` MEDIUMTEXT NULL DEFAULT NULL;');
@@ -420,7 +420,7 @@ class Config extends \Ilch\Config\Install
                 ("Online Marketing und Partnerprogramme", "eRecht24", "https://www.e-recht24.de", "<h3>Amazon Partnerprogramm</h3> <p>Die Betreiber der Seiten nehmen am Amazon EU- Partnerprogramm teil. Auf unseren Seiten werden durch Amazon Werbeanzeigen und Links zur Seite von Amazon.de eingebunden, an denen wir über Werbekostenerstattung Geld verdienen können. Amazon setzt dazu Cookies ein, um die Herkunft der Bestellungen nachvollziehen zu können. Dadurch kann Amazon erkennen, dass Sie den Partnerlink auf unserer Website geklickt haben.</p> <p>Die Speicherung von “Amazon-Cookies” erfolgt auf Grundlage von Art. 6 lit. f DSGVO. Der Websitebetreiber hat hieran ein berechtigtes Interesse, da nur durch die Cookies die Höhe seiner Affiliate-Vergütung feststellbar ist.</p> <p>Weitere Informationen zur Datennutzung durch Amazon erhalten Sie in der Datenschutzerklärung von Amazon: <a href=\"https://www.amazon.de/gp/help/customer/display.html/ref=footer_privacy?ie=UTF8&nodeId=3312401\" target=\"_blank\">https://www.amazon.de/gp/help/customer/display.html/ref=footer_privacy?ie=UTF8&nodeId=3312401</a>.</p>", 0),
                 ("Zahlungsanbieter", "eRecht24", "https://www.e-recht24.de", "<h3>PayPal</h3> <p>Auf unserer Website bieten wir u.a. die Bezahlung via PayPal an. Anbieter dieses Zahlungsdienstes ist die PayPal (Europe) S.à.r.l. et Cie, S.C.A., 22-24 Boulevard Royal, L-2449 Luxembourg (im Folgenden “PayPal”).</p> <p>Wenn Sie die Bezahlung via PayPal auswählen, werden die von Ihnen eingegebenen Zahlungsdaten an PayPal übermittelt.</p> <p>Die Übermittlung Ihrer Daten an PayPal erfolgt auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) und Art. 6 Abs. 1 lit. b DSGVO (Verarbeitung zur Erfüllung eines Vertrags). Sie haben die Möglichkeit, Ihre Einwilligung zur Datenverarbeitung jederzeit zu widerrufen. Ein Widerruf wirkt sich auf die Wirksamkeit von in der Vergangenheit liegenden Datenverarbeitungsvorgängen nicht aus.</p> <h3>Klarna</h3> <p>Auf unserer Website bieten wir u.a. die Bezahlung mit den Diensten von Klarna an. Anbieter ist die Klarna AB, Sveavägen 46, 111 34 Stockholm, Schweden (im Folgenden “Klarna”).</p> <p>Klarna bietet verschiedene Zahlungsoptionen an (z.B. Ratenkauf). Wenn Sie sich für die Bezahlung mit Klarna entscheiden (Klarna-Checkout-Lösung), wird Klarna verschiedene personenbezogene Daten von Ihnen erheben. Details hierzu können Sie in der Datenschutzerklärung von Klarna unter folgendem Link nachlesen: <a href=\"https://www.klarna.com/de/datenschutz/\" target=\"_blank\">https://www.klarna.com/de/datenschutz/</a>.</p> <p>Klarna nutzt Cookies, um die Verwendung der Klarna-Checkout-Lösung zu optimieren. Die Optimierung der Checkout-Lösung stellt ein berechtigtes Interesse im Sinne von Art. 6 Abs. 1 lit. f DSGVO dar. Cookies sind kleine Textdateien, die auf Ihrem Endgerät gespeichert werden und keinen Schaden anrichten. Sie verbleiben auf Ihrem Endgerät bis Sie sie löschen. Details zum Einsatz von Klarna-Cookies entnehmen Sie folgendem Link: <a href=\"https://cdn.klarna.com/1.0/shared/content/policy/cookie/de_de/checkout.pdf\" target=\"_blank\">https://cdn.klarna.com/1.0/shared/content/policy/cookie/de_de/checkout.pdf</a>.</p> <p>Die Übermittlung Ihrer Daten an Klarna erfolgt auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) und Art. 6 Abs. 1 lit. b DSGVO (Verarbeitung zur Erfüllung eines Vertrags). Sie haben die Möglichkeit, Ihre Einwilligung zur Datenverarbeitung jederzeit zu widerrufen. Ein Widerruf wirkt sich auf die Wirksamkeit von in der Vergangenheit liegenden Datenverarbeitungsvorgängen nicht aus.</p> <h3>Sofortüberweisung</h3> <p>Auf unserer Website bieten wir u.a. die Bezahlung mittels “Sofortüberweisung” an. Anbieter dieses Zahlungsdienstes ist die Sofort GmbH, Theresienhöhe 12, 80339 München (im Folgenden “Sofort GmbH”).</p> <p>Mit Hilfe des Verfahrens “Sofortüberweisung” erhalten wir in Echtzeit eine Zahlungsbestätigung von der Sofort GmbH und können unverzüglich mit der Erfüllung unserer Verbindlichkeiten beginnen.</p> <p>Wenn Sie sich für die Zahlungsart “Sofortüberweisung” entschieden haben, übermitteln Sie die PIN und eine gültige TAN an die Sofort GmbH, mit der diese sich in Ihr Online-Banking-Konto einloggen kann. Sofort GmbH überprüft nach dem Einloggen automatisch Ihren Kontostand und führt die Überweisung an uns mit Hilfe der von Ihnen übermittelten TAN durch. Anschließend übermittelt sie uns unverzüglich eine Transaktionsbestätigung. Nach dem Einloggen werden außerdem Ihre Umsätze, der Kreditrahmen des Dispokredits und das Vorhandensein anderer Konten sowie deren Bestände automatisiert geprüft.</p> <p>Neben der PIN und der TAN werden auch die von Ihnen eingegebenen Zahlungsdaten sowie Daten zu Ihrer Person an die Sofort GmbH übermittelt. Bei den Daten zu Ihrer Person handelt es sich um Vor- und Nachname, Adresse, Telefonnummer(n), Email-Adresse, IP-Adresse und ggf. weitere zur Zahlungsabwicklung erforderliche Daten. Die Übermittlung dieser Daten ist notwendig, um Ihre Identität zweifelsfrei zu festzustellen und Betrugsversuchen vorzubeugen.</p> <p>Die Übermittlung Ihrer Daten an die Sofort GmbH erfolgt auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) und Art. 6 Abs. 1 lit. b DSGVO (Verarbeitung zur Erfüllung eines Vertrags). Sie haben die Möglichkeit, Ihre Einwilligung zur Datenverarbeitung jederzeit zu widerrufen. Ein Widerruf wirkt sich auf die Wirksamkeit von in der Vergangenheit liegenden Datenverarbeitungsvorgängen nicht aus.</p> <p>Details zur Zahlung mit Sofortüberweisung entnehmen Sie folgenden Links: <a href=\"https://www.sofort.de/datenschutz.html\" target=\"_blank\">https://www.sofort.de/datenschutz.html</a> und <a href=\"https://www.klarna.com/sofort/\" target=\"_blank\">https://www.klarna.com/sofort/</a>.</p>", 0);');
                 break;
-            case "2.1.9":
+            case '2.1.9':
                 // New installs of 2.1.8 and 2.1.9 still created the old statistic settings and not the new "statistic_visibleStats".
                 // Check if new statistic setting is existing. If not create the new one and delete the old ones.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
@@ -438,7 +438,7 @@ class Config extends \Ilch\Config\Install
                 // Add "locked" column
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `locked` TINYINT(1) NOT NULL DEFAULT 0;');
                 break;
-            case "2.1.11":
+            case '2.1.11':
                 // restore noavatar.jpg if it is missing due to a previous bug.
                 if (file_exists(ROOT_PATH . '/static/img/noavatar.jpg')) {
                     unlink(ROOT_PATH . '/_q2E9CeHhA5cTNKpa/noavatar.jpg');
@@ -447,17 +447,17 @@ class Config extends \Ilch\Config\Install
                 }
                 rmdir(ROOT_PATH . '/_q2E9CeHhA5cTNKpa');
                 break;
-            case "2.1.12":
+            case '2.1.12':
                 mkdir(ROOT_PATH . '/cache');
                 break;
-            case "2.1.13":
+            case '2.1.13':
                 // Add new needed column "type" for the notifications.
                 $this->db()->query('ALTER TABLE `[prefix]_admin_notifications` ADD COLUMN `type` VARCHAR(255) NOT NULL;');
 
                 // Change datatype of the column gender of the users table.
                 $this->db()->query('ALTER TABLE `[prefix]_users` MODIFY COLUMN `gender` TINYINT(1) NOT NULL DEFAULT 0;');
                 break;
-            case "2.1.15":
+            case '2.1.15':
                 set_time_limit(300);
                 // Change VARCHAR length for new table character.
                 $this->db()->queryMulti('ALTER TABLE `[prefix]_config` MODIFY COLUMN `key` VARCHAR(191) NOT NULL;
@@ -521,7 +521,7 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('comment_box_comments_limit', '5');
                 break;
-            case "2.1.16":
+            case '2.1.16':
                 // Add comments box to list of boxes.
                 $configClass = \Modules\Comment\Config\Config::class;
                 $config = new $configClass($this->getTranslator());
@@ -538,7 +538,7 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.17":
+            case '2.1.17':
                 removeDir(ROOT_PATH . '/vendor');
                 // Delete possible rest of update to 2.1.17.
                 if (file_exists(ROOT_PATH . '/_vendor')) {
@@ -547,13 +547,13 @@ class Config extends \Ilch\Config\Install
 
                 rename(ROOT_PATH . '/__vendor', ROOT_PATH . '/vendor');
                 break;
-            case "2.1.18":
+            case '2.1.18':
                 // Add "expires" column to let the confirm code expire after a specific time.
                 $this->db()->query('ALTER TABLE `[prefix]_users` ADD COLUMN `expires` DATETIME AFTER `selector`;');
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.19":
+            case '2.1.19':
                 // Remove no longer used column.
                 $this->db()->query('ALTER TABLE `[prefix]_media` DROP COLUMN `cat_name`;');
 
@@ -563,13 +563,13 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.20":
+            case '2.1.20':
                 // Add target column to menu_items
                 $this->db()->query('ALTER TABLE `[prefix]_menu_items` ADD COLUMN `target` VARCHAR(50) NULL DEFAULT NULL AFTER `href`;');
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.21":
+            case '2.1.21':
                 // Convert old value of smtp_secure (phpmailer) to a valid one if neccessary.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $smtpSecureSetting = $databaseConfig->get('smtp_secure');
@@ -586,10 +586,10 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.23":
+            case '2.1.23':
                 replaceVendorDirectory();
                 break;
-            case "2.1.24":
+            case '2.1.24':
                 // Add possible missing boxes.
                 $moduleMapper = new \Modules\Admin\Mappers\Module();
                 $boxMapper = new \Modules\Admin\Mappers\Box();
@@ -637,7 +637,7 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 break;
-            case "2.1.25":
+            case '2.1.25':
                 // Add extension blacklist and the "disable purifier" setting to the database.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('media_extensionBlacklist', 'html htm xht xhtml php php2 php3 php4 php5 phtml pwml inc asp aspx ascx jsp cfm cfc pl bat exe com dll vbs js reg cgi htaccess asis sh shtml shtm phtm');
@@ -654,7 +654,7 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.26":
+            case '2.1.26':
                 // Add commentsDisabled column to table of articles
                 $this->db()->query('ALTER TABLE `[prefix]_articles` ADD COLUMN `commentsDisabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `top`;');
 
@@ -692,10 +692,10 @@ class Config extends \Ilch\Config\Install
                 unlink(APPLICATION_PATH . '/modules/media/static/js/jquery.ui.widget.js');
                 unlink(APPLICATION_PATH . '/modules/media/static/js/jquery.knob.js');
                 break;
-            case "2.1.27":
+            case '2.1.27':
                 replaceVendorDirectory();
                 break;
-            case "2.1.28":
+            case '2.1.28':
                 // Add disable_purifier with default value 0 if not existing.
                 // On new installs it wasn't created before and this lead to confusion on users.
                 $databaseConfig = new \Ilch\Config\Database($this->db());
@@ -710,10 +710,10 @@ class Config extends \Ilch\Config\Install
                 // Remove no longer needed file
                 unlink(APPLICATION_PATH . '/libraries/Ilch/Session.php');
                 break;
-            case "2.1.30":
+            case '2.1.30':
                 replaceVendorDirectory();
                 break;
-            case "2.1.31":
+            case '2.1.31':
                 $this->db()->query('CREATE TABLE IF NOT EXISTS `[prefix]_admin_layoutadvsettings` (
                     `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
                     `layoutKey` VARCHAR(255) NOT NULL,
@@ -724,17 +724,17 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.32":
+            case '2.1.32':
                 // Lowercase table name as it caused problems on different os (case sensitive or insensitive)
                 $this->db()->query('ALTER TABLE `[prefix]_admin_layoutAdvSettings` RENAME TO `[prefix]_admin_layoutadvsettings`;');
                 break;
-            case "2.1.33":
+            case '2.1.33':
                 replaceVendorDirectory();
                 break;
-            case "2.1.34":
+            case '2.1.34':
                 replaceVendorDirectory();
                 break;
-            case "2.1.36":
+            case '2.1.36':
                 // Remove no longer needed file
                 unlink(APPLICATION_PATH . '/libraries/Ilch/Event.php');
 
@@ -774,7 +774,7 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.39":
+            case '2.1.39':
                 // Change updateserver to the first one if the current one is the second one.
                 // Don't change the server if that is not the case to avoid problems with maybe the rare case of an own
                 // updateservers with own certificate.
@@ -786,7 +786,7 @@ class Config extends \Ilch\Config\Install
                 // Remove the second updateserver.
                 $this->db()->query("DELETE FROM `[prefix]_admin_updateservers` WHERE `url` = 'https://www.blackcoder.de/ilch-us/stable/';");
                 break;
-            case "2.1.40":
+            case '2.1.40':
                 $groupMapper = new \Modules\User\Mappers\Group();
                 $groups = $groupMapper->getGroupList();
 
@@ -832,10 +832,10 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 break;
-            case "2.1.41":
+            case '2.1.41':
                 replaceVendorDirectory();
                 break;
-            case "2.1.42":
+            case '2.1.42':
                 // Update Captcha
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('captcha', '0');
@@ -844,7 +844,7 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.43":
+            case '2.1.43':
                 // Create new table for articles read access.
                 $this->db()->queryMulti('CREATE TABLE `[prefix]_articles_access` (
                     `article_id` INT(11) NOT NULL,
@@ -942,32 +942,32 @@ class Config extends \Ilch\Config\Install
 
                 replaceVendorDirectory();
                 break;
-            case "2.1.44":
+            case '2.1.44':
                 replaceVendorDirectory();
                 break;
-            case "2.1.45":
+            case '2.1.45':
                 break;
-            case "2.1.46":
+            case '2.1.46':
                 break;
-            case "2.1.47":
+            case '2.1.47':
                 replaceVendorDirectory();
                 break;
-            case "2.1.48":
+            case '2.1.48':
                 replaceVendorDirectory();
                 break;
-            case "2.1.49":
+            case '2.1.49':
                 replaceVendorDirectory();
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('comment_floodInterval', '10');
                 $databaseConfig->set('comment_excludeFloodProtection', '1');
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-comments' WHERE `key` = 'comment';");
                 break;
-            case "2.1.50":
+            case '2.1.50':
                 // Remove jquery.bxslider. The only known usage is the partner module. With the last version of that module bxslider got
                 // integrated into the module.
                 removeDir(ROOT_PATH . '/static/js/jquery.bxslider');
                 break;
-            case "2.1.51":
+            case '2.1.51':
                 // Add notification in the admincenter regarding the available bbcodeconvert module.
                 $notificationsMapper = new \Modules\Admin\Mappers\Notifications();
                 $notificationModel = new \Modules\Admin\Models\Notification();
@@ -998,33 +998,33 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.1.52":
+            case '2.1.52':
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.1.53":
+            case '2.1.53':
                 break;
-            case "2.1.54":
+            case '2.1.54':
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.1.55":
+            case '2.1.55':
                 // Update vendor folder. Downgrade CKEditor to 4.22.1. Version 4.23 is an LTS version, which requires a license.
                 replaceVendorDirectory();
                 break;
-            case "2.1.56":
+            case '2.1.56':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('page_title_order', '%%moduledata%% | %%title%%');
                 $databaseConfig->set('page_title_moduledata_separator', ' | ');
                 $databaseConfig->set('page_title_moduledata_order', '0');
                 break;
-            case "2.1.57":
+            case '2.1.57':
                 break;
-            case "2.1.58":
+            case '2.1.58':
                 break;
-            case "2.1.59":
+            case '2.1.59':
                 break;
-            case "2.1.60":
+            case '2.1.60':
                 // Update to Ilch 2.2.0, which marks the transition to Bootstrap 5 and CKEditor 5.
                 // Update vendor folder
                 replaceVendorDirectory();
@@ -1055,11 +1055,11 @@ class Config extends \Ilch\Config\Install
                 unlink(ROOT_PATH . '/static/js/jscolor/hv.png');
                 unlink(ROOT_PATH . '/static/js/jscolor/jscolor.js');
                 break;
-            case "2.2.0":
+            case '2.2.0':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('showbreadcrumb', '1');
                 break;
-            case "2.2.1":
+            case '2.2.1':
                 // Removal of BBCode support.
                 // Update vendor folder
                 replaceVendorDirectory();
@@ -1088,7 +1088,7 @@ class Config extends \Ilch\Config\Install
                     ->where(['url' => 'https://www.ilch.de/ilch2_updates/stable/'])
                     ->execute();
                 break;
-            case "2.2.2":
+            case '2.2.2':
                 // Grant permission for notifications of the admin module. This is for example a notification of the
                 // type 'adminModuleUpdatesAvailable', which notifies the admin of available module updates.
                 // Doing this now as some users might have unintentionally disabled these important notifications.
@@ -1099,7 +1099,7 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.2.3":
+            case '2.2.3':
                 // Update vendor folder
                 replaceVendorDirectory();
 
@@ -1119,12 +1119,12 @@ class Config extends \Ilch\Config\Install
 
                 $notificationsMapper->addNotification($notificationModel);
                 break;
-            case "2.2.4":
-            case "2.2.5":
+            case '2.2.4':
+            case '2.2.5':
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.2.6":
+            case '2.2.6':
                 // Add FKCs for modules_content, modules_folderrights and modules_php_extensions tables.
                 // The column key of modules_boxes_content is not a module key (examples: lastwar, nexttraining, ...).
                 $fileConfig = new \Ilch\Config\File();
@@ -1232,7 +1232,7 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder
                 replaceVendorDirectory();
                 break;
-            case "2.2.7":
+            case '2.2.7':
                 // Add the admin module to the modules table if missing and restore the boxes of the admin module (langswitch and layoutswitch) in that case.
                 // The entry for the admin module was missing if it wasn't a fresh 2.2.7 install. Therefore on the update to 2.2.7 the boxes
                 // for the admin module looked orphaned and got deleted.
@@ -1274,7 +1274,7 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 break;
-            case "2.2.8":
+            case '2.2.8':
                 // Delete files of chosen and bootstrap tokenfield.
                 removeDir(ROOT_PATH . '/static/js/tokenfield');
                 removeDir(ROOT_PATH . '/static/css/chosen');
@@ -1282,11 +1282,11 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder to remove harvesthq/chosen.
                 replaceVendorDirectory();
                 break;
-            case "2.2.10":
+            case '2.2.10':
                 // Update vendor folder to update Bootstrap to version 5.3.5 and PHPMailer to version 6.10.0.
                 replaceVendorDirectory();
                 break;
-            case "2.2.11":
+            case '2.2.11':
                 // Change updateserver to one without the domain blackcoder.de
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 if (strpos($databaseConfig->get('updateserver'), 'blackcoder.de') !== false) {
@@ -1310,7 +1310,7 @@ class Config extends \Ilch\Config\Install
                 }
 
                 break;
-            case "2.2.12":
+            case '2.2.12':
                 // Repeat step from previous update as installing Ilch 2.2.12 added the server.
                 // Change updateserver to one without the domain blackcoder.de
                 $databaseConfig = new \Ilch\Config\Database($this->db());
@@ -1350,22 +1350,22 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder to update Bootstrap, Font Awesome, HTMLPurifier, jQuery, jQuery UI and PHPMailer.
                 replaceVendorDirectory();
                 break;
-            case "2.2.13":
+            case '2.2.13':
                 // Update vendor folder to remove blueimp/jquery-file-upload.
                 replaceVendorDirectory();
                 break;
-            case "2.2.16":
+            case '2.2.16':
                 // Update vendor folder to update PHPMailer.
                 replaceVendorDirectory();
 
                 // The file is no longer part of tarteaucitron.
                 unlink(ROOT_PATH . '/static/js/tarteaucitron/build/lang/tarteaucitron.kr.min.js');
                 break;
-            case "2.2.17":
+            case '2.2.17':
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();
                 break;
-            case "2.2.18":
+            case '2.2.18':
                 // Change updateserver to one without the domain captive-it.de
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 if (strpos($databaseConfig->get('updateserver'), 'captive-it.de') !== false) {
@@ -1391,7 +1391,7 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();
                 break;
-            case "2.2.19":
+            case '2.2.19':
                 // Add new updateserver.
                 $this->db()->insert('admin_updateservers')
                     ->values(['url' => 'https://updates.nubbys.de/stable/', 'operator' => 'RTX2070 (ilch-Team)', 'country' => 'Germany'])
@@ -1408,7 +1408,7 @@ class Config extends \Ilch\Config\Install
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();
                 break;
-            case "2.2.20":
+            case '2.2.20':
                 // Add FKC for the 'box_id' column in the table 'boxes_content' after deleting possibly orphaned rows.
                 $fileConfig = new \Ilch\Config\File();
                 $fileConfig->loadConfigFromFile(CONFIG_PATH . '/config.php');
@@ -1489,12 +1489,12 @@ class Config extends \Ilch\Config\Install
                 removeDir(ROOT_PATH . '/static/js/popper');
                 removeDir(ROOT_PATH . '/static/js/tempus-dominus');
                 break;
-            case "2.2.21":
-            case "2.2.22":
+            case '2.2.21':
+            case '2.2.22':
                 // Update vendor folder to update various dependencies.
                 replaceVendorDirectory();
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW box entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('langswitch', 'admin', 'zh_TW', '語言選擇');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('layoutswitch', 'admin', 'zh_TW', '佈局選擇');");

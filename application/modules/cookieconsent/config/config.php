@@ -49,7 +49,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.8":
+            case '2.1.8':
                 // Delete now unneeded table
                 $this->db()->query('DROP TABLE `[prefix]_cookies_consent`');
 
@@ -61,10 +61,10 @@ class Config extends \Ilch\Config\Install
                 removeDir(ROOT_PATH . '/application/modules/cookieconsent/views/index');
                 removeDir(ROOT_PATH . '/application/modules/cookieconsent/views/admin/settings');
                 break;
-            case "2.1.60":
+            case '2.1.60':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
                 break;
-            case "2.2.4":
+            case '2.2.4':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('cookie_icon_pos', 'TopLeft');
                 $databaseConfig->delete('cookie_consent_layout');
@@ -73,10 +73,10 @@ class Config extends \Ilch\Config\Install
                 }
                 removeDir(ROOT_PATH . '/static/js/cookieconsent');
                 break;
-            case "2.2.16":
+            case '2.2.16':
                 removeDir(ROOT_PATH . '/static/js/cookieconsent');
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('cookieconsent', 'zh_TW', 'Cookie 同意', '在此可管理 Cookie 同意設定。');");
         }
