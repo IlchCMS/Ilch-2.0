@@ -6,11 +6,10 @@ import videoIcon from './icons/file-video.svg';
 export default class IlchMediaUI extends Plugin {
     init() {
         const editor = this.editor;
-        // const t = editor.t;
-        // const pickImageFromServer = t('Pick image from server');
 
         // Register UI component
         editor.ui.componentFactory.add('ilchmedia', locale => {
+            const t = locale.t;
 
             const dropdownView = createDropdown( locale );
 
@@ -35,7 +34,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'pickImage',
-                        label: 'Pick image',
+                        label: t('Pick image'),
                         icon: imageIcon,
                         withText: true
                     })
@@ -47,7 +46,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'pickFile',
-                        label: 'Pick file',
+                        label: t('Pick file'),
                         icon: fileIcon,
                         withText: true
                     })
@@ -59,7 +58,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'pickVideo',
-                        label: 'Pick video',
+                        label: t('Pick video'),
                         icon: videoIcon,
                         withText: true
                     })
@@ -73,7 +72,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'uploadImage',
-                        label: 'Upload image',
+                        label: t('Upload image'),
                         icon: imageIcon,
                         withText: true
                     })
@@ -83,7 +82,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'uploadFile',
-                        label: 'Upload file',
+                        label: t('Upload file'),
                         icon: fileIcon,
                         withText: true
                     })
@@ -93,7 +92,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'uploadVideo',
-                        label: 'Upload video',
+                        label: t('Upload video'),
                         icon: videoIcon,
                         withText: true
                     })
@@ -107,7 +106,7 @@ export default class IlchMediaUI extends Plugin {
                     type: 'button',
                     model: new ViewModel( {
                         id: 'pickUserGallery',
-                        label: 'Pick image from user gallery',
+                        label: t('Pick image from user gallery'),
                         icon: imageIcon,
                         withText: true
                     })

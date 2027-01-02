@@ -590,6 +590,7 @@ class Frontend extends Base
             <script src="' . $this->getVendorUrl('npm-asset/jquery/dist/jquery.min.js') . '"></script>
             <script src="' . $this->getVendorUrl('npm-asset/jquery-ui/dist/jquery-ui.min.js') . '"></script>
             <script>const baseUrl = ' . json_encode(BASE_URL, JSON_HEX_TAG | JSON_HEX_APOS) . ';</script>
+            <script>window.IlchCkeditorLocale = "' . $shortLang . '";</script>
             <script type="module" src="' . $this->getStaticUrl('js/editor-setup.js') . '"></script>
             <script src="' . $this->getStaticUrl('js/jquery.mjs.nestedSortable.js') . '"></script>
             <script src="' . $this->getStaticUrl('../application/modules/admin/static/js/functions.js') . '"></script>
