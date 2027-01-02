@@ -199,12 +199,12 @@ class Config extends Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 $this->db()->query('ALTER TABLE `[prefix]_war` ADD `show` TINYINT(1) NOT NULL DEFAULT 0 AFTER `status`;');
                 $this->db()->query('ALTER TABLE `[prefix]_war` ADD `read_access` VARCHAR(255) NOT NULL AFTER `show`;');
                 // no break
-            case "1.2":
+            case '1.2':
                 // On installation of Ilch adding this entry failed. Reinstalling or a later install of this module adds the entry.
                 // Add entry on update. Instead of checking if the entry exists, delete entry/entries and add it again.
                 if ($this->db()->ifTableExists('[prefix]_calendar_events')) {
@@ -212,7 +212,7 @@ class Config extends Install
                     $this->db()->query('INSERT INTO `[prefix]_calendar_events` (`url`) VALUES ("war/wars/index/");');
                 }
                 // no break
-            case "1.3":
+            case '1.3':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_war_groups` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_war_enemy` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
@@ -220,24 +220,24 @@ class Config extends Install
                 $this->db()->query('ALTER TABLE `[prefix]_war_played` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_war_accept` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.7.0":
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.7.0':
                 $this->db()->query('ALTER TABLE `[prefix]_war_accept` ADD COLUMN `comment` MEDIUMTEXT;');
                 // no break
-            case "1.8.0":
-            case "1.9.0":
-            case "1.10.0":
+            case '1.8.0':
+            case '1.9.0':
+            case '1.10.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'war' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.11.0":
-            case "1.12.0":
-            case "1.13.0":
-            case "1.14.0":
+            case '1.11.0':
+            case '1.12.0':
+            case '1.13.0':
+            case '1.14.0':
                 // update zu 1.15.0
                 /*
                 Update ilchCore
@@ -412,7 +412,7 @@ class Config extends Install
                 $this->db()->query('ALTER TABLE `[prefix]_war_accept` ADD `date_created` DATETIME NOT NULL AFTER `comment`;');
                 $this->db()->query('ALTER TABLE `[prefix]_war` ADD `lastaccepttime` INT(11) NOT NULL AFTER `show`;');
                 // no break
-            case "1.15.0":
+            case '1.15.0':
                 // update zu 1.15.1
                 /*
                 Rechte-System erweitert
@@ -420,18 +420,18 @@ class Config extends Install
                 */
                 $this->db()->query('ALTER TABLE `[prefix]_war` ADD `read_access_all` TINYINT(1) NOT NULL AFTER `lastaccepttime`;');
                 // no break
-            case "1.15.1":
-            case "1.15.2":
+            case '1.15.1':
+            case '1.15.2':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-shield' WHERE `key` = 'war';");
                 // no break
-            case "1.15.3":
-            case "1.15.4":
-            case "1.15.5":
-            case "1.16.0":
-            case "1.16.1":
-            case "1.16.2":
-            case "1.16.3":
-            case "1.16.4":
+            case '1.15.3':
+            case '1.15.4':
+            case '1.15.5':
+            case '1.16.0':
+            case '1.16.1':
+            case '1.16.2':
+            case '1.16.3':
+            case '1.16.4':
                 // Create war_game_icons table and migrate existing icons.
                 $this->db()->queryMulti('CREATE TABLE IF NOT EXISTS `[prefix]_war_game_icons` (
                       `id` INT(11) NOT NULL AUTO_INCREMENT,
@@ -447,13 +447,13 @@ class Config extends Install
                         ->execute();
                 }
                 // no break
-            case "1.16.5":
+            case '1.16.5':
                 // no break
-            case "1.16.6":
+            case '1.16.6':
                 // no break
-            case "1.16.7":
+            case '1.16.7':
                 // no break
-            case "1.16.8":
+            case '1.16.8':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('war', 'zh_TW', '戰爭', '用於管理戰爭的模組。你可以新增自己的團隊與對手。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('nextwar', 'war', 'zh_TW', '下一場戰爭');");

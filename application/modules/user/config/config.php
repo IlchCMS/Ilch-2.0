@@ -529,7 +529,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.1":
+            case '2.1.1':
                 $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
                 ("user", "assign_password_mail", "Benutzerkonto angelegt", "<p>Hallo <b>{name}</b>,</p>
                       <p>&nbsp;</p>
@@ -551,7 +551,7 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('regist_setfree', '0');
                 break;
-            case "2.1.15":
+            case '2.1.15':
                 $this->db()->query('ALTER TABLE `[prefix]_users` DROP COLUMN `homepage`;');
                 $this->db()->query('ALTER TABLE `[prefix]_users` DROP COLUMN `facebook`;');
                 $this->db()->query('ALTER TABLE `[prefix]_users` DROP COLUMN `twitter`;');
@@ -565,7 +565,7 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_profile_fields` ADD COLUMN `show` TINYINT(1) NOT NULL DEFAULT 1 AFTER `icon`;');
                 $this->db()->query('ALTER TABLE `[prefix]_profile_fields` ADD COLUMN `hidden` TINYINT(1) NOT NULL DEFAULT 0 AFTER `show`;');
                 break;
-            case "2.1.17":
+            case '2.1.17':
                 $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
                 ("user", "password_change_fail_mail", "Passwort ändern fehlgeschlagen", "<p>Hallo,</p>
                       <p>&nbsp;</p>
@@ -588,7 +588,7 @@ class Config extends \Ilch\Config\Install
                       <p>Administrator</p>
                       <p class=\"small text-muted\">This action was requested from ip address {remoteaddr}.</p>", "en_EN");');
                 break;
-            case "2.1.19":
+            case '2.1.19':
                 // Add position column and new menu to user_menu and set default order.
                 $this->db()->query('ALTER TABLE `[prefix]_user_menu` ADD COLUMN `position` INT(11) NOT NULL DEFAULT 0;');
                 $this->db()->query('INSERT INTO `[prefix]_user_menu` (`key`, `icon`, `position`) VALUES ("user/panel/friends", "fa-users", 4);');
@@ -606,7 +606,7 @@ class Config extends \Ilch\Config\Install
                     PRIMARY KEY (`id`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=1;');
                 break;
-            case "2.1.20":
+            case '2.1.20':
                 // Correct wrong id in user_menu, which ended up wrong on an update, by truncating the table and readding the entries.
                 $this->db()->truncate('[prefix]_user_menu');
                 $this->db()->query('INSERT INTO `[prefix]_user_menu` (`id`, `key`, `icon`, `position`) VALUES
@@ -616,7 +616,7 @@ class Config extends \Ilch\Config\Install
                 (4, "user/panel/friends", "fa-users", 4),
                 (5, "user/panel/settings", "fa-cogs", 5);');
                 break;
-            case "2.1.21":
+            case '2.1.21':
                 // Add new table users_dialog_hidden
                 $this->db()->query('CREATE TABLE IF NOT EXISTS `[prefix]_users_dialog_hidden` (
                     `c_id` INT(11) UNSIGNED NOT NULL,
@@ -628,11 +628,11 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('userdeletetime', '5');
                 break;
-            case "2.1.42":
+            case '2.1.42':
                 // Add new 'permanent' column to users_dialog_hidden
                 $this->db()->query('ALTER TABLE `[prefix]_users_dialog_hidden` ADD COLUMN `permanent` TINYINT(1) UNSIGNED NOT NULL;');
                 break;
-            case "2.1.43":
+            case '2.1.43':
                 // Convert old icons to new format
                 $this->db()->query("UPDATE `[prefix]_profile_fields` SET `icon` = 'fas fa-globe' WHERE `icon` = 'fa-globe';");
                 $this->db()->query("UPDATE `[prefix]_profile_fields` SET `icon` = 'fab fa-facebook' WHERE `icon` = 'fa-facebook';");
@@ -691,9 +691,9 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('userGroupList_allowed', '0');
                 break;
-            case "2.1.44":
+            case '2.1.44':
                 break;
-            case "2.1.45":
+            case '2.1.45':
                 $this->db()->queryMulti("
                 SET FOREIGN_KEY_CHECKS = 0;
                 ALTER TABLE `[prefix]_users_notifications` CHANGE `module` `module` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL;
@@ -701,7 +701,7 @@ class Config extends \Ilch\Config\Install
                 SET FOREIGN_KEY_CHECKS = 1;
                 ");
                 break;
-            case "2.1.47":
+            case '2.1.47':
                 // convert icon to new icons
                 $this->db()->query("UPDATE `[prefix]_profile_fields` SET `icon` = 'fa-solid fa-globe' WHERE `icon` = 'fa-globe' OR `icon` = 'fas fa-globe';");
                 $this->db()->query("UPDATE `[prefix]_profile_fields` SET `icon` = 'fa-brands fa-facebook' WHERE `icon` = 'fa-facebook' OR `icon` = 'fab fa-facebook';");
@@ -717,12 +717,12 @@ class Config extends \Ilch\Config\Install
 
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-user' WHERE `key` = 'user';");
                 break;
-            case "2.1.49":
+            case '2.1.49':
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('userAvatarList_allowed', '0');
                 $this->db()->query('ALTER TABLE `[prefix]_profile_fields` ADD COLUMN `options` TEXT NOT NULL DEFAULT \'\' AFTER `addition`;');
                 break;
-            case "2.1.51":
+            case '2.1.51':
                 // Delete no longer used file. This got replaced by an updated and minified version called jquery.nicescroll.min.js
                 unlink(ROOT_PATH . '/application/modules/user/static/js/jquery.nicescroll.js');
 
@@ -757,12 +757,12 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 break;
-            case "2.2.3":
+            case '2.2.3':
                 // Add new registration column.
                 $this->db()->query('ALTER TABLE `[prefix]_profile_fields` ADD COLUMN `registration` TINYINT(1) NOT NULL DEFAULT 0 AFTER `hidden`;');
                 break;
-            case "2.2.4":
-            case "2.2.5":
+            case '2.2.4':
+            case '2.2.5':
                 $fileConfig = new \Ilch\Config\File();
                 $fileConfig->loadConfigFromFile(CONFIG_PATH . '/config.php');
                 $dbname = $fileConfig->get('dbName');
@@ -1122,7 +1122,7 @@ class Config extends \Ilch\Config\Install
                     $databaseConfig->set('user_commentsOnProfiles', '1');
                 }
                 break;
-            case "2.2.20":
+            case '2.2.20':
                 // One-off cleanup: collapse duplicate (c_id, user_id) rows in users_dialog_hidden,
                 // keeping the entry with permanent = 1 if one exists.
                 $this->db()->queryMulti("CREATE TEMPORARY TABLE tmp_udh AS
@@ -1160,7 +1160,7 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('ALTER TABLE `[prefix]_users_auth_providers` ADD UNIQUE KEY `uniq_provider_identifier` (`provider`, `identifier`) USING BTREE;');
                 }
                 break;
-            case "2.2.21":
+            case '2.2.21':
                 // Remove no longer needed images.
                 removeDir(APPLICATION_PATH . '/modules/user/static/images/discord');
                 removeDir(APPLICATION_PATH . '/modules/user/static/images/facebook');
@@ -1177,7 +1177,7 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('ALTER TABLE `[prefix]_users_gallery_imgs` ADD COLUMN `is_public` TINYINT(1) NOT NULL DEFAULT 1 AFTER `cat`;');
                 }
                 break;
-            case "2.2.22":
+            case '2.2.22':
                 // Widen the signature column so longer HTML signatures fit.
                 $this->db()->query("ALTER TABLE `[prefix]_users` MODIFY COLUMN `signature` TEXT NOT NULL DEFAULT '';");
 
@@ -1185,7 +1185,7 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('signature_maxlength', '500');
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW email templates.
                 $this->db()->query('INSERT INTO `[prefix]_emails` (`moduleKey`, `type`, `desc`, `text`, `locale`) VALUES
                 ("user", "regist_confirm_mail", "註冊確認", "<p>您好 <b>{name}</b>，</p>

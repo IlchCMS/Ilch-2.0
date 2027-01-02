@@ -71,17 +71,17 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 $this->db()->query('ALTER TABLE `[prefix]_rules` ADD `position` INT(11) NOT NULL DEFAULT 0;');
                 // no break
-            case "1.1":
+            case '1.1':
                 $this->db()->query('ALTER TABLE `[prefix]_rules` MODIFY COLUMN `paragraph` VARCHAR(255) NOT NULL;');
                 // no break
-            case "1.2":
+            case '1.2':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_rules` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
+            case '1.3.0':
                 $this->db()->query('ALTER TABLE `[prefix]_rules` ADD COLUMN `parent_id` INT(11) NOT NULL DEFAULT 0;');
                 $this->db()->query('ALTER TABLE `[prefix]_rules` ADD COLUMN `access` varchar(255) NOT NULL;');
                 $rulesArray = $this->db()->select('*')->from('rules')->execute()->fetchAssoc();
@@ -94,15 +94,15 @@ class Config extends \Ilch\Config\Install
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('rule_showallonstart', '1');
                 // no break
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'rule' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.7.0":
+            case '1.7.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
 
                 // Create new table for read access.
@@ -163,12 +163,12 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query("UPDATE `[prefix]_rules` SET `access_all` = '1' WHERE `id` = '" . $id . "';");
                 }
                 // no break
-            case "1.8.0":
-            case "1.8.1":
-            case "1.9.0":
-            case "1.9.1":
-            case "1.9.2":
-            case "1.9.3":
+            case '1.8.0':
+            case '1.8.1':
+            case '1.9.0':
+            case '1.9.1':
+            case '1.9.2':
+            case '1.9.3':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('rule', 'zh_TW', '規則', '可用來書寫規則集並顯示在網站上。支援段落、輕鬆調整順序與調整讀取權限。');");
         }

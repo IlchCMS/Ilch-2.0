@@ -126,11 +126,11 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 $this->db()->query('ALTER TABLE `[prefix]_training` ADD `show` TINYINT(1) NOT NULL DEFAULT 0 AFTER `text`;');
                 $this->db()->query('ALTER TABLE `[prefix]_training` ADD `read_access` VARCHAR(191) NOT NULL AFTER `show`;');
                 // no break
-            case "1.1":
+            case '1.1':
                 // On installation of Ilch adding this entry failed. Reinstalling or a later install of this module adds the entry.
                 // Add entry on update. Instead of checking if the entry exists, delete entry/entries and add it again.
                 if ($this->db()->ifTableExists('[prefix]_calendar_events')) {
@@ -138,15 +138,15 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('INSERT INTO `[prefix]_calendar_events` (`url`) VALUES ("training/trainings/index/");');
                 }
                 // no break
-            case "1.2":
+            case '1.2':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_training` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_training_entrants` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
+            case '1.3.0':
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
                 $boxMapper = new \Modules\Admin\Mappers\Box();
                 $boxModel = new \Modules\Admin\Models\Box();
                 $boxModel->setModule($this->config['key']);
@@ -163,7 +163,7 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'training' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.7.0":
+            case '1.7.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
 
                 // Create new table for read access.
@@ -274,15 +274,15 @@ class Config extends \Ilch\Config\Install
                 $this->db()->query('ALTER TABLE `[prefix]_training_entrants` ADD CONSTRAINT `FK_[prefix]_training_entrants_[prefix]_training` FOREIGN KEY (`train_id`) REFERENCES `[prefix]_training` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 $this->db()->query('ALTER TABLE `[prefix]_training_entrants` ADD CONSTRAINT `FK_[prefix]_training_entrants_[prefix]_users` FOREIGN KEY (`user_id`) REFERENCES `[prefix]_users` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 // no break
-            case "1.8.0":
-            case "1.8.1":
-            case "1.9.0":
+            case '1.8.0':
+            case '1.8.1':
+            case '1.9.0':
                 if ($this->db()->ifTableExists('calendar_events') && $this->db()->select('COUNT(*)', 'calendar_events', ['url' => 'training/trainings/index/'])->execute()->fetchCell() == 0) {
                     $this->db()->insert('calendar_events', ['url' => 'training/trainings/index/'])->execute();
                 }
                 // no break
-            case "1.9.1":
-            case "1.9.2":
+            case '1.9.1':
+            case '1.9.2':
                 // Add new columns for recurrent trainings feature.
                 $this->db()->queryMulti('ALTER TABLE `[prefix]_training` ADD `end` DATETIME DEFAULT NULL AFTER `date`;
                         ALTER TABLE `[prefix]_training` ADD `period_type` VARCHAR(100) NOT NULL AFTER `time`;
@@ -307,15 +307,15 @@ class Config extends \Ilch\Config\Install
                 $this->db()->queryMulti('ALTER TABLE `[prefix]_training` MODIFY COLUMN `voice_server` TINYINT(1) NOT NULL DEFAULT 0;
                             ALTER TABLE `[prefix]_training` MODIFY COLUMN `game_server` TINYINT(1) NOT NULL DEFAULT 0;');
                 // no break
-            case "1.10.0":
-            case "1.10.1":
-            case "1.10.2":
-            case "1.10.3":
-            case "1.10.4":
+            case '1.10.0':
+            case '1.10.1':
+            case '1.10.2':
+            case '1.10.3':
+            case '1.10.4':
                 // no break
-            case "1.10.5":
+            case '1.10.5':
                 // no break
-            case "1.10.6":
+            case '1.10.6':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('training', 'zh_TW', '訓練', '可用來規劃訓練，並可選擇性地加入行事曆。可以使用盒顯示接下來幾場訓練。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('nexttraining', 'training', 'zh_TW', '下次訓練');");

@@ -98,39 +98,39 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
-            case "1.2":
-            case "1.3":
+            case '1.0':
+            case '1.1':
+            case '1.2':
+            case '1.3':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_downloads_files` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_downloads_items` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.7.0":
-            case "1.8.0":
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.7.0':
+            case '1.8.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'downloads' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.9.0":
-            case "1.10.0":
-            case "1.11.0":
-            case "1.12.0":
-            case "1.13.0":
-            case "1.13.1":
+            case '1.9.0':
+            case '1.10.0':
+            case '1.11.0':
+            case '1.12.0':
+            case '1.13.0':
+            case '1.13.1':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-regular fa-circle-down' WHERE `key` = 'downloads';");
                 // no break
-            case "1.13.2":
-            case "1.13.3":
-            case "1.13.4":
-            case "1.13.5":
-            case "1.14.0":
-            case "1.14.1":
-            case "1.14.2":
+            case '1.13.2':
+            case '1.13.3':
+            case '1.13.4':
+            case '1.13.5':
+            case '1.14.0':
+            case '1.14.1':
+            case '1.14.2':
                 // Remove the unused column "downloads_id" of the "downloads_items" table. This one always had the value 1.
                 $this->db()->query('ALTER TABLE `[prefix]_downloads_items` DROP COLUMN `downloads_id`;');
 
@@ -167,7 +167,7 @@ class Config extends \Ilch\Config\Install
                     $this->db()->query('ALTER TABLE `[prefix]_downloads_files` ADD CONSTRAINT `FK_[prefix]_downloads_files_[prefix]_downloads_items` FOREIGN KEY (`item_id`) REFERENCES `[prefix]_downloads_items` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE;');
                 }
                 // no break
-            case "1.14.3":
+            case '1.14.3':
                 // Create new tables "downloads_access" and "downloads_files_access".
                 $this->db()->queryMulti('CREATE TABLE IF NOT EXISTS `[prefix]_downloads_access` (
                     `item_id` INT(11) NOT NULL,
@@ -187,11 +187,11 @@ class Config extends \Ilch\Config\Install
                     CONSTRAINT `FK_[prefix]_downloads_files_access_groups` FOREIGN KEY (`group_id`) REFERENCES `[prefix]_groups` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
                 // no break
-            case "1.15.0":
+            case '1.15.0':
                 // no break
-            case "1.15.1":
+            case '1.15.1':
                 // no break
-            case "1.15.2":
+            case '1.15.2':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('downloads', 'zh_TW', '下載', '你可以建立下載項目並補充相關資訊，也可以將它們歸入分類。');");
         }

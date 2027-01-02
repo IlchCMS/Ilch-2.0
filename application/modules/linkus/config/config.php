@@ -66,29 +66,29 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_linkus` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.1.0":
-            case "1.2.0":
-            case "1.3.0":
-            case "1.4.0":
+            case '1.1.0':
+            case '1.2.0':
+            case '1.3.0':
+            case '1.4.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'linkus' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-link' WHERE `key` = 'linkus';");
                 // no break
-            case "1.6.0":
-            case "1.7.0":
-            case "1.7.1":
-            case "1.7.2":
-            case "1.7.3":
+            case '1.6.0':
+            case '1.7.0':
+            case '1.7.1':
+            case '1.7.2':
+            case '1.7.3':
                 // no break
-            case "1.7.4":
+            case '1.7.4':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('linkus', 'zh_TW', '連結我們', '提供 HTML 程式碼或 BBCode，讓其他人連結到你的網站。');");
         }

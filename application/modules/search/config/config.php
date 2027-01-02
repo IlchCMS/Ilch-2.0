@@ -131,7 +131,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.2.22":
+            case '2.2.22':
                 // Install the search module.
                 $this->install();
 
@@ -152,7 +152,7 @@ class Config extends \Ilch\Config\Install
 
                 $this->purgeOrphanedIndexRows();
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Deployments that uninstalled a module before uninstalls
                 // started purging the search index keep orphaned documents,
                 // frontiers and queued ops; clean them up on the next update.

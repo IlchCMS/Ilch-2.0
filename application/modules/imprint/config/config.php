@@ -68,13 +68,13 @@ E-Mail: mustermann@musterfirma.de</p>
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.52":
+            case '2.1.52':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 break;
-            case "2.1.60":
+            case '2.1.60':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('imprint', 'zh_TW', '法律資訊', '在此可管理法律資訊（Impressum）。');");
         }

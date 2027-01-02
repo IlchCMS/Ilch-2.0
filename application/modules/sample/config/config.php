@@ -46,7 +46,7 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0.0":
+            case '1.0.0':
         }
 
         return '"' . $this->config['key'] . '" Update-function executed.';

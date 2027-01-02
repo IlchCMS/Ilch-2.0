@@ -58,19 +58,19 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_kvteam` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.2":
+            case '1.2':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
                 // no break
-            case "1.3.3":
+            case '1.3.3':
                 // no break
-            case "1.3.4":
+            case '1.3.4':
                 // no break
-            case "1.3.5":
+            case '1.3.5':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('kvteam', 'zh_TW', '團隊', '使用此模組，你可以新增與修改你的團隊頁面。');");
         }

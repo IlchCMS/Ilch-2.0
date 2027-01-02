@@ -65,24 +65,24 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_history` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.1":
+            case '1.1':
                 // no break
-            case "1.1.0":
+            case '1.1.0':
                 // no break
-            case "1.2.0":
+            case '1.2.0':
                 // no break
-            case "1.3.0":
+            case '1.3.0':
                 // Add sort order setting
                 $databaseConfig = new \Ilch\Config\Database($this->db());
                 $databaseConfig->set('history_desc_order', '0');
                 // no break
-            case "1.4.0":
+            case '1.4.0':
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 // convert type to new icons
                 $this->db()->query("UPDATE `[prefix]_history` SET `type` = 'fas fa-globe' WHERE `type` = 'globe';");
                 $this->db()->query("UPDATE `[prefix]_history` SET `type` = 'far fa-lightbulb' WHERE `type` = 'idea';");
@@ -94,15 +94,15 @@ class Config extends \Ilch\Config\Install
                 // remove no longer needed images
                 removeDir(APPLICATION_PATH . '/modules/history/static/img');
                 // no break
-            case "1.6.0":
+            case '1.6.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'history' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.7.0":
+            case '1.7.0':
                 // no break
-            case "1.8.0":
+            case '1.8.0':
                 $this->db()->update('modules', ['icon_small' => $this->config['icon_small']], ['key' => $this->config['key']])->execute();
 
                 foreach (['fas' => 'fa-solid', 'far' => 'fa-regular', 'fab' => 'fa-brands'] as $key => $replace) {
@@ -116,17 +116,17 @@ class Config extends \Ilch\Config\Install
                     }
                 }
                 // no break
-            case "1.9.0":
+            case '1.9.0':
                 // no break
-            case "1.10.0":
+            case '1.10.0':
                 // no break
-            case "1.10.1":
+            case '1.10.1':
                 // no break
-            case "1.10.2":
+            case '1.10.2':
                 // no break
-            case "1.10.3":
+            case '1.10.3':
                 // no break
-            case "1.10.4":
+            case '1.10.4':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('history', 'zh_TW', '歷史', '使用此模組，你可以講述你的網站、俱樂部等的故事。');");
         }

@@ -80,27 +80,27 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_checkoutbasic` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_checkoutbasic_currencies` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.2.0":
-            case "1.3.0":
-            case "1.4.0":
+            case '1.2.0':
+            case '1.3.0':
+            case '1.4.0':
                 $this->db()->update('modules')->values(['link' => $this->config['link']])->where(['key' => $this->config['key']])->execute();
                 // no break
-            case "1.4.1":
-            case "1.4.2":
+            case '1.4.1':
+            case '1.4.2':
                 $this->db()->update('modules')->values(['icon_small' => $this->config['icon_small']])->where(['key' => $this->config['key']])->execute();
                 // no break
-            case "1.5.0":
-            case "1.6.0":
+            case '1.5.0':
+            case '1.6.0':
                 // no break
-            case "1.6.1":
+            case '1.6.1':
                 // no break
-            case "1.6.2":
+            case '1.6.2':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('checkoutbasic', 'zh_TW', '結帳', '結帳模組的基本版。在這裡，你可以管理氏族現金。');");
         }

@@ -181,15 +181,15 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "2.1.19":
+            case '2.1.19':
                 // Add user_id and session_id to all visits stats.
                 $this->db()->query('ALTER TABLE `[prefix]_visits_stats` ADD COLUMN `user_id` INT(11) NOT NULL DEFAULT 0 AFTER `id`;');
                 $this->db()->query('ALTER TABLE `[prefix]_visits_stats` ADD COLUMN `session_id` VARCHAR(255) NOT NULL DEFAULT \'\' AFTER `user_id`;');
                 break;
-            case "2.1.51":
+            case '2.1.51':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
                 break;
-            case "2.2.21":
+            case '2.2.21':
                 // Visit statistics aggregation: aggregate tables + date index
                 // (all idempotent), then register the daily aggregation task.
                 $this->db()->queryMulti("CREATE TABLE IF NOT EXISTS [prefix]_visits_stats_daily (
@@ -259,7 +259,7 @@ class Config extends \Ilch\Config\Install
 
                 $this->createScheduledTasks();
                 break;
-            case "2.2.22":
+            case '2.2.22':
                 // One-shot: enable raw retention. ensureTask() is create-if-missing,
                 // so the frozen 2.2.22 payload value must be flipped explicitly.
                 // Read-merge-write (rather than a static payload) preserves any
@@ -279,7 +279,7 @@ class Config extends \Ilch\Config\Install
                         ->updateTask('statistic.aggregateVisits', ['payload' => $payload]);
                 }
                 break;
-            case "2.2.23":
+            case '2.2.23':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('statistic', 'zh_TW', '統計', '在此可查看網站統計。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('online', 'statistic', 'zh_TW', '線上');");

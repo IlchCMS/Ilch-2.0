@@ -127,24 +127,24 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 $this->db()->query('ALTER TABLE `[prefix]_calendar` ADD COLUMN `read_access` VARCHAR(255) NOT NULL DEFAULT \'1,2,3\';');
                 // no break
-            case "1.1":
+            case '1.1':
                 $this->db()->query('ALTER TABLE `[prefix]_calendar` ADD COLUMN `period_day` INT(1) DEFAULT NULL AFTER `color`;');
                 // no break
-            case "1.2":
+            case '1.2':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_calendar` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_calendar_events` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.3.0":
+            case '1.3.0':
                 // no break
-            case "1.4.0":
+            case '1.4.0':
                 // no break
-            case "1.5.0":
+            case '1.5.0':
                 // no break
-            case "1.6.0":
+            case '1.6.0':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'calendar' AND `locale` = '%s';", $value['description'], $key));
@@ -237,10 +237,10 @@ class Config extends \Ilch\Config\Install
 
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar/');
                 // no break
-            case "1.7.0":
+            case '1.7.0':
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar_5_11_0/');
                 // no break
-            case "1.8.0":
+            case '1.8.0':
                 // Add the uid column. This property defines the persistent, globally unique identifier for the calendar component.
                 $this->db()->query('ALTER TABLE `[prefix]_calendar` ADD COLUMN `uid` VARCHAR(36) NOT NULL AFTER `id`;');
 
@@ -249,47 +249,47 @@ class Config extends \Ilch\Config\Install
 
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = 'fa-solid fa-calendar' WHERE `key` = 'calendar';");
                 // no break
-            case "1.9.0":
+            case '1.9.0':
                 // no break
-            case "1.9.1":
+            case '1.9.1':
                 // no break
-            case "1.9.2":
+            case '1.9.2':
                 // Remove old version of FullCalendar as this version comes with version 6.1.10.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar_5_11_3/');
                 // no break
-            case "1.10.0":
-            case "1.11.0":
-            case "1.11.1":
-            case "1.11.2":
+            case '1.10.0':
+            case '1.11.0':
+            case '1.11.1':
+            case '1.11.2':
                 // Remove old version of FullCalendar as this version comes with version 6.1.15.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-6.1.10/');
                 // no break
-            case "1.11.3":
+            case '1.11.3':
                 // Remove old version of FullCalendar as this version comes with version 6.1.17.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-6.1.15/');
                 // no break
-            case "1.11.4":
-            case "1.11.5":
-            case "1.11.6":
+            case '1.11.4':
+            case '1.11.5':
+            case '1.11.6':
                 // Remove old version of FullCalendar as this version comes with version 7.0.0.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-6.1.17/');
                 // no break
-            case "1.11.7":
+            case '1.11.7':
                 // Remove old version of FullCalendar as this version comes with version 7.1.0.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.0.0/');
                 // no break
-            case "1.11.8":
+            case '1.11.8':
                 // Remove old version of FullCalendar as this version comes with version 7.1.3.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.1.0/');
                 // no break
-            case "1.11.9":
+            case '1.11.9':
                 // Remove old version of FullCalendar as this version comes with version 7.1.5.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.1.3/');
 
                 // Add new enabled column to the calendar_events table.
                 $this->db()->query('ALTER TABLE `[prefix]_calendar_events` ADD COLUMN `enabled` TINYINT(1) NOT NULL DEFAULT \'1\' AFTER `url`;');
                 // no break
-            case "1.12.0":
+            case '1.12.0':
                 // Remove old version of FullCalendar as this version comes with version 7.2.0.
                 removeDir(APPLICATION_PATH . '/modules/calendar/static/js/fullcalendar-7.1.5/');
 

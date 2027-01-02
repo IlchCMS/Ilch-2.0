@@ -119,24 +119,24 @@ class Config extends Install
     public function getUpdate($installedVersion)
     {
         switch ($installedVersion) {
-            case "1.0":
-            case "1.1":
+            case '1.0':
+            case '1.1':
                 // Convert tables to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_newsletter` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 $this->db()->query('ALTER TABLE `[prefix]_newsletter_mails` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
-            case "1.2.0":
-            case "1.3.0":
-            case "1.4.0":
-            case "1.5.0":
-            case "1.6.0":
-            case "1.6.1":
+            case '1.2.0':
+            case '1.3.0':
+            case '1.4.0':
+            case '1.5.0':
+            case '1.6.0':
+            case '1.6.1':
                 // Update description
                 foreach ($this->config['languages'] as $key => $value) {
                     $this->db()->query(sprintf("UPDATE `[prefix]_modules_content` SET `description` = '%s' WHERE `key` = 'newsletter' AND `locale` = '%s';", $value['description'], $key));
                 }
                 // no break
-            case "1.6.2":
+            case '1.6.2':
                 $this->db()->query("UPDATE `[prefix]_modules` SET `icon_small` = '" . $this->config['icon_small'] . "' WHERE `key` = '" . $this->config['key'] . "';");
 
                 // Add e-mail templates for newsletter double opt-in.
@@ -160,16 +160,16 @@ class Config extends Install
                 $this->db()->query('ALTER TABLE `[prefix]_newsletter_mails` ADD COLUMN `doubleOptInDate` DATETIME NOT NULL AFTER `confirmCode`;');
                 $this->db()->query('ALTER TABLE `[prefix]_newsletter_mails` ADD COLUMN `doubleOptInConfirmed` TINYINT(1) NOT NULL DEFAULT 1 AFTER `doubleOptInDate`;');
                 // no break
-            case "1.7.0":
-            case "1.7.1":
-            case "1.8.0":
-            case "1.8.1":
-            case "1.8.2":
-            case "1.8.3":
+            case '1.7.0':
+            case '1.7.1':
+            case '1.8.0':
+            case '1.8.1':
+            case '1.8.2':
+            case '1.8.3':
                 // no break
-            case "1.8.4":
+            case '1.8.4':
                 // no break
-            case "1.8.5":
+            case '1.8.5':
                 // Add missing zh_TW entries.
                 $this->db()->query("INSERT INTO `[prefix]_modules_content` (`key`, `locale`, `name`, `description`) VALUES ('newsletter', 'zh_TW', '電子報', '用於發送電子報的模組。訪客可以在盒中訂閱你的電子報。');");
                 $this->db()->query("INSERT INTO `[prefix]_modules_boxes_content` (`key`, `module`, `locale`, `name`) VALUES ('newsletter', 'newsletter', 'zh_TW', '電子報');");

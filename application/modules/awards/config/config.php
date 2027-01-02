@@ -75,16 +75,16 @@ class Config extends \Ilch\Config\Install
     public function getUpdate(string $installedVersion): string
     {
         switch ($installedVersion) {
-            case "1.0":
+            case '1.0':
                 // no break
-            case "1.1":
+            case '1.1':
                 $this->db()->query('ALTER TABLE `[prefix]_awards` ADD `image` VARCHAR(255) NOT NULL AFTER `rank`;');
                 // no break
-            case "1.2":
+            case '1.2':
                 // no break
-            case "1.3":
+            case '1.3':
                 // no break
-            case "1.4":
+            case '1.4':
                 // Convert table to new character set and collate
                 $this->db()->query('ALTER TABLE `[prefix]_awards` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
                 // no break
