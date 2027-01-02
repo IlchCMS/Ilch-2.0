@@ -107,6 +107,7 @@ $directoriesStaticJs = [
     'ckeditor5' => [
         'keep' => [
             'ckeditor5-ilchmedia/dist/browser/index.es.js',
+            'ckeditor5-ilchmedia/translations/',
             'ckeditor5-ilchps/dist/browser/index.es.js',
             'translations/',
             'ckeditor5.css',
