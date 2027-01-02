@@ -24,6 +24,7 @@
 /static/js/ckeditor5/ckeditor5-ilchmedia/*
 !/static/js/ckeditor5/ckeditor5-ilchmedia/dist/browser/index.es.js
 !/static/js/ckeditor5/ckeditor5-ilchmedia/src/
+!/static/js/ckeditor5/ckeditor5-ilchmedia/translations/
 
 /tests/config.php
 tests/.phpunit.result.cache

@@ -62,6 +62,27 @@ import {
 
 import { Ilchps } from 'Ilchps';
 import { Ilchmedia } from 'Ilchmedia';
+import ilchmediaTranslations from './ckeditor5/ckeditor5-ilchmedia/translations/de.js';
+
+// Editor UI language: prefer the site locale injected by the layouts
+// (window.IlchCkeditorLocale) over the browser language, so the editor UI
+// always matches the site language.
+const ckeditorLocale = window.IlchCkeditorLocale || navigator.language.split("-")[0];
+
+// Merge the Ilchmedia plugin translations into the global CKEditor
+// dictionary. This must not be done through the editor config "translations"
+// option: in CKEditor 5 49.x that option replaces window.CKEDITOR_TRANSLATIONS
+// instead of merging with it and would therefore drop the core translations
+// of the current locale.
+const ilchmediaDict = ilchmediaTranslations[ckeditorLocale];
+if (ilchmediaDict) {
+    window.CKEDITOR_TRANSLATIONS = window.CKEDITOR_TRANSLATIONS || {};
+    const existing = window.CKEDITOR_TRANSLATIONS[ckeditorLocale] || { dictionary: {}, getPluralForm: null };
+    window.CKEDITOR_TRANSLATIONS[ckeditorLocale] = {
+        ...existing,
+        dictionary: Object.assign(existing.dictionary, ilchmediaDict.dictionary)
+    };
+}
 
 // Define reusable base + named configs
 const baseConfig = {
@@ -182,7 +203,7 @@ const configs = {
         ],
         shouldNotGroupWhenFull: true
     },
-    language: navigator.language.split("-")[0],
+    language: ckeditorLocale,
     image: {
         toolbar: [
             'imageTextAlternative', 'toggleImageCaption', '|',
@@ -290,7 +311,7 @@ const configs = {
         ],
         shouldNotGroupWhenFull: true
     },
-    language: navigator.language.split("-")[0],
+    language: ckeditorLocale,
     image: {
         toolbar: [
             'imageTextAlternative', 'toggleImageCaption', '|',

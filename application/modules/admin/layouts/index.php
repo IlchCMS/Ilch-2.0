@@ -64,6 +64,7 @@ $accesses = $this->get('accesses');
     <script src="<?=$this->getStaticUrl('js/validate/jquery.validate.min.js') ?>"></script>
     <script src="<?=$this->getStaticUrl('js/validate/additional-methods.min.js') ?>"></script>
     <script src="<?=$this->getStaticUrl('js/validate/ilch-validate.js') ?>"></script>
+    <script>window.IlchCkeditorLocale = "<?=substr($this->getTranslator()->getLocale(), 0, 2) ?>";</script>
     <script type="module" src="<?=$this->getStaticUrl('js/editor-setup.js') ?>"></script>
     <?php if (strncmp($this->getTranslator()->getLocale(), 'en', 2) !== 0) : ?>
     <script src="<?=$this->getStaticUrl('js/ckeditor5/translations/' . substr($this->getTranslator()->getLocale(), 0, 2) . '.umd.js') ?>"></script>
